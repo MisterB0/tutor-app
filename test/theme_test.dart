@@ -342,6 +342,7 @@ void main() {
       ),
     );
 
+    await tester.ensureVisible(find.text('System Prompt'));
     await tester.tap(find.text('System Prompt'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);

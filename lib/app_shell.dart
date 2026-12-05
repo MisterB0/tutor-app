@@ -44,9 +44,7 @@ class TuturShell extends StatefulWidget {
   State<TuturShell> createState() => _TuturShellState();
 }
 
-class _TuturShellState extends State<TuturShell> {
-  final LocalModelRuntime _runtime = AndroidLocalModelRuntime();
-  final _promptController = TextEditingController();
+class _TuturShellState extends State<TuturShell> with WidgetsBindingObserver {
   StreamSubscription<ModelDownloadEvent>? _downloadSubscription;
   final Map<String, ModelDownloadEvent> _downloadStates = {};
   Set<String> _installedModelIds = {};
@@ -76,6 +74,9 @@ class _TuturShellState extends State<TuturShell> {
   int _dueFlashcards = 0;
   final List<ChatAttachment> _pendingAttachments = [];
   String _systemPrompt = _defaultSystemPrompt;
+  final TutorRuntime _runtime = TutorRuntime();
+  final TextEditingController _promptController = TextEditingController();
+  LearnerProfileNotes _learnerProfile = const LearnerProfileNotes();
   String _selectedModel = ModelCatalog.gemma4E4b.id;
 
   /// Completes once the startup model preload has finished (or failed), so a
@@ -131,6 +132,10 @@ class _TuturShellState extends State<TuturShell> {
         'streak_enabled',
         'wifi_only_downloads',
         'haptics_enabled',
+        'learner_goal',
+        'learner_level',
+        'learner_grammar_focus',
+        'learner_recurring_mistakes',
       ]);
       StartupTrace.mark('settings');
       final savedPrompt = settings['system_prompt'];
@@ -140,11 +145,20 @@ class _TuturShellState extends State<TuturShell> {
       final wifiEnabled = settings['wifi_only_downloads'] != 'false';
       final hapticsEnabled = settings['haptics_enabled'] != 'false';
       Haptics.enabled = hapticsEnabled;
+// Load optional learner profile notes from app_settings so the tutor can
+      // personalize explanations from the very first turn.
+      final loadedProfile = LearnerProfileNotes(
+        targetGoal: settings['learner_goal'] ?? '',
+        currentLevel: settings['learner_level'] ?? '',
+        grammarFocus: settings['learner_grammar_focus'] ?? '',
+        recurringMistakes: settings['learner_recurring_mistakes'] ?? '',
+      );
       final streakCount = await store.currentStreak();
       StartupTrace.mark('streak');
       if (!mounted) return;
       setState(() {
         _store = store;
+        _learnerProfile = loadedProfile;
         _showOnboarding = !onboardingCompleted;
         if (savedModel != null &&
             ModelCatalog.all.any((model) => model.id == savedModel)) {
@@ -163,7 +177,13 @@ class _TuturShellState extends State<TuturShell> {
       // first screen keeps launch snappy even with a long history.
       unawaited(_loadPastChatsSoon());
       unawaited(_refreshDueFlashcards());
-      if (savedPrompt != null) await _runtime.setSystemPrompt(savedPrompt);
+      // Attach the learner's vocabulary snapshot before preloading the model so
+      // initial inference already has context on known and due items.
+      final effectivePrompt = await _buildEffectiveSystemPrompt(
+        store,
+        basePrompt: savedPrompt ?? _defaultSystemPrompt,
+      );
+      await _runtime.setSystemPrompt(effectivePrompt);
       // Let the first frames render before the heavy model load starts.
       // Changed 400ms to 1200ms so Animations and Screen can load first.
       await Future<void>.delayed(const Duration(milliseconds: 1200));
@@ -274,6 +294,8 @@ class _TuturShellState extends State<TuturShell> {
       _pendingConversationReset = true;
     } else {
       await _runtime.resetConversation();
+      // Refresh learner progress so the new chat starts with up-to-date mastery.
+      await _syncEffectiveSystemPrompt();
     }
   }
 
@@ -406,6 +428,7 @@ class _TuturShellState extends State<TuturShell> {
       _navDirection = 1;
     });
     unawaited(_runtime.resetConversation());
+    unawaited(_syncEffectiveSystemPrompt());
   }
 
   /// Deletes chats, cards, quizzes and streak history, then shows a clean chat.
@@ -416,6 +439,8 @@ class _TuturShellState extends State<TuturShell> {
       _stopGeneration();
       await _runtime.resetConversation();
       await store.resetUserData();
+      // Clear stale learner progress from the runtime prompt after wiping flashcards.
+      await _syncEffectiveSystemPrompt();
       Haptics.success();
       if (!mounted) return;
       setState(() {
@@ -462,14 +487,11 @@ class _TuturShellState extends State<TuturShell> {
       );
       if (models.isEmpty || !autoLoad) return;
       final saved = await _store?.getSetting('selected_model');
-      final savedIsKnown = ModelCatalog.all.any((model) => model.id == saved);
-      final selected = savedIsKnown ? saved! : models.first.id;
-      final modelToLoad = models.any((model) => model.id == selected)
-          ? selected
-          : models.first.id;
-      setState(() => _selectedModel = selected);
+      final savedIsInstalled = models.any((model) => model.id == saved);
+      final modelToLoad = savedIsInstalled ? saved! : models.first.id;
+      setState(() => _selectedModel = modelToLoad);
       await _ensureModelLoaded(modelToLoad);
-      if (!savedIsKnown) {
+      if (saved != modelToLoad) {
         await _store?.setSetting('selected_model', modelToLoad);
       }
     } catch (error) {
@@ -580,11 +602,32 @@ class _TuturShellState extends State<TuturShell> {
     }
   }
 
+  Future<void> _saveLearnerProfile(LearnerProfileNotes profile) async {
+    final l10n = context.l10n;
+    final store = _store;
+    if (store == null) return;
+    await store.setSetting('learner_goal', profile.targetGoal);
+    await store.setSetting('learner_level', profile.currentLevel);
+    await store.setSetting('learner_grammar_focus', profile.grammarFocus);
+    await store.setSetting('learner_recurring_mistakes', profile.recurringMistakes);
+    if (mounted) {
+      setState(() => _learnerProfile = profile);
+      _showMessage(l10n.t('Learner profile updated.'));
+    }
+    await _syncEffectiveSystemPrompt();
+  }
+
   Future<void> _saveSystemPrompt(String prompt) async {
     final l10n = context.l10n;
     try {
       final cleaned = prompt.trim();
-      await _runtime.setSystemPrompt(cleaned);
+    // Inject current vocabulary mastery into the runtime prompt without
+    // polluting the user-editable base prompt stored in settings.
+      final effectivePrompt = await _buildEffectiveSystemPrompt(
+        _store,
+        basePrompt: cleaned,
+      );
+      await _runtime.setSystemPrompt(effectivePrompt);
       await _store?.setSetting('system_prompt', cleaned);
       if (mounted) {
         setState(() {
@@ -598,6 +641,62 @@ class _TuturShellState extends State<TuturShell> {
         l10n.t('Could not update system prompt: {error}', {'error': error}),
       );
     }
+  }
+
+  Future<String> _buildEffectiveSystemPrompt(
+      LocalLearningStore? store, {
+        String? basePrompt,
+      }) async {
+    final rawBase = (basePrompt ?? _systemPrompt).trim();
+    if (store == null) return rawBase;
+
+    final snapshot = await store.getVocabularySnapshot();
+
+    final vocabSection = snapshot.totalCount == 0
+        ? ''
+        : '''
+
+[Learner Progress Context — Internal Reference Only]
+- Flashcards: ${snapshot.totalCount} total | ${snapshot.masteredCount} mastered | ${snapshot.learningCount} learning | ${snapshot.dueCount} due
+- Sample mastered items: ${snapshot.masteredSamples.isEmpty ? 'none yet' : snapshot.masteredSamples.join(', ')}
+- Priority learning/due items: ${snapshot.learningOrDueSamples.isEmpty ? 'none right now' : snapshot.learningOrDueSamples.join(', ')}
+- Guidance: Naturally build on mastered items, weave in learning/due items when relevant, and do not dump this list verbatim.''';
+
+    final profile = _learnerProfile;
+    final profileLines = <String>[
+      if (profile.targetGoal.trim().isNotEmpty)
+        '- Target goal: ${profile.targetGoal.trim()}',
+      if (profile.currentLevel.trim().isNotEmpty)
+        '- Current level: ${profile.currentLevel.trim()}',
+      if (profile.grammarFocus.trim().isNotEmpty)
+        '- Grammar focus: ${profile.grammarFocus.trim()}',
+      if (profile.recurringMistakes.trim().isNotEmpty)
+        '- Recurring mistakes to watch for: ${profile.recurringMistakes.trim()}',
+    ];
+
+    // Append learner profile context only when at least one note is configured.
+    final profileSection = profileLines.isEmpty
+        ? ''
+        : '''
+
+[Learner Profile — Internal Reference Only]
+${profileLines.join('\n')}
+- Guidance: Tailor examples and gentle corrections to these notes without lecturing or repeating them mechanically.''';
+
+    if (vocabSection.isEmpty && profileSection.isEmpty) {
+      return rawBase;
+    }
+
+    return '$rawBase$vocabSection$profileSection';
+  }
+
+  /// Refreshes the runtime system prompt with the latest learner progress
+  /// while keeping [_systemPrompt] untouched for the settings editor.
+  Future<void> _syncEffectiveSystemPrompt() async {
+    final store = _store;
+    if (store == null) return;
+    final effectivePrompt = await _buildEffectiveSystemPrompt(store);
+    await _runtime.setSystemPrompt(effectivePrompt);
   }
 
   Future<void> _resetSystemPrompt() async =>
@@ -649,6 +748,8 @@ class _TuturShellState extends State<TuturShell> {
     if (mounted && due != _dueFlashcards) {
       setState(() => _dueFlashcards = due);
     }
+    // Keep the tutors learner context in sync whenever flashcard progress updates
+    await _syncEffectiveSystemPrompt();
   }
 
   Future<void> _openStreak() async {
@@ -1518,6 +1619,8 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                 );
                               },
                               onMessage: _showMessage,
+                              learnerProfile: _learnerProfile,
+                              onSaveLearnerProfile: _saveLearnerProfile,
                               selectedTheme:
                                   widget.themeController?.id ??
                                   AppThemeId.sakura,

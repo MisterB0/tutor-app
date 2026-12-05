@@ -2,6 +2,7 @@ import 'dart:async';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:tutur_app/data/local_learning_store.dart';
 
 import '../ai/model_catalog.dart';
 import '../l10n/app_localizations.dart';
@@ -38,9 +39,12 @@ class SettingsOverlay extends StatefulWidget {
     this.onHapticsChanged,
     this.onLanguageSelected,
     this.onResetUserData,
+    this.learnerProfile = const LearnerProfileNotes(),
+    this.onSaveLearnerProfile,
     super.key,
   });
-
+  final LearnerProfileNotes learnerProfile;
+  final ValueChanged<LearnerProfileNotes>? onSaveLearnerProfile;
   final double designHeight;
   final bool externalApiEnabled;
   final bool streakEnabled;
@@ -74,6 +78,19 @@ class SettingsOverlay extends StatefulWidget {
 class _SettingsOverlayState extends State<SettingsOverlay> {
   Timer? _holdTimer;
   double _resetProgress = 0;
+
+  Future<void> _editLearnerProfile() async {
+    final saved = await showDialog<LearnerProfileNotes>(
+      context: context,
+      builder: (context) => _LearnerProfileDialog(
+        initialProfile: widget.learnerProfile,
+      ),
+    );
+    if (saved != null) {
+      widget.onSaveLearnerProfile?.call(saved);
+    }
+  }
+
 
   Future<void> _editSystemPrompt() async {
     final saved = await showDialog<String>(
@@ -266,6 +283,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           top: 61,
           bottom: 79,
           child: _FrostedPanel(
+            learnerProfile: widget.learnerProfile,
+            onEditLearnerProfile: _editLearnerProfile,
             height: panelHeight,
             externalApiEnabled: widget.externalApiEnabled,
             streakEnabled: widget.streakEnabled,
@@ -422,6 +441,8 @@ class _SettingsHeader extends StatelessWidget {
 
 class _FrostedPanel extends StatelessWidget {
   const _FrostedPanel({
+    required this.learnerProfile,
+    required this.onEditLearnerProfile,
     required this.height,
     required this.externalApiEnabled,
     required this.streakEnabled,
@@ -447,6 +468,8 @@ class _FrostedPanel extends StatelessWidget {
     required this.installedModelCount,
   });
 
+  final LearnerProfileNotes learnerProfile;
+  final VoidCallback onEditLearnerProfile;
   final double height;
   final bool externalApiEnabled;
   final bool streakEnabled;
@@ -564,6 +587,7 @@ class _FrostedPanel extends StatelessWidget {
                                 ),
                               ],
                             ),
+
                             const SizedBox(height: 12),
                             SizedBox(
                               height: 115,
@@ -642,6 +666,25 @@ class _FrostedPanel extends StatelessWidget {
                             ),
                           ),
                         ),
+
+                        SizedBox(
+                          height: 36,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _SettingsAction(
+                              label:
+                              (learnerProfile.targetGoal.trim().isNotEmpty ||
+                                  learnerProfile.currentLevel.trim().isNotEmpty ||
+                                  learnerProfile.grammarFocus.trim().isNotEmpty ||
+                                  learnerProfile.recurringMistakes.trim().isNotEmpty)
+                                  ? l10n.t('Learner Profile · Active')
+                                  : l10n.t('Learner Profile'),
+                              icon: Icons.person_outline_rounded,
+                              onTap: onEditLearnerProfile,
+                            ),
+                          ),
+                        ),
+
                         SizedBox(
                           height: 36,
                           child: Align(
@@ -1167,6 +1210,110 @@ class _ResetPill extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LearnerProfileDialog extends StatefulWidget {
+  const _LearnerProfileDialog({required this.initialProfile});
+
+  final LearnerProfileNotes initialProfile;
+
+  @override
+  State<_LearnerProfileDialog> createState() => _LearnerProfileDialogState();
+}
+
+class _LearnerProfileDialogState extends State<_LearnerProfileDialog> {
+  late final TextEditingController _goalController = TextEditingController(
+    text: widget.initialProfile.targetGoal,
+  );
+  late final TextEditingController _levelController = TextEditingController(
+    text: widget.initialProfile.currentLevel,
+  );
+  late final TextEditingController _grammarController = TextEditingController(
+    text: widget.initialProfile.grammarFocus,
+  );
+  late final TextEditingController _mistakesController = TextEditingController(
+    text: widget.initialProfile.recurringMistakes,
+  );
+
+  @override
+  void dispose() {
+    _goalController.dispose();
+    _levelController.dispose();
+    _grammarController.dispose();
+    _mistakesController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.of(context).pop(
+      LearnerProfileNotes(
+        targetGoal: _goalController.text,
+        currentLevel: _levelController.text,
+        grammarFocus: _grammarController.text,
+        recurringMistakes: _mistakesController.text,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.t('Learner Profile')),
+      content: SizedBox(
+        width: 460,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: _goalController,
+                decoration: InputDecoration(
+                  labelText: l10n.t('Target goal'),
+                  hintText: l10n.t('e.g. Exam prep, daily conversation'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _levelController,
+                decoration: InputDecoration(
+                  labelText: l10n.t('Current level'),
+                  hintText: l10n.t('e.g. B1, 10th grade'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _grammarController,
+                decoration: InputDecoration(
+                  labelText: l10n.t('Grammar focus'),
+                  hintText: l10n.t('e.g. Conditionals, past tenses'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _mistakesController,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: l10n.t('Recurring mistakes'),
+                  hintText: l10n.t('e.g. Prepositions, word order'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.t('Cancel')),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(l10n.t('Save')),
+        ),
+      ],
     );
   }
 }

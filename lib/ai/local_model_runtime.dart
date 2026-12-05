@@ -248,3 +248,5 @@ class AndroidLocalModelRuntime implements LocalModelRuntime {
       })
       .map((event) => event as String);
 }
+
+typedef TutorRuntime = AndroidLocalModelRuntime;

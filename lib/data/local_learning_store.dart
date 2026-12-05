@@ -8,6 +8,51 @@ import '../dictionary/japanese_query.dart';
 import '../study/spaced_repetition.dart';
 import '../util/streak_stats.dart';
 
+
+/// Compact summary of the learner's vocabulary state derived from SM-2
+/// flashcard progress, injected into the tutor system prompt for context.
+class LearnerVocabularySnapshot {
+  const LearnerVocabularySnapshot({
+    required this.totalCount,
+    required this.masteredCount,
+    required this.learningCount,
+    required this.dueCount,
+    required this.masteredSamples,
+    required this.learningOrDueSamples,
+  });
+
+  final int totalCount;
+  final int masteredCount;
+  final int learningCount;
+  final int dueCount;
+  final List<String> masteredSamples;
+  final List<String> learningOrDueSamples;
+}
+
+/// Lightweight learner profile notes edited by the user so the tutor can
+/// tailor explanations to goals, level, grammar focus, and recurring mistakes.
+class LearnerProfileNotes {
+  const LearnerProfileNotes({
+    this.targetGoal = '',
+    this.currentLevel = '',
+    this.grammarFocus = '',
+    this.recurringMistakes = '',
+  });
+
+  final String targetGoal;
+  final String currentLevel;
+  final String grammarFocus;
+  final String recurringMistakes;
+
+  bool get isEmpty =>
+      targetGoal.trim().isEmpty &&
+          currentLevel.trim().isEmpty &&
+          grammarFocus.trim().isEmpty &&
+          recurringMistakes.trim().isEmpty;
+}
+
+
+
 class LocalLearningStore {
   LocalLearningStore._(this._db);
 
@@ -209,13 +254,104 @@ class LocalLearningStore {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  Future<LearnerVocabularySnapshot> getVocabularySnapshot({
+    int sampleLimit = 10,
+    DateTime? now,
+  }) async {
+    final referenceTime = now ?? DateTime.now();
+    final nowMillis = referenceTime.millisecondsSinceEpoch;
+    final rows = await _db.query(
+      'flashcards',
+      columns: [
+        'front',
+        'known',
+        'due_at',
+        'interval_days',
+        'ease',
+        'reps',
+        'lapses',
+        'reviewed_at',
+      ],
+    );
+
+    var masteredCount = 0;
+    var learningCount = 0;
+    var dueCount = 0;
+
+    final masteredCandidates = <String>[];
+    final strugglingOrDueCandidates = <({String word, int priority})>[];
+
+    for (final row in rows) {
+      final rawFront = (row['front'] as String? ?? '').trim();
+      if (rawFront.isEmpty) continue;
+      final word = rawFront.length > 24
+          ? '${rawFront.substring(0, 24)}…'
+          : rawFront;
+
+      final intervalDays = (row['interval_days'] as num?)?.toDouble() ?? 0.0;
+      final ease = (row['ease'] as num?)?.toDouble() ?? 2.5;
+      final reps = (row['reps'] as int?) ?? 0;
+      final lapses = (row['lapses'] as int?) ?? 0;
+      final reviewedAt = row['reviewed_at'] as int?;
+      final dueAt = row['due_at'] as int?;
+      final knownFlag = ((row['known'] as int?) ?? 0) == 1;
+
+      final isMastered = intervalDays >= 14.0 && lapses == 0;
+      final isLearning =
+          !isMastered &&
+              (reps > 0 || reviewedAt != null || intervalDays > 0 || knownFlag);
+      final isDue =
+          (reps > 0 || reviewedAt != null) && dueAt != null && dueAt <= nowMillis;
+
+      if (isMastered) {
+        masteredCount++;
+        if (masteredCandidates.length < sampleLimit &&
+            !masteredCandidates.contains(word)) {
+          masteredCandidates.add(word);
+        }
+      } else if (isLearning) {
+        learningCount++;
+      }
+
+      if (isDue) {
+        dueCount++;
+      }
+
+      if (!isMastered && (isDue || isLearning)) {
+        final priority =
+            lapses * 100 +
+                (dueAt != null && dueAt <= nowMillis ? 50 : 0) +
+                ((3.0 - ease).clamp(0.0, 2.0) * 20).round();
+        strugglingOrDueCandidates.add((word: word, priority: priority));
+      }
+    }
+
+    strugglingOrDueCandidates.sort((a, b) => b.priority.compareTo(a.priority));
+
+    final learningOrDueSamples = <String>[];
+    for (final entry in strugglingOrDueCandidates) {
+      if (learningOrDueSamples.length >= sampleLimit) break;
+      if (!learningOrDueSamples.contains(entry.word)) {
+        learningOrDueSamples.add(entry.word);
+      }
+    }
+
+    return LearnerVocabularySnapshot(
+      totalCount: rows.length,
+      masteredCount: masteredCount,
+      learningCount: learningCount,
+      dueCount: dueCount,
+      masteredSamples: masteredCandidates,
+      learningOrDueSamples: learningOrDueSamples,
+    );
+  }
+
   Future<void> recordLearningActivity([DateTime? at]) async {
     final day = streakDayKey(at ?? DateTime.now());
     await _db.insert('learning_days', {
       'day': day,
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
   }
-
   /// Every stored learning day as a `yyyy-MM-dd` key.
   Future<Set<String>> learningDayKeys() async {
     final rows = await _db.query('learning_days', columns: ['day']);
