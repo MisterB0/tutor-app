@@ -1,0 +1,547 @@
+import 'dart:async';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../data/local_learning_store.dart';
+import '../dictionary/dictionary_card.dart';
+import '../dictionary/jmdict_repository.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/app_theme.dart';
+import '../widgets/deck_picker_sheet.dart';
+
+class DictionaryLibraryScreen extends StatefulWidget {
+  const DictionaryLibraryScreen({
+    required this.store,
+    required this.onBack,
+    this.onOpenDeck,
+    super.key,
+  });
+
+  final LocalLearningStore store;
+  final VoidCallback onBack;
+
+  /// Opens a deck after the word was saved, so the new card is one tap away.
+  final ValueChanged<String>? onOpenDeck;
+
+  @override
+  State<DictionaryLibraryScreen> createState() =>
+      _DictionaryLibraryScreenState();
+}
+
+class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
+  final _controller = TextEditingController();
+  late final JmDictRepository _repository = JmDictRepository(widget.store);
+  Timer? _debounce;
+  List<Map<String, Object?>> _results = [];
+  bool _ready = false;
+  bool _busy = false;
+  bool _updateAvailable = false;
+  int _indexed = 0;
+  String? _error;
+  String? _busyEntryId;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshState();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refreshState() async {
+    final ready = await widget.store.hasDictionaryData();
+    final updatedAt = await widget.store.getDictionaryUpdatedAt();
+    if (!mounted) return;
+    setState(() {
+      _ready = ready;
+      _updateAvailable =
+          updatedAt == null ||
+          DateTime.now().millisecondsSinceEpoch - updatedAt >=
+              const Duration(days: 30).inMilliseconds;
+    });
+  }
+
+  Future<void> _install() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _indexed = 0;
+    });
+    try {
+      await _repository.installOrUpdate(
+        onProgress: (count) {
+          if (mounted) setState(() => _indexed = count);
+        },
+      );
+      await _refreshState();
+      await _search(_controller.text);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _error =
+              '${context.l10n.t('The dictionary could not be downloaded. Check your connection and try again.')}\n$error',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _onQueryChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 240), () => _search(value));
+  }
+
+  Future<void> _search(String value) async {
+    if (!_ready || value.trim().isEmpty) {
+      if (mounted) setState(() => _results = []);
+      return;
+    }
+    final terms = value.trim().split(RegExp(r'\s+'));
+    final results = <String, Map<String, Object?>>{};
+    for (final term in terms.take(3)) {
+      for (final row in await widget.store.searchDictionary(term, limit: 12)) {
+        results[row['id'] as String] = row;
+      }
+    }
+    if (mounted) setState(() => _results = results.values.take(30).toList());
+  }
+
+  // ------------------------------------------------------- add to deck
+
+  Future<void> _addToDeck(Map<String, Object?> row) async {
+    final card = dictionaryCardFromEntry(row);
+    if (card == null || _busyEntryId != null) return;
+    final rowId = '${row['id']}';
+    setState(() => _busyEntryId = rowId);
+    try {
+      final sets = await widget.store.getFlashcardSets();
+      if (!mounted) return;
+      final result = await showModalBottomSheet<DeckPickerResult>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: context.scheme.surfaceContainerLow,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        ),
+        builder: (_) => DeckPickerSheet(
+          decks: [
+            for (final set in sets)
+              DeckChoice(
+                id: '${set['id']}',
+                title: '${set['title']}',
+                cardCount: (set['card_count'] as num?)?.toInt() ?? 0,
+              ),
+          ],
+        ),
+      );
+      if (result == null || !mounted) return;
+
+      String setId;
+      String deckTitle;
+      if (result.deck != null) {
+        setId = result.deck!.id;
+        deckTitle = result.deck!.title;
+      } else {
+        deckTitle = result.newTitle!.trim();
+        setId = await widget.store.createFlashcardDeck(title: deckTitle);
+      }
+      final added = await widget.store.addFlashcardToSet(
+        setId: setId,
+        front: card.front,
+        back: card.back,
+      );
+      if (!mounted) return;
+      final openDeck = widget.onOpenDeck;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              added
+                  ? context.l10n.t('Added {front} to {deck}', {
+                      'front': card.front,
+                      'deck': deckTitle,
+                    })
+                  : context.l10n.t('{front} is already in {deck}', {
+                      'front': card.front,
+                      'deck': deckTitle,
+                    }),
+            ),
+            action: openDeck == null
+                ? null
+                : SnackBarAction(
+                    label: context.l10n.t('Open deck'),
+                    onPressed: () => openDeck(setId),
+                  ),
+          ),
+        );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              context.l10n.t('Could not add that word: {error}', {
+                'error': error,
+              }),
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _busyEntryId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    return ColoredBox(
+      color: scheme.surface,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(left: 17, right: 17, top: 8, height: 38, child: _header()),
+          Positioned(
+            left: 20,
+            right: 20,
+            top: 64,
+            height: 52,
+            child: TextField(
+              controller: _controller,
+              onChanged: _onQueryChanged,
+              style: TextStyle(color: scheme.onSurface, fontSize: 17),
+              decoration: InputDecoration(
+                hintText: _ready
+                    ? context.l10n.t('Kanji, kana, romaji, or English')
+                    : context.l10n.t('Install the offline dictionary first'),
+                filled: true,
+                fillColor: scheme.surfaceContainerHigh,
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  color: scheme.onSurfaceVariant,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 12,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+          Positioned(left: 20, right: 20, top: 128, bottom: 66, child: _body()),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 3,
+            child: Center(
+              child: TextButton(
+                onPressed: _showCredits,
+                child: Text(
+                  context.l10n.t('JMdict source & license'),
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _header() {
+    final scheme = context.scheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.secondary,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Row(
+        children: [
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              context.l10n.t('Dictionary'),
+              style: TextStyle(
+                color: scheme.onSecondary,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: widget.onBack,
+            icon: Icon(
+              Icons.close_rounded,
+              color: scheme.onSecondary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+    );
+  }
+
+  Widget _body() {
+    final scheme = context.scheme;
+    if (_busy) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(color: scheme.primary),
+            const SizedBox(height: 14),
+            Text(
+              _indexed == 0
+                  ? context.l10n.t('Downloading JMdict…')
+                  : context.l10n.t('Indexing {count} entries…', {
+                      'count': _indexed,
+                    }),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              context.l10n.t(
+                'This happens on your device. You can use it offline afterward.',
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+            ),
+          ],
+        ),
+      );
+    }
+    if (!_ready) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.menu_book_rounded, color: scheme.primary, size: 42),
+            const SizedBox(height: 12),
+            Text(
+              context.l10n.t('Install the offline Japanese dictionary'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: scheme.onSurface,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.t(
+                'Download JMdict once to search a large Japanese–English vocabulary list without an internet connection.',
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant, height: 1.3),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _install,
+              child: Text(context.l10n.t('Download dictionary')),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.error, fontSize: 12),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    return Column(
+      children: [
+        if (_updateAvailable)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _install,
+              icon: const Icon(Icons.sync_rounded, size: 18),
+              label: Text(context.l10n.t('Update dictionary')),
+            ),
+          ),
+        Expanded(
+          child: _results.isEmpty
+              ? Center(
+                  child: Text(
+                    _controller.text.trim().isEmpty
+                        ? context.l10n.t(
+                            'Search thousands of Japanese words and meanings.',
+                          )
+                        : context.l10n.t('No matching entries found.'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 16,
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.only(top: 6, bottom: 8),
+                  itemCount: _results.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 9),
+                  itemBuilder: (context, index) => _entryCard(_results[index]),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _entryCard(Map<String, Object?> row) {
+    final scheme = context.scheme;
+    final kanji = (row['kanji'] as List<dynamic>? ?? const [])
+        .map((value) => '$value')
+        .toList();
+    final readings = (row['readings'] as List<dynamic>? ?? const [])
+        .map((value) => '$value')
+        .toList();
+    final senses = (row['senses'] as List<dynamic>? ?? const [])
+        .map(
+          (sense) =>
+              (sense as List<dynamic>).map((value) => '$value').join('; '),
+        )
+        .where((value) => value.isNotEmpty)
+        .toList();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(17),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (kanji.isNotEmpty)
+                  Text(
+                    kanji.join(' · '),
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                if (readings.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      readings.join(' · '),
+                      style: TextStyle(
+                        color: scheme.primary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                if (senses.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 7),
+                    child: Text(
+                      senses.join('\n'),
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 14,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          _addButton(row),
+        ],
+      ),
+    );
+  }
+
+  Widget _addButton(Map<String, Object?> row) {
+    final scheme = context.scheme;
+    final busy = _busyEntryId == '${row['id']}';
+    return IconButton.filledTonal(
+      tooltip: context.l10n.t('Add to deck'),
+      onPressed: busy ? null : () => _addToDeck(row),
+      style: IconButton.styleFrom(
+        backgroundColor: scheme.primary.withValues(alpha: 0.14),
+        foregroundColor: scheme.primary,
+        minimumSize: const Size(42, 42),
+        padding: EdgeInsets.zero,
+      ),
+      icon: busy
+          ? SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.2,
+                color: scheme.primary,
+              ),
+            )
+          : const Icon(Icons.playlist_add_rounded, size: 21),
+    );
+  }
+
+  Future<void> _showCredits() async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.t('Dictionary data')),
+        content: Text(
+          context.l10n.t(
+            'This app uses JMdict data by the Electronic Dictionary Research and Development Group (EDRDG). The data is licensed under Creative Commons Attribution-ShareAlike 4.0. JMdict is provided without warranty and EDRDG does not endorse this app.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => launchUrl(
+              Uri.parse(
+                'https://www.edrdg.org/wiki/JMdict_Next_Generation.html',
+              ),
+              mode: LaunchMode.externalApplication,
+            ),
+            child: Text(context.l10n.t('JMdict source')),
+          ),
+          TextButton(
+            onPressed: () => launchUrl(
+              Uri.parse('https://www.edrdg.org/edrdg/licence.html'),
+              mode: LaunchMode.externalApplication,
+            ),
+            child: Text(context.l10n.t('License')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.l10n.t('Close')),
+          ),
+        ],
+      ),
+    );
+  }
+}

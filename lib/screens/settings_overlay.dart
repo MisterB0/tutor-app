@@ -1,0 +1,1172 @@
+import 'dart:async';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../ai/model_catalog.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/app_theme.dart';
+import '../util/app_info.dart';
+import '../util/haptics.dart';
+import '../widgets/figma_asset.dart';
+import '../widgets/language_picker.dart';
+
+class SettingsOverlay extends StatefulWidget {
+  const SettingsOverlay({
+    required this.designHeight,
+    required this.externalApiEnabled,
+    required this.streakEnabled,
+    required this.wifiEnabled,
+    required this.systemPromptCustomized,
+    required this.systemPrompt,
+    required this.installedModels,
+    required this.selectedTheme,
+    required this.appearance,
+    required this.onClose,
+    required this.onExternalApiChanged,
+    required this.onStreakChanged,
+    required this.onWifiChanged,
+    required this.onMessage,
+    required this.onThemeSelected,
+    required this.onAppearanceSelected,
+    required this.onSaveSystemPrompt,
+    required this.onResetSystemPrompt,
+    required this.onDeleteModel,
+    required this.onRestartOnboarding,
+    this.hapticsEnabled = true,
+    this.selectedLanguage = AppLanguage.system,
+    this.onHapticsChanged,
+    this.onLanguageSelected,
+    this.onResetUserData,
+    super.key,
+  });
+
+  final double designHeight;
+  final bool externalApiEnabled;
+  final bool streakEnabled;
+  final bool wifiEnabled;
+  final bool hapticsEnabled;
+  final String systemPrompt;
+  final bool systemPromptCustomized;
+  final AppThemeId selectedTheme;
+  final AppAppearance appearance;
+  final AppLanguage selectedLanguage;
+  final ValueChanged<AppThemeId> onThemeSelected;
+  final ValueChanged<AppAppearance> onAppearanceSelected;
+  final ValueChanged<AppLanguage>? onLanguageSelected;
+  final List<ModelDescriptor> installedModels;
+  final VoidCallback onClose;
+  final ValueChanged<bool> onExternalApiChanged;
+  final ValueChanged<bool> onStreakChanged;
+  final ValueChanged<bool> onWifiChanged;
+  final ValueChanged<bool>? onHapticsChanged;
+  final ValueChanged<String> onMessage;
+  final ValueChanged<String> onSaveSystemPrompt;
+  final VoidCallback onResetSystemPrompt;
+  final ValueChanged<String> onDeleteModel;
+  final VoidCallback onRestartOnboarding;
+  final Future<void> Function()? onResetUserData;
+
+  @override
+  State<SettingsOverlay> createState() => _SettingsOverlayState();
+}
+
+class _SettingsOverlayState extends State<SettingsOverlay> {
+  Timer? _holdTimer;
+  double _resetProgress = 0;
+
+  Future<void> _editSystemPrompt() async {
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (context) => _SystemPromptDialog(
+        initialValue: widget.systemPrompt,
+        onReset: widget.onResetSystemPrompt,
+      ),
+    );
+    if (saved != null && saved.trim().length >= 20) {
+      widget.onSaveSystemPrompt(saved);
+    }
+  }
+
+  Future<void> _manageModels() async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.t('Downloaded models')),
+        content: SizedBox(
+          width: 420,
+          child: widget.installedModels.isEmpty
+              ? Text(l10n.t('No downloaded models on this device.'))
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: widget.installedModels
+                      .map(
+                        (model) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(model.name),
+                          subtitle: Text(l10n.t(model.recommendation)),
+                          trailing: IconButton(
+                            tooltip: l10n.t('Delete model'),
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () async {
+                              final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: Text(
+                                    l10n.t('Delete {name}?', {
+                                      'name': model.name,
+                                    }),
+                                  ),
+                                  content: Text(
+                                    l10n.t(
+                                      'This removes the downloaded model file from this device.',
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(context, false),
+                                      child: Text(l10n.t('Cancel')),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () =>
+                                          Navigator.pop(context, true),
+                                      child: Text(l10n.t('Delete')),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirmed == true) {
+                                widget.onDeleteModel(model.id);
+                                if (context.mounted) Navigator.pop(context);
+                              }
+                            },
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.t('Done')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _holdTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _chooseLanguage() async {
+    Haptics.select();
+    final selected = await showLanguagePicker(context, widget.selectedLanguage);
+    if (selected == null || selected == widget.selectedLanguage) return;
+    widget.onLanguageSelected?.call(selected);
+  }
+
+  void _startResetHold() {
+    Haptics.tap();
+    _holdTimer?.cancel();
+    setState(() => _resetProgress = 0);
+    const total = Duration(seconds: 3);
+    const tick = Duration(milliseconds: 60);
+    var elapsed = Duration.zero;
+    _holdTimer = Timer.periodic(tick, (timer) {
+      elapsed += tick;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(
+        () => _resetProgress = (elapsed.inMilliseconds / total.inMilliseconds)
+            .clamp(0, 1)
+            .toDouble(),
+      );
+      if (elapsed >= total) {
+        timer.cancel();
+        Haptics.warning();
+        setState(() => _resetProgress = 0);
+        unawaited(_confirmReset());
+      }
+    });
+  }
+
+  Future<void> _confirmReset() async {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.t('Reset all user data?')),
+        content: Text(
+          l10n.t(
+            'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.t('Cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.error,
+              foregroundColor: scheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.t('Reset everything')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final reset = widget.onResetUserData;
+    if (reset == null) {
+      widget.onMessage(l10n.t('User data reset is not connected yet.'));
+      return;
+    }
+    try {
+      await reset();
+    } catch (error) {
+      widget.onMessage(
+        l10n.t('Could not reset user data: {error}', {'error': error}),
+      );
+    }
+  }
+
+  void _endResetHold() {
+    _holdTimer?.cancel();
+    if (mounted) setState(() => _resetProgress = 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final panelHeight = widget.designHeight - 140;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned(
+          left: 17,
+          top: 8,
+          width: 368,
+          height: 38,
+          child: _SettingsHeader(onClose: widget.onClose),
+        ),
+        Positioned(
+          left: 20,
+          right: 20,
+          top: 61,
+          bottom: 79,
+          child: _FrostedPanel(
+            height: panelHeight,
+            externalApiEnabled: widget.externalApiEnabled,
+            streakEnabled: widget.streakEnabled,
+            wifiEnabled: widget.wifiEnabled,
+            hapticsEnabled: widget.hapticsEnabled,
+            systemPromptCustomized: widget.systemPromptCustomized,
+            resetProgress: _resetProgress,
+            onExternalApiChanged: widget.onExternalApiChanged,
+            onStreakChanged: widget.onStreakChanged,
+            onWifiChanged: widget.onWifiChanged,
+            onHapticsChanged: widget.onHapticsChanged,
+            onRestart: widget.onRestartOnboarding,
+            onResetStart: _startResetHold,
+            onResetEnd: _endResetHold,
+            selectedTheme: widget.selectedTheme,
+            appearance: widget.appearance,
+            selectedLanguage: widget.selectedLanguage,
+            onThemeTap: widget.onThemeSelected,
+            onAppearanceTap: widget.onAppearanceSelected,
+            onChooseLanguage: _chooseLanguage,
+            onEditSystemPrompt: _editSystemPrompt,
+            onManageModels: _manageModels,
+            installedModelCount: widget.installedModels.length,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Owns the prompt editor's [TextEditingController] for the lifetime of the
+/// dialog route. Disposing it here (instead of when `showDialog` returns)
+/// means the field stays valid while the dialog animates out.
+class _SystemPromptDialog extends StatefulWidget {
+  const _SystemPromptDialog({
+    required this.initialValue,
+    required this.onReset,
+  });
+
+  final String initialValue;
+  final VoidCallback onReset;
+
+  @override
+  State<_SystemPromptDialog> createState() => _SystemPromptDialogState();
+}
+
+class _SystemPromptDialogState extends State<_SystemPromptDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.t('Tutor system prompt')),
+      content: SizedBox(
+        width: 520,
+        child: TextField(
+          controller: _controller,
+          minLines: 10,
+          maxLines: 18,
+          maxLength: 8000,
+          decoration: InputDecoration(
+            hintText: l10n.t('Describe how Tutor should teach Japanese.'),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            Haptics.select();
+            widget.onReset();
+            Navigator.pop(context);
+          },
+          child: Text(l10n.t('Restore default')),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.t('Cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(l10n.t('Save')),
+        ),
+      ],
+    );
+  }
+}
+
+class _SettingsHeader extends StatelessWidget {
+  const _SettingsHeader({required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.secondary,
+        borderRadius: const BorderRadius.all(Radius.circular(45)),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            left: 10,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: Text(
+                context.l10n.t('Settings'),
+                style: TextStyle(
+                  color: scheme.onSecondary,
+                  fontSize: 20,
+                  height: 1.2,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 6,
+            top: 5,
+            width: 24,
+            height: 24,
+            child: GestureDetector(
+              onTap: () {
+                Haptics.tap();
+                onClose();
+              },
+              child: Transform.rotate(
+                angle: 0.7853981634,
+                child: FigmaAsset(
+                  'assets/icons/add_round.svg',
+                  width: 24,
+                  height: 24,
+                  color: scheme.onSecondary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FrostedPanel extends StatelessWidget {
+  const _FrostedPanel({
+    required this.height,
+    required this.externalApiEnabled,
+    required this.streakEnabled,
+    required this.wifiEnabled,
+    required this.hapticsEnabled,
+    required this.systemPromptCustomized,
+    required this.resetProgress,
+    required this.onExternalApiChanged,
+    required this.onStreakChanged,
+    required this.onWifiChanged,
+    required this.onHapticsChanged,
+    required this.onRestart,
+    required this.onResetStart,
+    required this.onResetEnd,
+    required this.onThemeTap,
+    required this.selectedTheme,
+    required this.appearance,
+    required this.selectedLanguage,
+    required this.onAppearanceTap,
+    required this.onChooseLanguage,
+    required this.onEditSystemPrompt,
+    required this.onManageModels,
+    required this.installedModelCount,
+  });
+
+  final double height;
+  final bool externalApiEnabled;
+  final bool streakEnabled;
+  final bool wifiEnabled;
+  final bool hapticsEnabled;
+  final bool systemPromptCustomized;
+  final int installedModelCount;
+  final double resetProgress;
+  final ValueChanged<bool> onExternalApiChanged;
+  final ValueChanged<bool> onStreakChanged;
+  final ValueChanged<bool> onWifiChanged;
+  final ValueChanged<bool>? onHapticsChanged;
+  final VoidCallback onRestart;
+  final VoidCallback onResetStart;
+  final VoidCallback onResetEnd;
+  final AppThemeId selectedTheme;
+  final AppAppearance appearance;
+  final AppLanguage selectedLanguage;
+  final ValueChanged<AppThemeId> onThemeTap;
+  final ValueChanged<AppAppearance> onAppearanceTap;
+  final VoidCallback onChooseLanguage;
+  final VoidCallback onEditSystemPrompt;
+  final VoidCallback onManageModels;
+
+  @override
+  Widget build(BuildContext context) {
+    final moved = externalApiEnabled ? 116.0 : 0.0;
+    final scheme = context.scheme;
+    final l10n = context.l10n;
+    final brightness = Theme.of(context).brightness;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22.5),
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          // An opaque surface instead of a BackdropFilter. The blur had to be
+          // recomputed for every frame of the panel's entrance, which made
+          // opening Settings stutter on low-end phones. Being fully opaque also
+          // stops the menu labels from ghosting through the panel.
+          color: scheme.surfaceContainerHigh,
+          border: Border.all(color: scheme.outlineVariant, width: 0.8),
+          borderRadius: BorderRadius.circular(22.5),
+        ),
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned(
+              left: 14,
+              top: 10,
+              child: _SettingsLabel(l10n.t('Use External AI API')),
+            ),
+            Positioned(
+              right: 11,
+              top: 10,
+              child: AnimatedToggle(
+                value: externalApiEnabled,
+                offIcon: true,
+                onChanged: onExternalApiChanged,
+              ),
+            ),
+            if (externalApiEnabled) ...[
+              Positioned(
+                left: 14,
+                right: 14,
+                top: 39,
+                height: 36,
+                child: _ApiField(
+                  label: l10n.t('API URL'),
+                  hint: 'https://api.example.com/v1',
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                top: 79,
+                height: 36,
+                child: _ApiField(
+                  label: l10n.t('API Key'),
+                  hint: l10n.t('Enter your API key'),
+                  obscureText: true,
+                ),
+              ),
+            ],
+            // One block that moves down when the API fields appear. The
+            // rows spread over the remaining height, so the panel does not
+            // end in a large empty area. Short screens can scroll instead.
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOutCubic,
+              left: 14,
+              right: 14,
+              top: 44 + moved,
+              bottom: 12,
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                _SettingsLabel(l10n.t('Themes')),
+                                const Spacer(),
+                                _AppearanceSelector(
+                                  value: appearance,
+                                  onChanged: onAppearanceTap,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              height: 115,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  for (final id in AppThemeId.values) ...[
+                                    if (id != AppThemeId.values.first)
+                                      const SizedBox(width: 16),
+                                    _ThemeTile(
+                                      id: id,
+                                      brightness: brightness,
+                                      selected: selectedTheme == id,
+                                      onTap: () => onThemeTap(id),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        _SettingsRow(
+                          label: l10n.t('Language'),
+                          trailing: SizedBox(
+                            width: 150,
+                            height: 28,
+                            child: _ActionPill(
+                              label: selectedLanguage == AppLanguage.system
+                                  ? l10n.t('System default')
+                                  : selectedLanguage.nativeName,
+                              onTap: onChooseLanguage,
+                            ),
+                          ),
+                        ),
+                        _SettingsRow(
+                          label: l10n.t('Enable Streak Tracking'),
+                          trailing: AnimatedToggle(
+                            value: streakEnabled,
+                            onChanged: onStreakChanged,
+                          ),
+                        ),
+                        _SettingsRow(
+                          label: l10n.t('Download over Wi-Fi only'),
+                          trailing: AnimatedToggle(
+                            value: wifiEnabled,
+                            onChanged: onWifiChanged,
+                          ),
+                        ),
+                        _SettingsRow(
+                          label: l10n.t('Haptic Feedback'),
+                          trailing: AnimatedToggle(
+                            value: hapticsEnabled,
+                            onChanged: onHapticsChanged ?? (_) {},
+                          ),
+                        ),
+                        _SettingsRow(
+                          label: l10n.t('Restart Onboarding'),
+                          trailing: SizedBox(
+                            width: 150,
+                            height: 28,
+                            child: _ActionPill(
+                              label: l10n.t('Restart Now'),
+                              onTap: onRestart,
+                            ),
+                          ),
+                        ),
+                        _SettingsRow(
+                          label: l10n.t('Reset User Data'),
+                          trailing: SizedBox(
+                            width: 150,
+                            height: 28,
+                            child: _ResetPill(
+                              progress: resetProgress,
+                              onStart: onResetStart,
+                              onEnd: onResetEnd,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          height: 36,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _SettingsAction(
+                              label: systemPromptCustomized
+                                  ? l10n.t('System Prompt · Custom')
+                                  : l10n.t('System Prompt'),
+                              icon: Icons.tune_rounded,
+                              onTap: onEditSystemPrompt,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          height: 36,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _SettingsAction(
+                              label: l10n.t('Manage Models ({count})', {
+                                'count': installedModelCount,
+                              }),
+                              icon: Icons.storage_rounded,
+                              onTap: onManageModels,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          l10n.t('Tutor · Version {version}', {
+                            'version': appVersion,
+                          }),
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsLabel extends StatelessWidget {
+  const _SettingsLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: TextStyle(
+        color: context.scheme.onSurface,
+        fontSize: 15,
+        height: 18 / 15,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+/// One settings option with its control on the right. The label gets its own
+/// space so long text never runs underneath the control.
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({required this.label, required this.trailing});
+
+  final String label;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 36,
+    child: Row(
+      children: [
+        Expanded(child: _SettingsLabel(label)),
+        const SizedBox(width: 12),
+        trailing,
+      ],
+    ),
+  );
+}
+
+/// Small three-way control for System / Light / Dark.
+class _AppearanceSelector extends StatelessWidget {
+  const _AppearanceSelector({required this.value, required this.onChanged});
+
+  final AppAppearance value;
+  final ValueChanged<AppAppearance> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    return Container(
+      height: 30,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final appearance in AppAppearance.values)
+            GestureDetector(
+              onTap: () {
+                Haptics.select();
+                onChanged(appearance);
+              },
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: appearance == value
+                      ? scheme.primary
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      appearance.icon,
+                      size: 13,
+                      color: appearance == value
+                          ? scheme.onPrimary
+                          : scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      context.l10n.t(appearance.label),
+                      style: TextStyle(
+                        color: appearance == value
+                            ? scheme.onPrimary
+                            : scheme.onSurfaceVariant,
+                        fontSize: 10,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class AnimatedToggle extends StatelessWidget {
+  const AnimatedToggle({
+    required this.value,
+    required this.onChanged,
+    this.offIcon = false,
+    super.key,
+  });
+
+  final bool value;
+  final bool offIcon;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    final off = scheme.onSurface.withValues(alpha: 0.35);
+    return GestureDetector(
+      onTap: () {
+        Haptics.select();
+        onChanged(!value);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeInOutCubic,
+        width: 39,
+        height: 24,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: value
+              ? scheme.primary
+              : scheme.onSurface.withValues(alpha: 0.10),
+          border: Border.all(
+            color: value ? scheme.primary : off,
+            width: value ? 0 : 1.5,
+          ),
+          borderRadius: BorderRadius.circular(75),
+        ),
+        child: AnimatedAlign(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeInOutCubic,
+          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 240),
+            width: value ? 18 : 16,
+            height: value ? 18 : 16,
+            decoration: BoxDecoration(
+              color: value ? scheme.onPrimary : off,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: !value && offIcon
+                ? FigmaAsset(
+                    'assets/icons/external_api_switch_icon.svg',
+                    width: 12,
+                    height: 12,
+                    color: scheme.onSurface,
+                  )
+                : null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Preview of one theme in the current brightness. The colours come from the
+/// theme itself, so the tile always matches what the app will look like.
+class _ThemeTile extends StatelessWidget {
+  const _ThemeTile({
+    required this.id,
+    required this.brightness,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AppThemeId id;
+  final Brightness brightness;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppThemes.palette(id, brightness);
+    final dark = brightness == Brightness.dark;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: context.l10n.t('{name} theme', {'name': id.label}),
+      child: GestureDetector(
+        onTap: () {
+          Haptics.select();
+          onTap();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          width: 99,
+          height: 115,
+          decoration: BoxDecoration(
+            color: palette.background,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          // Drawn on top so the selection ring does not shift the tile content.
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? palette.primary : Colors.transparent,
+              width: 3,
+            ),
+          ),
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              Positioned(
+                left: 17,
+                top: 9,
+                child: Container(
+                  width: 48,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: palette.cardBack,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 32,
+                top: 17,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: palette.primary,
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(
+                      color: palette.background.withValues(alpha: 0.55),
+                      width: 1.4,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Container(
+                    width: 11,
+                    height: 11,
+                    decoration: BoxDecoration(
+                      color: palette.onPrimary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ),
+              if (selected)
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: palette.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: palette.background.withValues(alpha: 0.7),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.check_rounded,
+                      size: 15,
+                      color: palette.onPrimary,
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: 8,
+                bottom: 9,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.t(dark ? 'Dark' : 'Light'),
+                      style: TextStyle(
+                        color: palette.ink.withValues(alpha: 0.68),
+                        fontSize: 11,
+                        height: 14 / 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      id.shortLabel,
+                      style: TextStyle(
+                        color: palette.ink,
+                        fontSize: 15,
+                        height: 18 / 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ApiField extends StatelessWidget {
+  const _ApiField({
+    required this.label,
+    required this.hint,
+    this.obscureText = false,
+  });
+
+  final String label;
+  final String hint;
+  final bool obscureText;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    return TextField(
+      obscureText: obscureText,
+      style: TextStyle(color: scheme.onSurface, fontSize: 13),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        isDense: true,
+        filled: true,
+        fillColor: scheme.surfaceContainerLowest,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(9),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsAction extends StatelessWidget {
+  const _SettingsAction({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 32,
+    child: TextButton.icon(
+      onPressed: () {
+        Haptics.select();
+        onTap();
+      },
+      style: TextButton.styleFrom(
+        foregroundColor: context.scheme.primary,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      icon: Icon(icon, size: 17),
+      label: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      ),
+    ),
+  );
+}
+
+class _ActionPill extends StatelessWidget {
+  const _ActionPill({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    return GestureDetector(
+      onTap: () {
+        Haptics.select();
+        onTap();
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.primary,
+          borderRadius: BorderRadius.circular(45),
+        ),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              color: scheme.onPrimary,
+              fontSize: 15,
+              height: 18 / 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ResetPill extends StatelessWidget {
+  const _ResetPill({
+    required this.progress,
+    required this.onStart,
+    required this.onEnd,
+  });
+
+  final double progress;
+  final VoidCallback onStart;
+  final VoidCallback onEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    return GestureDetector(
+      onLongPressStart: (_) => onStart(),
+      onLongPressEnd: (_) => onEnd(),
+      onTapCancel: onEnd,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(45),
+        child: Stack(
+          children: [
+            Positioned.fill(child: ColoredBox(color: scheme.error)),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: progress,
+                heightFactor: 1,
+                child: ColoredBox(
+                  color: scheme.onError.withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+            Center(
+              child: Text(
+                progress == 0
+                    ? context.l10n.t('Hold for 3 Sec.')
+                    : context.l10n.t('Holding… {percent}%', {
+                        'percent': (progress * 100).round(),
+                      }),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: scheme.onError,
+                  fontSize: 14,
+                  height: 18 / 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,1611 @@
+import 'dart:async';
+import 'dart:convert';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MissingPluginException;
+
+import 'ai/local_model_runtime.dart';
+import 'ai/model_catalog.dart';
+import 'chat/chat_attachment.dart';
+import 'chat/chat_message.dart';
+import 'chat/streaming_text_controller.dart';
+import 'data/attachment_picker.dart';
+import 'data/local_learning_store.dart';
+import 'data/network_status.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/language_controller.dart';
+import 'screens/dictionary_library_screen.dart';
+import 'screens/chat_screen.dart';
+import 'screens/menu_screen.dart';
+import 'screens/onboarding_screen.dart';
+import 'screens/study_library_screen.dart';
+import 'screens/settings_overlay.dart';
+import 'screens/streak_screen.dart';
+import 'theme/app_theme.dart';
+import 'util/chat_title.dart';
+import 'util/haptics.dart';
+import 'util/shell_metrics.dart';
+import 'util/startup_trace.dart';
+import 'widgets/bottom_morph.dart';
+import 'widgets/chat_history_sheet.dart';
+import 'widgets/page_morph.dart';
+
+class TuturShell extends StatefulWidget {
+  const TuturShell({this.themeController, this.languageController, super.key});
+
+  /// Switches and remembers the colour theme. Null in tests.
+  final ThemeController? themeController;
+
+  /// Switches and remembers the UI language. Null in tests.
+  final LanguageController? languageController;
+
+  @override
+  State<TuturShell> createState() => _TuturShellState();
+}
+
+class _TuturShellState extends State<TuturShell> {
+  final LocalModelRuntime _runtime = AndroidLocalModelRuntime();
+  final _promptController = TextEditingController();
+  StreamSubscription<ModelDownloadEvent>? _downloadSubscription;
+  final Map<String, ModelDownloadEvent> _downloadStates = {};
+  Set<String> _installedModelIds = {};
+  final List<ChatMessage> _messages = [];
+  LocalLearningStore? _store;
+  List<Map<String, Object?>> _pastChats = [];
+  String? _conversationId;
+  String? _pendingStudySetId;
+  bool _isGenerating = false;
+  bool _restoreContext = false;
+  bool _pendingConversationReset = false;
+  int _chatViewRevision = 0;
+  bool _showMenu = false;
+  bool _showOnboarding = false;
+  bool _showSettings = false;
+  bool _showStreak = false;
+  String? _activeTool;
+  bool _modelOpen = false;
+  bool _externalApi = false;
+  bool _streakEnabled = true;
+  bool _wifiEnabled = true;
+  bool _hapticsEnabled = true;
+  bool _loadingModel = false;
+  bool _systemPromptCustomized = false;
+  bool _pickingAttachment = false;
+  int _streakCount = 0;
+  int _dueFlashcards = 0;
+  final List<ChatAttachment> _pendingAttachments = [];
+  String _systemPrompt = _defaultSystemPrompt;
+  String _selectedModel = ModelCatalog.gemma4E4b.id;
+
+  /// Completes once the startup model preload has finished (or failed), so a
+  /// prompt sent right after launch waits for the model instead of erroring.
+  final Completer<void> _startupLoad = Completer<void>();
+  Future<void> _loadChain = Future<void>.value();
+  int _pendingLoads = 0;
+  String? _loadedModelId;
+  Future<void>? _titleTask;
+  StreamSubscription<String>? _generationSubscription;
+  Completer<void>? _generationDone;
+  bool _cancelRequested = false;
+  bool _promptExpanded = false;
+
+  /// Direction of the last page change: `1` forward, `-1` back. Drives the
+  /// shared slide/scale transition between pages.
+  int _navDirection = 1;
+
+  /// Rough size of the native conversation, used to start a fresh one before
+  /// the on-device context window overflows.
+  int _nativeContextTokens = 0;
+  static const int _contextTokenBudget = 3200;
+  static const int _transcriptTokenBudget = 1200;
+
+  @override
+  void initState() {
+    super.initState();
+    _downloadSubscription = _runtime.downloadEvents.listen(
+      _onDownloadEvent,
+      onError: (Object error) {
+        if (mounted) {
+          _showMessage(
+            context.l10n.t('Model download error: {error}', {'error': error}),
+          );
+        }
+      },
+    );
+    // Show the UI first; open storage and warm up the model afterwards.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      StartupTrace.mark('first frame');
+      _openLearningStore();
+    });
+  }
+
+  Future<void> _openLearningStore() async {
+    try {
+      final store = await LocalLearningStore.open();
+      StartupTrace.mark('store open');
+      final settings = await store.getSettings(const [
+        'system_prompt',
+        'selected_model',
+        'onboarding_completed',
+        'streak_enabled',
+        'wifi_only_downloads',
+        'haptics_enabled',
+      ]);
+      StartupTrace.mark('settings');
+      final savedPrompt = settings['system_prompt'];
+      final savedModel = settings['selected_model'];
+      final onboardingCompleted = settings['onboarding_completed'] == 'true';
+      final streakEnabled = settings['streak_enabled'] != 'false';
+      final wifiEnabled = settings['wifi_only_downloads'] != 'false';
+      final hapticsEnabled = settings['haptics_enabled'] != 'false';
+      Haptics.enabled = hapticsEnabled;
+      final streakCount = await store.currentStreak();
+      StartupTrace.mark('streak');
+      if (!mounted) return;
+      setState(() {
+        _store = store;
+        _showOnboarding = !onboardingCompleted;
+        if (savedModel != null &&
+            ModelCatalog.all.any((model) => model.id == savedModel)) {
+          _selectedModel = savedModel;
+        }
+        _systemPrompt = savedPrompt ?? _defaultSystemPrompt;
+        _systemPromptCustomized =
+            savedPrompt != null && savedPrompt != _defaultSystemPrompt;
+        _streakEnabled = streakEnabled;
+        _wifiEnabled = wifiEnabled;
+        _hapticsEnabled = hapticsEnabled;
+        _streakCount = streakCount;
+      });
+      StartupTrace.mark('storage ready');
+      // Past chats are only needed when the menu opens. Loading them after the
+      // first screen keeps launch snappy even with a long history.
+      unawaited(_loadPastChatsSoon());
+      unawaited(_refreshDueFlashcards());
+      if (savedPrompt != null) await _runtime.setSystemPrompt(savedPrompt);
+      // Let the first frames render before the heavy model load starts.
+      // Changed 400ms to 1200ms so Animations and Screen can load first.
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      if (!mounted) return;
+      await _refreshInstalledModels(autoLoad: true);
+      StartupTrace.mark('model preload finished');
+    } catch (error) {
+      if (mounted) {
+        _showMessage(
+          context.l10n.t('Could not open local learning storage: {error}', {
+            'error': error,
+          }),
+        );
+      }
+    } finally {
+      if (!_startupLoad.isCompleted) _startupLoad.complete();
+    }
+  }
+
+  Future<void> _loadPastChatsSoon() async {
+    await Future<void>.delayed(const Duration(seconds: 1));
+    if (!mounted) return;
+    await _refreshPastChats();
+  }
+
+  Future<void> _refreshPastChats() async {
+    final store = _store;
+    if (store == null) return;
+    final chats = await store.getConversations();
+    if (mounted) setState(() => _pastChats = chats);
+  }
+
+  Future<void> _completeOnboarding() async {
+    await _store?.setSetting('onboarding_completed', 'true');
+    if (mounted) {
+      setState(() {
+        _navDirection = 1;
+        _showOnboarding = false;
+      });
+    }
+  }
+
+  Future<void> _finishOnboarding(String modelId) async {
+    await _store?.setSetting('selected_model', modelId);
+    if (mounted) setState(() => _selectedModel = modelId);
+    if (_installedModelIds.contains(modelId)) {
+      await _selectModel(modelId);
+    } else {
+      await _downloadModel(modelId);
+    }
+    await _completeOnboarding();
+  }
+
+  Future<void> _selectTheme(AppThemeId id) async {
+    Haptics.select();
+    final controller = widget.themeController;
+    if (controller == null) return;
+    await controller.select(id);
+  }
+
+  Future<void> _selectAppearance(AppAppearance appearance) async {
+    Haptics.select();
+    final controller = widget.themeController;
+    if (controller == null) return;
+    await controller.selectAppearance(appearance);
+  }
+
+  Future<void> _selectLanguage(AppLanguage language) async {
+    Haptics.select();
+    final controller = widget.languageController;
+    if (controller == null) return;
+    await controller.select(language);
+  }
+
+  Future<void> _restartOnboarding() async {
+    await _store?.setSetting('onboarding_completed', 'false');
+    if (!mounted) return;
+    setState(() {
+      _showOnboarding = true;
+      _showMenu = false;
+      _showSettings = false;
+      _showStreak = false;
+      _activeTool = null;
+      _modelOpen = false;
+      _pendingAttachments.clear();
+      _navDirection = 1;
+    });
+  }
+
+  Future<void> _startNewChat() async {
+    Haptics.select();
+    FocusManager.instance.primaryFocus?.unfocus();
+    unawaited(_refreshStreak());
+    setState(() {
+      _conversationId = null;
+      _messages.clear();
+      _restoreContext = false;
+      _nativeContextTokens = 0;
+      _showMenu = false;
+      _activeTool = null;
+      _pendingStudySetId = null;
+      _modelOpen = false;
+      _pendingAttachments.clear();
+      _chatViewRevision++;
+      _navDirection = 1;
+    });
+    if (_isGenerating) {
+      _pendingConversationReset = true;
+    } else {
+      await _runtime.resetConversation();
+    }
+  }
+
+  Future<void> _openPastChat(String conversationId) async {
+    Haptics.select();
+    final store = _store;
+    if (store == null) return;
+    final records = await store.getMessages(conversationId);
+    if (_isGenerating) {
+      _pendingConversationReset = true;
+    } else {
+      await _runtime.resetConversation();
+    }
+    final messages = records
+        .map(
+          (record) => ChatMessage(
+            role: record['role'] == 'user'
+                ? ChatMessageRole.user
+                : ChatMessageRole.assistant,
+            text: '${record['content'] ?? ''}',
+            toolName: record['tool_name'] as String?,
+            actionSetId: record['activity_set_id'] as String?,
+            actionLabel: record['activity_link_label'] as String?,
+            attachments: ChatAttachment.listFromJson(
+              record['attachments_json'],
+            ),
+          ),
+        )
+        .toList();
+    if (!mounted) return;
+    setState(() {
+      _conversationId = conversationId;
+      _messages
+        ..clear()
+        ..addAll(messages);
+      _restoreContext = messages.isNotEmpty;
+      _nativeContextTokens = 0;
+      _showMenu = false;
+      _activeTool = null;
+      _pendingStudySetId = null;
+      _modelOpen = false;
+      _pendingAttachments.clear();
+      _chatViewRevision++;
+      _navDirection = 1;
+    });
+  }
+
+  void _openStudySet(String toolName, String setId) {
+    Haptics.select();
+    setState(() {
+      _navDirection = 1;
+      _activeTool = toolName == 'Flashcards' ? 'Flashcards' : 'Quizzes';
+      _pendingStudySetId = setId;
+      _showMenu = false;
+    });
+  }
+
+  void _openTool(String tool) {
+    Haptics.select();
+    setState(() {
+      _navDirection = 1;
+      _showMenu = false;
+      _activeTool = tool;
+      _pendingStudySetId = null;
+    });
+  }
+
+  void _onMenuAction(String action) {
+    switch (action) {
+      case 'new_chat':
+        _startNewChat();
+        return;
+      case 'dictionary':
+        _openTool('Dictionary');
+        return;
+      case 'flashcards':
+        _openTool('Flashcards');
+        return;
+      case 'quizzes':
+        _openTool('Quizzes');
+        return;
+      default:
+        Haptics.select();
+        _showMessage(
+          context.l10n.t('{label} is coming soon.', {
+            'label': context.l10n.t('More'),
+          }),
+        );
+    }
+  }
+
+  /// Opens the searchable chat list above the current page.
+  Future<void> _openChatHistory() async {
+    final store = _store;
+    if (store == null) {
+      _showMessage(
+        context.l10n.t('Still starting up - try again in a moment.'),
+      );
+      return;
+    }
+    Haptics.select();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => ChatHistorySheet(
+        loadChats: store.searchConversations,
+        loadMessages: store.getMessages,
+        deleteChat: store.deleteConversation,
+        onOpen: (conversationId) {
+          Navigator.pop(sheetContext);
+          unawaited(_openPastChat(conversationId));
+        },
+        onDeleted: _onChatDeleted,
+        onMessage: _showMessage,
+      ),
+    );
+  }
+
+  void _onChatDeleted(String conversationId) {
+    unawaited(_refreshPastChats());
+    if (_conversationId != conversationId) return;
+    setState(() {
+      _conversationId = null;
+      _messages.clear();
+      _restoreContext = false;
+      _nativeContextTokens = 0;
+      _chatViewRevision++;
+      _navDirection = 1;
+    });
+    unawaited(_runtime.resetConversation());
+  }
+
+  /// Deletes chats, cards, quizzes and streak history, then shows a clean chat.
+  Future<void> _resetUserData() async {
+    final store = _store;
+    if (store == null) return;
+    try {
+      _stopGeneration();
+      await _runtime.resetConversation();
+      await store.resetUserData();
+      Haptics.success();
+      if (!mounted) return;
+      setState(() {
+        _conversationId = null;
+        _messages.clear();
+        _pastChats = const [];
+        _streakCount = 0;
+        _dueFlashcards = 0;
+        _activeTool = null;
+        _pendingStudySetId = null;
+        _showSettings = false;
+        _showMenu = false;
+        _showStreak = false;
+        _modelOpen = false;
+        _pendingAttachments.clear();
+        _restoreContext = false;
+        _nativeContextTokens = 0;
+        _chatViewRevision++;
+        _navDirection = 1;
+      });
+      _showMessage(context.l10n.t('All user data was reset.'));
+    } catch (error) {
+      Haptics.warning();
+      _showMessage(
+        context.l10n.t('Could not reset user data: {error}', {'error': error}),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _downloadSubscription?.cancel();
+    _generationSubscription?.cancel();
+    _promptController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refreshInstalledModels({bool autoLoad = false}) async {
+    try {
+      final models = await _runtime.getInstalledModels();
+      if (!mounted) return;
+      setState(
+        () => _installedModelIds = models.map((model) => model.id).toSet(),
+      );
+      if (models.isEmpty || !autoLoad) return;
+      final saved = await _store?.getSetting('selected_model');
+      final savedIsKnown = ModelCatalog.all.any((model) => model.id == saved);
+      final selected = savedIsKnown ? saved! : models.first.id;
+      final modelToLoad = models.any((model) => model.id == selected)
+          ? selected
+          : models.first.id;
+      setState(() => _selectedModel = selected);
+      await _ensureModelLoaded(modelToLoad);
+      if (!savedIsKnown) {
+        await _store?.setSetting('selected_model', modelToLoad);
+      }
+    } catch (error) {
+      debugPrint('[startup] model preload failed: $error');
+      // The picker remains usable if the native runtime is not available.
+    }
+  }
+
+  void _onDownloadEvent(ModelDownloadEvent event) {
+    if (!mounted) return;
+    final previous = _downloadStates[event.modelId];
+    final wasActive =
+        previous != null &&
+        previous.status != ModelDownloadStatus.completed &&
+        previous.status != ModelDownloadStatus.failed;
+    setState(() => _downloadStates[event.modelId] = event);
+    if (event.status == ModelDownloadStatus.completed) {
+      unawaited(
+        _refreshInstalledModels().then((_) {
+          if (mounted && wasActive && _selectedModel == event.modelId) {
+            return _selectModel(event.modelId);
+          }
+        }),
+      );
+      // Only announce downloads that finished during this session.
+      if (wasActive) {
+        Haptics.success();
+        _showMessage(
+          context.l10n.t('{name} is ready to use.', {
+            'name': _modelName(event.modelId),
+          }),
+        );
+      }
+    } else if (event.status == ModelDownloadStatus.failed) {
+      Haptics.warning();
+      _showMessage(
+        context.l10n.t('Download failed: {error}', {
+          'error': event.message ?? context.l10n.t('Please try again.'),
+        }),
+      );
+    }
+  }
+
+  String _modelName(String id) =>
+      ModelCatalog.all.where((model) => model.id == id).firstOrNull?.name ?? id;
+
+  Future<void> _downloadModel(String id) async {
+    final l10n = context.l10n;
+    final model = ModelCatalog.all.where((item) => item.id == id).firstOrNull;
+    if (model == null) return;
+    if (_wifiEnabled) {
+      final onWifi = await NetworkStatus.isWifiConnected();
+      if (!mounted) return;
+      if (onWifi == false) {
+        Haptics.warning();
+        _showMessage(
+          context.l10n.t(
+            'Downloads are paused while you are not on Wi-Fi. Connect to Wi-Fi or turn off “Download over Wi-Fi only” in Settings.',
+          ),
+        );
+        return;
+      }
+    }
+    try {
+      await _runtime.downloadModel(
+        modelId: model.id,
+        modelName: model.name,
+        modelUri: model.downloadUri,
+      );
+      Haptics.tap();
+      _showMessage(
+        l10n.t('Starting {name} download. You can continue using the app.', {
+          'name': model.name,
+        }),
+      );
+    } catch (error) {
+      Haptics.warning();
+      _showMessage(
+        l10n.t('Could not start download: {error}', {'error': error}),
+      );
+    }
+  }
+
+  Future<void> _selectModel(String id) async {
+    final l10n = context.l10n;
+    if (!_installedModelIds.contains(id)) {
+      _showMessage(
+        l10n.t('Download {name} before selecting it.', {
+          'name': _modelName(id),
+        }),
+      );
+      return;
+    }
+    _showMessage(
+      l10n.t('Loading {name} on this device…', {'name': _modelName(id)}),
+    );
+    try {
+      await _ensureModelLoaded(id);
+      if (!mounted) return;
+      setState(() {
+        _selectedModel = id;
+        _modelOpen = false;
+      });
+      await _store?.setSetting('selected_model', id);
+      _showMessage(l10n.t('{name} is ready.', {'name': _modelName(id)}));
+    } catch (error) {
+      _showMessage(l10n.t('Could not load model: {error}', {'error': error}));
+    }
+  }
+
+  Future<void> _saveSystemPrompt(String prompt) async {
+    final l10n = context.l10n;
+    try {
+      final cleaned = prompt.trim();
+      await _runtime.setSystemPrompt(cleaned);
+      await _store?.setSetting('system_prompt', cleaned);
+      if (mounted) {
+        setState(() {
+          _systemPrompt = cleaned;
+          _systemPromptCustomized = cleaned != _defaultSystemPrompt;
+        });
+      }
+      _showMessage(l10n.t('System prompt updated.'));
+    } catch (error) {
+      _showMessage(
+        l10n.t('Could not update system prompt: {error}', {'error': error}),
+      );
+    }
+  }
+
+  Future<void> _resetSystemPrompt() async =>
+      _saveSystemPrompt(_defaultSystemPrompt);
+
+  Future<void> _deleteModel(String modelId) async {
+    final l10n = context.l10n;
+    try {
+      await _runtime.deleteModel(modelId);
+      if (_loadedModelId == modelId) _loadedModelId = null;
+      final remaining = {..._installedModelIds}..remove(modelId);
+      if (_selectedModel == modelId) {
+        await _store?.setSetting('selected_model', '');
+      }
+      if (mounted) setState(() => _installedModelIds = remaining);
+      _showMessage(
+        l10n.t('{name} removed from this device.', {
+          'name': _modelName(modelId),
+        }),
+      );
+      if (_selectedModel == modelId && remaining.isNotEmpty) {
+        await _refreshInstalledModels(autoLoad: true);
+      }
+    } catch (error) {
+      _showMessage(l10n.t('Could not remove model: {error}', {'error': error}));
+    }
+  }
+
+  Future<void> _recordLearningActivity() async {
+    final store = _store;
+    if (store == null) return;
+    await store.recordLearningActivity();
+    final count = await store.currentStreak();
+    if (mounted) setState(() => _streakCount = count);
+  }
+
+  Future<void> _refreshStreak() async {
+    final store = _store;
+    if (store == null) return;
+    final count = await store.currentStreak();
+    if (mounted && count != _streakCount) setState(() => _streakCount = count);
+  }
+
+  /// New or overdue flashcards, shown as a badge in the menu.
+  Future<void> _refreshDueFlashcards() async {
+    final store = _store;
+    if (store == null) return;
+    final due = await store.dueFlashcardCount();
+    if (mounted && due != _dueFlashcards) {
+      setState(() => _dueFlashcards = due);
+    }
+  }
+
+  Future<void> _openStreak() async {
+    if (_store == null) {
+      _showMessage(
+        context.l10n.t('Still starting up - try again in a moment.'),
+      );
+      return;
+    }
+    Haptics.select();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _refreshStreak();
+    if (!mounted) return;
+    setState(() {
+      _showStreak = true;
+      _showMenu = false;
+      _showSettings = false;
+      _modelOpen = false;
+    });
+  }
+
+  void _closeStreak() {
+    if (!_showStreak) return;
+    setState(() => _showStreak = false);
+  }
+
+  /// Leaves a study tool and returns to the menu, refreshing its due badge.
+  void _closeStudyTool() {
+    Haptics.select();
+    setState(() {
+      _navDirection = -1;
+      _activeTool = null;
+      _pendingStudySetId = null;
+      _showMenu = true;
+    });
+    unawaited(_refreshDueFlashcards());
+  }
+
+  /// Jumps from the dictionary straight into a deck that just got a new card.
+  void _openFlashcardsSet(String setId) {
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    Haptics.select();
+    setState(() {
+      _navDirection = 1;
+      _showMenu = false;
+      _activeTool = 'Flashcards';
+      _pendingStudySetId = setId;
+    });
+    unawaited(_refreshDueFlashcards());
+  }
+
+  /// Opens the gallery and stores the chosen picture with the pending message.
+  Future<void> _pickAttachment() async {
+    final l10n = context.l10n;
+    if (_pickingAttachment) return;
+    if (_pendingAttachments.length >= 4) {
+      _showMessage(l10n.t('You can attach up to 4 images.'));
+      return;
+    }
+    _pickingAttachment = true;
+    try {
+      final attachment = await AttachmentPicker.pickImage();
+      if (attachment != null && mounted) {
+        Haptics.tap();
+        setState(() => _pendingAttachments.add(attachment));
+      }
+    } on MissingPluginException {
+      _showMessage(
+        l10n.t('Image attachments are available in the Android app.'),
+      );
+    } catch (error) {
+      Haptics.warning();
+      _showMessage(
+        l10n.t('Could not attach that image: {error}', {'error': error}),
+      );
+    } finally {
+      _pickingAttachment = false;
+    }
+  }
+
+  void _removeAttachment(int index) {
+    if (index < 0 || index >= _pendingAttachments.length) return;
+    setState(() => _pendingAttachments.removeAt(index));
+  }
+
+  /// Loads a model once. Concurrent requests are queued, and asking for the
+  /// model that is already loaded returns immediately.
+  Future<void> _ensureModelLoaded(String id) {
+    if (_loadedModelId == id) return Future<void>.value();
+    final next = _loadChain.catchError((Object _) {}).then((_) async {
+      if (_loadedModelId == id) return;
+      _pendingLoads++;
+      if (mounted) setState(() => _loadingModel = true);
+      final stopwatch = Stopwatch()..start();
+      try {
+        _loadedModelId = null;
+        await _runtime.loadModel(id);
+        _loadedModelId = id;
+        StartupTrace.mark(
+          'model $id loaded in ${stopwatch.elapsedMilliseconds} ms',
+        );
+      } finally {
+        _pendingLoads--;
+        if (mounted && _pendingLoads == 0) {
+          setState(() => _loadingModel = false);
+        }
+      }
+    });
+    _loadChain = next;
+    return next;
+  }
+
+  Future<void> _waitForModelReady() async {
+    final l10n = context.l10n;
+    final deadline = DateTime.now().add(const Duration(minutes: 3));
+    while (_loadingModel && DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
+    if (_loadedModelId == null) {
+      throw Exception(
+        l10n.t(
+          'No model is ready yet. Open the model picker to download or select one.',
+        ),
+      );
+    }
+  }
+
+  Future<void> _refineTitle(
+    LocalLearningStore store,
+    String conversationId,
+    String prompt,
+    String response,
+  ) async {
+    try {
+      final title = (await _runtime.generateTitle(
+        prompt: prompt,
+        response: response,
+      )).trim();
+      if (title.isNotEmpty) {
+        await store.updateConversationTitle(
+          conversationId,
+          cleanChatTitle(title),
+        );
+      }
+      await _refreshPastChats();
+    } catch (_) {
+      // The quick title stays.
+    }
+  }
+
+  /// Streams one model response. Completes when the stream ends, fails when it
+  /// errors, and completes early when [_stopGeneration] is called.
+  Future<void> _streamResponse(
+    String prompt,
+    void Function(String chunk) onChunk, {
+    List<String> imagePaths = const [],
+  }) {
+    final done = Completer<void>();
+    _generationDone = done;
+    _generationSubscription = _runtime
+        .sendMessage(prompt, imagePaths: imagePaths)
+        .listen(
+          onChunk,
+          onError: (Object error, StackTrace stackTrace) {
+            if (!done.isCompleted) done.completeError(error, stackTrace);
+          },
+          onDone: () {
+            if (!done.isCompleted) done.complete();
+          },
+          cancelOnError: true,
+        );
+    return done.future.whenComplete(() {
+      _generationSubscription = null;
+      _generationDone = null;
+    });
+  }
+
+  Future<String> _collectResponse(String prompt) async {
+    final buffer = StringBuffer();
+    await _streamResponse(prompt, buffer.write);
+    return buffer.toString();
+  }
+
+  void _stopGeneration() {
+    if (!_isGenerating) return;
+    _cancelRequested = true;
+    final subscription = _generationSubscription;
+    _generationSubscription = null;
+    // Cancelling the stream also cancels the native generation job.
+    subscription?.cancel();
+    final done = _generationDone;
+    if (done != null && !done.isCompleted) done.complete();
+  }
+
+  void _syncPromptExpanded() {
+    final text = _promptController.text;
+    final expanded = text.trim().length > 29 || text.contains('\n');
+    if (expanded != _promptExpanded) {
+      setState(() => _promptExpanded = expanded);
+    }
+  }
+
+  /// Rough token estimate: Japanese characters count about one token each,
+  /// other text about four characters per token.
+  int _estimateTokens(String text) {
+    var tokens = 0.0;
+    for (final rune in text.runes) {
+      tokens += rune > 0x2E7F ? 1.0 : 0.27;
+    }
+    return tokens.ceil();
+  }
+
+  /// Wraps [modelPrompt] with the most recent part of this chat so a fresh
+  /// native conversation can continue it. [skipLast] leaves out messages that
+  /// were just added for the request that is being sent.
+  String _promptWithTranscript(String modelPrompt, {int skipLast = 0}) {
+    final lines = <String>[];
+    var tokens = 0;
+    for (var i = _messages.length - 1 - skipLast; i >= 0; i--) {
+      final message = _messages[i];
+      if (message.text.trim().isEmpty) continue;
+      final line =
+          '${message.role == ChatMessageRole.user ? 'Learner' : 'Tutor'}: ${message.text}';
+      final cost = _estimateTokens(line);
+      if (lines.isNotEmpty && tokens + cost > _transcriptTokenBudget) break;
+      lines.add(line);
+      tokens += cost;
+    }
+    if (lines.isEmpty) return modelPrompt;
+    final transcript = lines.reversed.join('\n');
+    return 'Continue this existing Japanese-learning chat. Here is its recent transcript:\n$transcript\n\nNew request:\n$modelPrompt';
+  }
+
+  bool _hasUsableActivity(Map<String, dynamic>? payload, String? toolName) {
+    if (payload == null) return false;
+    final items = payload[toolName == 'Flashcards' ? 'cards' : 'questions'];
+    return items is List && items.whereType<Map<String, dynamic>>().isNotEmpty;
+  }
+
+  static const _defaultSystemPrompt =
+      '''You are Tutor, a patient and practical Japanese language tutor. Adapt explanations to the learner's apparent level and keep the conversation encouraging, clear, and useful.
+
+Teach Japanese accurately. When relevant, include kanji, kana reading, romaji only when it helps, and a natural English meaning. Explain nuance, politeness, and grammar briefly. Do not present uncertain claims as facts; say when context is needed.
+
+For Japanese vocabulary lookup requests, use the searchJapaneseDictionary tool before answering. Distinguish dictionary results from your own explanation, and do not invent dictionary entries. For requests to create quizzes or flashcards, follow the requested format exactly and make the material level-appropriate.
+
+Prefer concise answers with examples. Correct learner errors kindly and explain the correction. Ask one focused follow-up question only when it would help the learner continue.''';
+
+  void _openMenu() {
+    Haptics.tap();
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _navDirection = -1;
+      _showMenu = true;
+      _showSettings = false;
+      _showStreak = false;
+      _modelOpen = false;
+    });
+    unawaited(_refreshPastChats());
+    unawaited(_refreshDueFlashcards());
+  }
+
+  void _closeMenu() {
+    Haptics.tap();
+    unawaited(_refreshStreak());
+    setState(() {
+      _navDirection = 1;
+      _showMenu = false;
+      _showSettings = false;
+    });
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
+  }
+
+  bool _sendBusy = false;
+
+  Future<void> _sendPrompt() async {
+    if (_sendBusy) return;
+    _sendBusy = true;
+    try {
+      await _sendPromptInner();
+    } finally {
+      _sendBusy = false;
+    }
+  }
+
+  Future<void> _sendPromptInner() async {
+    final l10n = context.l10n;
+    final typed = _promptController.text.trim();
+    final attachments = List<ChatAttachment>.unmodifiable(_pendingAttachments);
+    if (typed.isEmpty && attachments.isEmpty) {
+      _showMessage(
+        l10n.t('Type a question or attach an image for Tutor first.'),
+      );
+      return;
+    }
+    if (_isGenerating) {
+      _showMessage(l10n.t('Please wait for the current answer to finish.'));
+      return;
+    }
+    // An image alone is a complete message; give the model a useful question.
+    final prompt = typed.isEmpty
+        ? 'Look at the image I attached and help me understand the Japanese in it.'
+        : typed;
+    final imagePaths = attachments
+        .map((attachment) => attachment.path)
+        .toList(growable: false);
+    FocusManager.instance.primaryFocus?.unfocus();
+    final toolName = _toolForPrompt(prompt);
+    if (toolName != null) Haptics.tool();
+    final store = _store ?? await LocalLearningStore.open();
+    _store = store;
+    final isFirstMessage = _conversationId == null || _messages.isEmpty;
+    final conversationId =
+        _conversationId ?? DateTime.now().microsecondsSinceEpoch.toString();
+    if (_conversationId == null) {
+      _conversationId = conversationId;
+      await store.createConversation(conversationId);
+      await _refreshPastChats();
+    }
+    await store.saveMessage(
+      conversationId: conversationId,
+      role: 'user',
+      content: typed,
+      attachments: attachments,
+    );
+    unawaited(_recordLearningActivity());
+    final assistantMessageIndex = _messages.length + 1;
+    final viewRevision = _chatViewRevision;
+    var modelPrompt = _promptForTool(prompt, toolName);
+    // The on-device model has a limited context window. When the native
+    // conversation gets too long, start a fresh one and replay only the recent
+    // transcript instead of letting generation fail.
+    final needsSoftReset =
+        !_restoreContext &&
+        _messages.isNotEmpty &&
+        _nativeContextTokens + _estimateTokens(modelPrompt) >
+            _contextTokenBudget;
+    if (_restoreContext || needsSoftReset) {
+      if (needsSoftReset) {
+        try {
+          await _runtime.resetConversation();
+        } catch (_) {
+          // The transcript below still carries the context.
+        }
+      }
+      modelPrompt = _promptWithTranscript(modelPrompt);
+      _nativeContextTokens = 0;
+    }
+    _nativeContextTokens += _estimateTokens(modelPrompt);
+    final hiddenStructuredOutput =
+        toolName == 'Flashcards' || toolName == 'Quizzes';
+    final stream = hiddenStructuredOutput ? null : StreamingTextController();
+    setState(() {
+      _messages.add(
+        ChatMessage(
+          role: ChatMessageRole.user,
+          text: typed,
+          attachments: attachments,
+        ),
+      );
+      _messages.add(
+        ChatMessage(
+          role: ChatMessageRole.assistant,
+          text: '',
+          activity: toolName == null
+              ? AssistantActivity.thinking
+              : AssistantActivity.usingTool,
+          toolName: toolName,
+          stream: stream,
+        ),
+      );
+      _isGenerating = true;
+      _cancelRequested = false;
+      _restoreContext = false;
+      _pendingAttachments.clear();
+    });
+    _promptController.clear();
+    _syncPromptExpanded();
+    final output = StringBuffer();
+    try {
+      // The model may still be warming up (or a title is being generated).
+      await _startupLoad.future;
+      await _waitForModelReady();
+      final pendingTitle = _titleTask;
+      if (pendingTitle != null) await pendingTitle;
+      StartupTrace.mark('generation started');
+      if (!_cancelRequested) {
+        try {
+          await _streamResponse(modelPrompt, (chunk) {
+            output.write(chunk);
+            stream?.add(chunk);
+          }, imagePaths: imagePaths);
+        } catch (error) {
+          // Most likely the context window overflowed, or the model cannot read
+          // images. If nothing was produced yet, retry once on a fresh
+          // conversation with a trimmed transcript and text only.
+          if (output.isNotEmpty || _cancelRequested) rethrow;
+          debugPrint(
+            'Generation failed, retrying on a fresh conversation: $error',
+          );
+          await _runtime.resetConversation();
+          _nativeContextTokens = 0;
+          final retryPrompt = _promptWithTranscript(
+            _promptForTool(prompt, toolName),
+            skipLast: 2,
+          );
+          await _streamResponse(
+            imagePaths.isEmpty
+                ? retryPrompt
+                : '$retryPrompt\n\n(The learner attached an image, but this model could not read it. Answer from the text and ask for a description if the image matters.)',
+            (chunk) {
+              output.write(chunk);
+              stream?.add(chunk);
+            },
+          );
+        }
+      }
+      stream?.finish();
+      if (stream != null &&
+          mounted &&
+          _conversationId == conversationId &&
+          _chatViewRevision == viewRevision &&
+          assistantMessageIndex < _messages.length) {
+        // Generation is done; drop the spinner while the last characters fade in.
+        setState(() {
+          _messages[assistantMessageIndex] = _messages[assistantMessageIndex]
+              .copyWith(activity: AssistantActivity.none);
+        });
+      }
+
+      var assistantText = output.toString().trim();
+      _nativeContextTokens += _estimateTokens(assistantText);
+      String? completedTool;
+      String? setId;
+      String? actionLabel;
+      final cancelled = _cancelRequested;
+      if (cancelled) {
+        Haptics.tap();
+        if (assistantText.isEmpty || hiddenStructuredOutput) {
+          assistantText = l10n.t('Generation stopped.');
+        }
+      } else if (toolName == 'Flashcards' || toolName == 'Quizzes') {
+        var payload = _decodeActivity(output.toString());
+        if (!_hasUsableActivity(payload, toolName)) {
+          // Small models sometimes return broken JSON. Ask once more.
+          try {
+            final repaired = await _collectResponse(
+              '${_promptForTool(prompt, toolName)}\n\nYour previous reply was not valid JSON. Reply again with ONLY the JSON object.',
+            );
+            payload = _decodeActivity(repaired);
+          } catch (_) {
+            // Fall through to the friendly error below.
+          }
+        }
+        if (payload != null && toolName == 'Flashcards') {
+          final cards = (payload['cards'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
+          if (cards.isNotEmpty) {
+            final title =
+                '${payload['title'] ?? _fallbackActivityTitle(prompt)}'.trim();
+            setId = await store.saveFlashcardSet(
+              conversationId: conversationId,
+              title: title,
+              cards: cards,
+            );
+            completedTool = 'Flashcards';
+            actionLabel = l10n.t('Open flashcard set');
+            assistantText = l10n.t(
+              'I created **{title}** with {cards}. You can review them in Flashcards.',
+              {
+                'title': title,
+                'cards': l10n.count(
+                  '{count} card',
+                  '{count} cards',
+                  cards.length,
+                ),
+              },
+            );
+          }
+        } else if (payload != null && toolName == 'Quizzes') {
+          final questions = (payload['questions'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
+          if (questions.isNotEmpty) {
+            final title =
+                '${payload['title'] ?? _fallbackActivityTitle(prompt)}'.trim();
+            setId = await store.saveQuizSet(
+              conversationId: conversationId,
+              title: title,
+              questions: questions,
+            );
+            completedTool = 'Quizzes';
+            actionLabel = l10n.t('Open quiz');
+            assistantText = l10n.t(
+              'I created **{title}** with {questions}. You can take it in Quizzes.',
+              {
+                'title': title,
+                'questions': l10n.count(
+                  '{count} question',
+                  '{count} questions',
+                  questions.length,
+                ),
+              },
+            );
+          }
+        }
+        if (completedTool == null) {
+          assistantText = l10n.t(
+            'I could not turn that into a {tool}. Please try again, for example: “Make 5 flashcards about greetings”.',
+            {'tool': l10n.t(toolName!)},
+          );
+        }
+      } else if (toolName == 'Dictionary') {
+        completedTool = 'Dictionary';
+      }
+      if (completedTool != null) Haptics.success();
+
+      await store.saveMessage(
+        conversationId: conversationId,
+        role: 'assistant',
+        content: assistantText,
+        toolName: completedTool,
+        activitySetId: setId,
+        activityLinkLabel: actionLabel,
+      );
+      await _refreshPastChats();
+      // Let the last characters finish fading in before swapping to the final
+      // formatted message.
+      if (stream != null) {
+        await stream.drained.timeout(
+          const Duration(seconds: 10),
+          onTimeout: () {},
+        );
+      }
+      if (mounted &&
+          _conversationId == conversationId &&
+          _chatViewRevision == viewRevision &&
+          assistantMessageIndex < _messages.length) {
+        setState(() {
+          _messages[assistantMessageIndex] = ChatMessage(
+            role: ChatMessageRole.assistant,
+            text: assistantText,
+            toolName: completedTool,
+            actionSetId: setId,
+            actionLabel: actionLabel,
+          );
+        });
+      }
+      if (isFirstMessage) {
+        // Quick title now; a model-written title replaces it in the background
+        // so the input is never blocked by title generation.
+        final quickTitle = _fallbackActivityTitle(prompt);
+        await store.updateConversationTitle(
+          conversationId,
+          cleanChatTitle(quickTitle),
+        );
+        unawaited(_refreshPastChats());
+        late final Future<void> task;
+        task = _refineTitle(store, conversationId, prompt, assistantText)
+            .whenComplete(() {
+              if (identical(_titleTask, task)) _titleTask = null;
+            });
+        _titleTask = task;
+      }
+    } catch (error) {
+      Haptics.warning();
+      if (mounted &&
+          _conversationId == conversationId &&
+          _chatViewRevision == viewRevision &&
+          assistantMessageIndex < _messages.length) {
+        setState(
+          () => _messages[assistantMessageIndex] = ChatMessage(
+            role: ChatMessageRole.assistant,
+            text: l10n.t('I could not finish that answer. Please try again.'),
+          ),
+        );
+      }
+      _showMessage(
+        l10n.t('Could not generate a response: {error}', {'error': error}),
+      );
+    } finally {
+      stream?.finish();
+      if (mounted) {
+        setState(() {
+          _isGenerating = false;
+          if (_conversationId == conversationId &&
+              _chatViewRevision == viewRevision &&
+              assistantMessageIndex < _messages.length) {
+            _messages[assistantMessageIndex] = _messages[assistantMessageIndex]
+                .copyWith(activity: AssistantActivity.none);
+          }
+        });
+      }
+      if (_pendingConversationReset) {
+        _pendingConversationReset = false;
+        await _runtime.resetConversation();
+      }
+    }
+  }
+
+  String _promptForTool(String prompt, String? toolName) {
+    if (toolName == 'Flashcards') {
+      return 'Create 10 useful Japanese study flashcards for this request: "$prompt". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short set name","cards":[{"front":"Japanese word or phrase","back":"kana reading — English meaning"}]}. Keep each side concise and accurate.';
+    }
+    if (toolName == 'Quizzes') {
+      return 'Create a beginner-friendly Japanese multiple-choice quiz for this request: "$prompt". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short quiz name","questions":[{"question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"..."}]}. Create 5 questions. answerIndex must be a zero-based index into the options array.';
+    }
+    return prompt;
+  }
+
+  Map<String, dynamic>? _decodeActivity(String response) {
+    try {
+      final clean = response
+          .replaceAll(RegExp(r'^```(?:json)?\s*|\s*```$', multiLine: true), '')
+          .trim();
+      final start = clean.indexOf('{');
+      final end = clean.lastIndexOf('}');
+      if (start < 0 || end <= start) return null;
+      return jsonDecode(clean.substring(start, end + 1))
+          as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _fallbackActivityTitle(String prompt) => prompt
+      .trim()
+      .replaceAll(
+        RegExp(r'^(please\s+)?(generate|create|make)\s+', caseSensitive: false),
+        '',
+      )
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(RegExp(r'[.!?]+$'), '')
+      .split(' ')
+      .take(5)
+      .join(' ')
+      .trim()
+      .replaceFirstMapped(RegExp(r'^.'), (match) => match[0]!.toUpperCase());
+
+  String? _toolForPrompt(String prompt) {
+    final lower = prompt.toLowerCase();
+    if (lower.contains('flashcard') || lower.contains('flipcard')) {
+      return 'Flashcards';
+    }
+    if (lower.contains('quiz') || lower.contains('quizzes')) return 'Quizzes';
+    final includesJapanese = RegExp(
+      r'[\u3040-\u30ff\u3400-\u9fff]',
+    ).hasMatch(prompt);
+    if (includesJapanese ||
+        lower.contains('dictionary') ||
+        lower.contains('meaning of') ||
+        lower.contains('what does') ||
+        lower.contains('translate') ||
+        lower.contains('definition of') ||
+        lower.contains('look up')) {
+      return 'Dictionary';
+    }
+    return null;
+  }
+
+  void _toggleModelMenu() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _modelOpen = !_modelOpen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final metrics = shellMetricsFor(constraints);
+            if (metrics == null) {
+              // A warm-up frame can report NaN constraints before the view is
+              // measured. Render a plain surface for one frame instead of
+              // building a NaN-sized tree.
+              return ColoredBox(color: scheme.surface);
+            }
+            final designHeight = metrics.designHeight;
+            final composerHeight = composerPillHeight(
+              expanded: _promptExpanded,
+              hasAttachments: _pendingAttachments.isNotEmpty,
+            );
+
+            return SizedBox.expand(
+              child: FittedBox(
+                fit: BoxFit.fill,
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 402,
+                  height: designHeight,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ColoredBox(color: scheme.surface),
+                      PageMorph(
+                        direction: _navDirection,
+                        background: scheme.surface,
+                        child: _showOnboarding
+                            ? OnboardingScreen(
+                                key: const ValueKey('onboarding'),
+                                onComplete: _finishOnboarding,
+                                onSkip: _completeOnboarding,
+                                runMiniBenchmark: _runtime.runMiniBenchmark,
+                                initialModelId: _selectedModel,
+                                installedModelIds: _installedModelIds,
+                              )
+                            : _showMenu
+                            ? MenuScreen(
+                                key: const ValueKey('menu'),
+                                onClose: _closeMenu,
+                                pastChats: _pastChats,
+                                dueCount: _dueFlashcards,
+                                onOpenChat: _openPastChat,
+                                onOpenChats: _openChatHistory,
+                                onSelect: _onMenuAction,
+                              )
+                            : _activeTool != null
+                            ? _store == null
+                                  ? Center(
+                                      child: CircularProgressIndicator(
+                                        color: scheme.primary,
+                                      ),
+                                    )
+                                  : _activeTool == 'Dictionary'
+                                  ? DictionaryLibraryScreen(
+                                      key: const ValueKey('dictionary-library'),
+                                      store: _store!,
+                                      onBack: _closeStudyTool,
+                                      onOpenDeck: _openFlashcardsSet,
+                                    )
+                                  : StudyLibraryScreen(
+                                      key: ValueKey(
+                                        'study-$_activeTool-$_pendingStudySetId',
+                                      ),
+                                      tool: _activeTool!,
+                                      store: _store!,
+                                      initialSetId: _pendingStudySetId,
+                                      onBack: _closeStudyTool,
+                                    )
+                            : ChatScreen(
+                                key: const ValueKey('chat'),
+                                designHeight: designHeight,
+                                streakCount: _streakEnabled
+                                    ? _streakCount
+                                    : null,
+                                onOpenMenu: _openMenu,
+                                onOpenStreak: _openStreak,
+                                onOpenStudySet: _openStudySet,
+                                composerHeight: composerHeight,
+                                messages: List<ChatMessage>.unmodifiable(
+                                  _messages,
+                                ),
+                              ),
+                      ),
+                      if (!_showOnboarding && _activeTool == null)
+                        IgnorePointer(
+                          ignoring: _showStreak,
+                          child: AnimatedOpacity(
+                            opacity: _showStreak ? 0 : 1,
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOut,
+                            child: BottomMorph(
+                              isMenu: _showMenu,
+                              settingsOpen: _showSettings,
+                              promptController: _promptController,
+                              hasMessages: _messages.isNotEmpty,
+                              onPromptChanged: (_) => _syncPromptExpanded(),
+                              promptExpanded: _promptExpanded,
+                              modelOpen: _modelOpen,
+                              selectedModel: _selectedModel,
+                              installedModelIds: _installedModelIds,
+                              downloadStates: _downloadStates,
+                              attachments: _pendingAttachments,
+                              onOpenSettings: () =>
+                                  setState(() => _showSettings = true),
+                              onToggleModel: _toggleModelMenu,
+                              onSelectModel: _selectModel,
+                              onDownloadModel: _downloadModel,
+                              onSend: _sendPrompt,
+                              isGenerating: _isGenerating,
+                              onStop: _stopGeneration,
+                              onAddAttachment: _pickAttachment,
+                              onRemoveAttachment: _removeAttachment,
+                            ),
+                          ),
+                        ),
+                      if (_showMenu)
+                        TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: _showSettings ? 1 : 0),
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 380),
+                          curve: _showSettings
+                              ? Curves.easeOutCubic
+                              : Curves.easeInCubic,
+                          builder: (context, progress, child) => IgnorePointer(
+                            ignoring: progress < 0.01,
+                            child: Opacity(
+                              opacity: progress,
+                              child: ClipRect(
+                                child: Transform.translate(
+                                  offset: Offset(0, (1 - progress) * 24),
+                                  child: Transform.scale(
+                                    scale: 0.94 + (0.06 * progress),
+                                    alignment: Alignment.bottomCenter,
+                                    child: child,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          child: RepaintBoundary(
+                            child: SettingsOverlay(
+                              designHeight: designHeight,
+                              externalApiEnabled: _externalApi,
+                              streakEnabled: _streakEnabled,
+                              wifiEnabled: _wifiEnabled,
+                              hapticsEnabled: _hapticsEnabled,
+                              systemPrompt: _systemPrompt,
+                              systemPromptCustomized: _systemPromptCustomized,
+                              installedModels: ModelCatalog.all
+                                  .where(
+                                    (model) =>
+                                        _installedModelIds.contains(model.id),
+                                  )
+                                  .toList(),
+                              onClose: () =>
+                                  setState(() => _showSettings = false),
+                              onExternalApiChanged: (value) {
+                                Haptics.select();
+                                setState(() => _externalApi = value);
+                              },
+                              onStreakChanged: (value) async {
+                                Haptics.select();
+                                setState(() => _streakEnabled = value);
+                                await _store?.setSetting(
+                                  'streak_enabled',
+                                  '$value',
+                                );
+                              },
+                              onWifiChanged: (value) async {
+                                Haptics.select();
+                                setState(() => _wifiEnabled = value);
+                                await _store?.setSetting(
+                                  'wifi_only_downloads',
+                                  '$value',
+                                );
+                              },
+                              onHapticsChanged: (value) async {
+                                Haptics.select();
+                                setState(() => _hapticsEnabled = value);
+                                Haptics.enabled = value;
+                                await _store?.setSetting(
+                                  'haptics_enabled',
+                                  '$value',
+                                );
+                              },
+                              onMessage: _showMessage,
+                              selectedTheme:
+                                  widget.themeController?.id ??
+                                  AppThemeId.sakura,
+                              appearance:
+                                  widget.themeController?.appearance ??
+                                  AppAppearance.system,
+                              selectedLanguage:
+                                  widget.languageController?.language ??
+                                  AppLanguage.system,
+                              onThemeSelected: _selectTheme,
+                              onAppearanceSelected: _selectAppearance,
+                              onLanguageSelected: _selectLanguage,
+                              onSaveSystemPrompt: _saveSystemPrompt,
+                              onResetSystemPrompt: _resetSystemPrompt,
+                              onDeleteModel: _deleteModel,
+                              onRestartOnboarding: _restartOnboarding,
+                              onResetUserData: _resetUserData,
+                            ),
+                          ),
+                        ),
+                      if (!_showOnboarding)
+                        Positioned(
+                          left: 20,
+                          right: 20,
+                          top: 54,
+                          child: IgnorePointer(
+                            child: AnimatedOpacity(
+                              opacity: _loadingModel ? 1 : 0,
+                              duration: const Duration(milliseconds: 220),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    context.l10n.t('Preparing {name}', {
+                                      'name': _modelName(_selectedModel),
+                                    }),
+                                    style: TextStyle(
+                                      color: scheme.onSurface,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  SizedBox(
+                                    height: 2,
+                                    // Only build the indeterminate bar while a
+                                    // model prepares. A hidden progress bar
+                                    // would keep scheduling repaints forever.
+                                    child: _loadingModel
+                                        ? LinearProgressIndicator(
+                                            minHeight: 2,
+                                            color: scheme.primary,
+                                            backgroundColor: scheme.primary
+                                                .withValues(alpha: 0.18),
+                                          )
+                                        : null,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned.fill(
+                        child: PageMorph(
+                          direction: 1,
+                          enterFrom: const Offset(0, 0.035),
+                          scaleFrom: 0.97,
+                          fadeOutgoing: true,
+                          child: _showStreak && _store != null
+                              ? StreakScreen(
+                                  key: const ValueKey('streak'),
+                                  store: _store!,
+                                  streakCount: _streakCount,
+                                  onClose: _closeStreak,
+                                )
+                              : const SizedBox.shrink(
+                                  key: ValueKey('streak-closed'),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

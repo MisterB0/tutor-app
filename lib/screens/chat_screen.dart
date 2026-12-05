@@ -1,0 +1,585 @@
+import 'dart:io';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+
+import '../chat/chat_message.dart';
+import '../chat/streaming_text_controller.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/app_theme.dart';
+import '../widgets/figma_asset.dart';
+import '../widgets/streaming_markdown_text.dart';
+
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({
+    required this.designHeight,
+    required this.streakCount,
+    required this.onOpenMenu,
+    required this.onOpenStreak,
+    required this.onOpenStudySet,
+    required this.messages,
+    this.composerHeight = 66,
+    super.key,
+  });
+
+  final double designHeight;
+  final int? streakCount;
+  final VoidCallback onOpenMenu;
+  final VoidCallback onOpenStreak;
+  final void Function(String toolName, String setId) onOpenStudySet;
+  final List<ChatMessage> messages;
+
+  /// Height of the prompt composer, so the message list can keep clear of it.
+  final double composerHeight;
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final ScrollController _scrollController = ScrollController();
+  StreamingTextController? _listenedStream;
+  bool _follow = true;
+  bool _scrollQueued = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncStream();
+    _queueScroll(animate: false);
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncStream();
+    if (oldWidget.messages.length != widget.messages.length) {
+      _follow = true;
+      _queueScroll(animate: true);
+    } else if (_follow &&
+        widget.messages.isNotEmpty &&
+        oldWidget.messages.last.text != widget.messages.last.text) {
+      _queueScroll(animate: false);
+    }
+  }
+
+  /// Follows the stream of the newest message so the view scrolls while the
+  /// text fades in, without rebuilding the whole shell for every token.
+  void _syncStream() {
+    final active = widget.messages.isEmpty ? null : widget.messages.last.stream;
+    if (identical(active, _listenedStream)) return;
+    _listenedStream?.removeListener(_onStreamTick);
+    _listenedStream = active;
+    _listenedStream?.addListener(_onStreamTick);
+  }
+
+  void _onStreamTick() {
+    if (_follow) _queueScroll(animate: false);
+  }
+
+  void _queueScroll({required bool animate}) {
+    if (_scrollQueued) return;
+    _scrollQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollQueued = false;
+      if (!mounted || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      // Never fight the user: no automatic scrolling while a finger is on the
+      // list, while it is flinging, or after the user scrolled away.
+      if (!animate &&
+          (!_follow || position.userScrollDirection != ScrollDirection.idle)) {
+        return;
+      }
+      final target = position.maxScrollExtent;
+      if (animate) {
+        _scrollController.animateTo(
+          target,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        );
+      } else {
+        _scrollController.jumpTo(target);
+      }
+    });
+  }
+
+  void _setFollow(bool value) {
+    if (_follow == value) return;
+    _follow = value;
+    // Notifications can arrive during layout; rebuild afterwards in that case.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    } else if (mounted) {
+      setState(() {});
+    }
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    if (notification is ScrollStartNotification &&
+        notification.dragDetails != null) {
+      _setFollow(false); // the moment the user touches the list
+    } else if (notification is UserScrollNotification &&
+        notification.direction != ScrollDirection.idle) {
+      _setFollow(false);
+    } else if (notification is ScrollEndNotification &&
+        notification.metrics.extentAfter < 24) {
+      _setFollow(true); // back at the bottom: follow the stream again
+    }
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _listenedStream?.removeListener(_onStreamTick);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final greetingTop = widget.designHeight * 0.418;
+    final scheme = context.scheme;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned(
+          left: 17,
+          top: 8,
+          width: 368,
+          height: 38,
+          child: _ChatHeader(
+            onOpenMenu: widget.onOpenMenu,
+            onOpenStreak: widget.onOpenStreak,
+            streakCount: widget.streakCount,
+          ),
+        ),
+        if (widget.messages.isEmpty)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: greetingTop,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '学んでみよう！',
+                  style: TextStyle(
+                    color: scheme.primary,
+                    fontSize: 20,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  context.l10n.t('Let’s learn!'),
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 14,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeInOutCubic,
+            left: 0,
+            right: 0,
+            top: 62,
+            bottom: widget.composerHeight + 79,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: ListView.builder(
+                controller: _scrollController,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(800),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                itemCount: widget.messages.length,
+                itemBuilder: (context, index) => Padding(
+                  padding: const EdgeInsets.only(bottom: 18),
+                  child: _MessageView(
+                    message: widget.messages[index],
+                    onOpenStudySet: widget.onOpenStudySet,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (widget.messages.isNotEmpty &&
+            widget.messages.last.stream != null &&
+            !_follow)
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeInOutCubic,
+            right: 24,
+            bottom: widget.composerHeight + 87,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                _setFollow(true);
+                _queueScroll(animate: true);
+              },
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: Icon(
+                    Icons.arrow_downward_rounded,
+                    color: scheme.onPrimary,
+                    size: 22,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _MessageView extends StatelessWidget {
+  const _MessageView({required this.message, required this.onOpenStudySet});
+
+  final ChatMessage message;
+  final void Function(String toolName, String setId) onOpenStudySet;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    if (message.role == ChatMessageRole.user) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (message.attachments.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final attachment in message.attachments)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.file(
+                          File(attachment.path),
+                          width: 128,
+                          height: 128,
+                          fit: BoxFit.cover,
+                          semanticLabel: attachment.name,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                                width: 128,
+                                height: 128,
+                                color: scheme.secondary.withValues(alpha: 0.35),
+                                child: Icon(
+                                  Icons.broken_image_rounded,
+                                  size: 28,
+                                  color: scheme.onSecondary,
+                                ),
+                              ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            if (message.text.isNotEmpty)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 292),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: const BorderRadius.all(Radius.circular(28)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 7,
+                    ),
+                    child: Text(
+                      message.text,
+                      style: TextStyle(
+                        color: scheme.onPrimary,
+                        fontSize: 16,
+                        height: 1.15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    final active = message.activity != AssistantActivity.none;
+    final toolTitle = message.toolName == null
+        ? null
+        : context.l10n.t(
+            active ? 'Tutor is generating {tool}' : 'Tutor generated {tool}',
+            {'tool': context.l10n.t(message.toolName!)},
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (active)
+          _ActivityRow(
+            label: message.activity == AssistantActivity.thinking
+                ? context.l10n.t('Tutor is thinking...')
+                : '$toolTitle...',
+            thinking: message.activity == AssistantActivity.thinking,
+          )
+        else if (toolTitle != null)
+          _ActivityRow(label: toolTitle, thinking: false, completedTool: true),
+        if (message.stream != null)
+          Padding(
+            padding: EdgeInsets.only(top: active || toolTitle != null ? 10 : 0),
+            child: RepaintBoundary(
+              child: StreamingMarkdownText(controller: message.stream!),
+            ),
+          )
+        else if (message.text.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(top: active || toolTitle != null ? 10 : 0),
+            child: MarkdownBody(
+              data: message.text,
+              selectable: true,
+              styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
+                  .copyWith(
+                    p: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 16,
+                      height: 1.18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    h1: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 23,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    h2: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 20,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    h3: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 18,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    strong: const TextStyle(fontWeight: FontWeight.w800),
+                    em: const TextStyle(fontStyle: FontStyle.italic),
+                    listBullet: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 16,
+                      height: 1.15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    code: TextStyle(
+                      color: scheme.onSurface,
+                      backgroundColor: scheme.primary.withValues(alpha: 0.12),
+                    ),
+                    h1Padding: const EdgeInsets.only(top: 9, bottom: 4),
+                    h2Padding: const EdgeInsets.only(top: 9, bottom: 4),
+                    h3Padding: const EdgeInsets.only(top: 8, bottom: 3),
+                    pPadding: const EdgeInsets.only(bottom: 4),
+                    listIndent: 20,
+                    blockSpacing: 4,
+                  ),
+            ),
+          ),
+        if (message.actionSetId != null && message.toolName != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () =>
+                  onOpenStudySet(message.toolName!, message.actionSetId!),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.open_in_new_rounded,
+                    size: 19,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    message.actionLabel ?? context.l10n.t('Open set'),
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ActivityRow extends StatelessWidget {
+  const _ActivityRow({
+    required this.label,
+    required this.thinking,
+    this.completedTool = false,
+  });
+
+  final String label;
+  final bool thinking;
+  final bool completedTool;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    final icon = thinking
+        ? SizedBox(
+            width: 25,
+            height: 25,
+            child: CircularProgressIndicator(
+              strokeWidth: 4,
+              strokeCap: StrokeCap.round,
+              color: scheme.primary,
+              backgroundColor: scheme.primary.withValues(alpha: 0.18),
+            ),
+          )
+        : Icon(
+            completedTool ? Icons.link_rounded : Icons.school_rounded,
+            size: completedTool ? 22 : 21,
+            color: scheme.primary,
+          );
+    return Row(
+      children: [
+        SizedBox(width: 25, height: 25, child: Center(child: icon)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: scheme.primary,
+              fontSize: 16,
+              height: 1.2,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChatHeader extends StatelessWidget {
+  const _ChatHeader({
+    required this.onOpenMenu,
+    required this.onOpenStreak,
+    required this.streakCount,
+  });
+
+  final VoidCallback onOpenMenu;
+  final VoidCallback onOpenStreak;
+  final int? streakCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    return Stack(
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.secondary,
+            borderRadius: const BorderRadius.all(Radius.circular(45)),
+          ),
+          child: const SizedBox.expand(),
+        ),
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 48,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onOpenMenu,
+            child: Center(
+              child: FigmaAsset(
+                'assets/icons/menu.svg',
+                width: 24,
+                height: 24,
+                color: scheme.onSecondary,
+              ),
+            ),
+          ),
+        ),
+        if (streakCount != null)
+          Positioned(
+            right: 0,
+            top: 0,
+            width: 79,
+            height: 38,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onOpenStreak,
+              child: Semantics(
+                button: true,
+                label: context.l10n.t('Open streak, {count} days', {
+                  'count': streakCount,
+                }),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: const BorderRadius.all(Radius.circular(45)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        '$streakCount',
+                        style: TextStyle(
+                          color: scheme.onPrimary,
+                          fontSize: 20,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      FigmaAsset(
+                        'assets/icons/fire_fill.svg',
+                        width: 24,
+                        height: 24,
+                        color: scheme.onPrimary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

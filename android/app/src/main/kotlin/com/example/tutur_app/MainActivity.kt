@@ -1,0 +1,653 @@
+package com.example.tutur_app
+
+import android.Manifest
+import android.app.ActivityManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.OpenableColumns
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Conversation
+import com.google.ai.edge.litertlm.Content
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.io.FileOutputStream
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import com.google.ai.edge.litertlm.tool
+
+class MainActivity : FlutterActivity() {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val methodName = "app.tutur/local_models"
+    private val attachmentChannelName = "app.tutur/attachments"
+    private val downloadEventName = "app.tutur/local_models/download_events"
+    private val generationEventName = "app.tutur/local_models/generation_events"
+    private val pickImageRequest = 9112
+    private var pendingPickResult: MethodChannel.Result? = null
+    private var downloadSink: EventChannel.EventSink? = null
+    private var generationSink: EventChannel.EventSink? = null
+    private var generationJob: Job? = null
+    private var engine: Engine? = null
+    private var conversation: Conversation? = null
+    private var loadedModelId: String? = null
+    private var customSystemPrompt: String? = null
+
+    /** Serializes everything that replaces or closes the engine. */
+    private val engineMutex = Mutex()
+
+    private suspend fun <T> withEngine(block: () -> T): T =
+        engineMutex.withLock { withContext(Dispatchers.IO) { block() } }
+
+    private val modelDirectory: File
+        get() = ModelStorage.dir(this)
+
+    /**
+     * Some phones keep Flutter apps at 60 Hz even on 90/120 Hz displays. Ask for the highest
+     * refresh rate the display offers at its current resolution so animations stay smooth.
+     */
+    @Suppress("DEPRECATION")
+    private fun requestHighestRefreshRate() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        try {
+            val display = windowManager.defaultDisplay ?: return
+            val current = display.mode
+            val best = display.supportedModes
+                .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            val params = window.attributes
+            params.preferredDisplayModeId = best.modeId
+            params.preferredRefreshRate = best.refreshRate
+            window.attributes = params
+        } catch (error: Throwable) {
+            android.util.Log.w("Tutor", "Could not request a high refresh rate", error)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        requestHighestRefreshRate()
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, methodName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getRuntimeInfo" -> result.success(
+                        mapOf(
+                            "platform" to "android",
+                            "runtimeName" to "LiteRT-LM",
+                            "ready" to true,
+                        ),
+                    )
+                    "runMiniBenchmark" -> runMiniBenchmark(result)
+                    "getInstalledModels" -> result.success(installedModels())
+                    "downloadModel" -> startDownload(
+                        call.argument<String>("modelId"),
+                        call.argument<String>("modelName"),
+                        call.argument<String>("modelUri"),
+                        call.argument<String>("authorizationToken"),
+                        result,
+                    )
+                    "cancelDownload" -> {
+                        ModelDownloadService.cancel(this)
+                        result.success(null)
+                    }
+                    "loadModel" -> loadModel(call.argument<String>("modelId"), result)
+                    "unloadModel" -> unloadModel(result)
+                    "deleteModel" -> deleteModel(call.argument<String>("modelId"), result)
+                    "setSystemPrompt" -> setSystemPrompt(call.argument<String>("prompt"), result)
+                    "resetConversation" -> resetConversation(result)
+                    "generateTitle" -> generateTitle(
+                        call.argument<String>("prompt"),
+                        call.argument<String>("response"),
+                        result,
+                    )
+                    else -> result.notImplemented()
+                }
+            }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, downloadEventName)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    downloadSink = events
+                    DownloadProgressBus.listener = { event -> mainHandler.post { downloadSink?.success(event) } }
+                    val prefs = getSharedPreferences(ModelDownloadService.PREFS, MODE_PRIVATE)
+                    val storedKeys = prefs.all.keys.filter { it.startsWith("download_event_") }
+                    if (ModelDownloadService.isRunning) {
+                        // Replay only the state of a download that is still running.
+                        storedKeys.mapNotNull { prefs.getString(it, null) }.forEach { raw ->
+                            runCatching {
+                                val json = org.json.JSONObject(raw)
+                                val event = json.keys().asSequence().associateWith { key -> json.opt(key).takeUnless { it == org.json.JSONObject.NULL } }
+                                events?.success(event)
+                            }
+                        }
+                    } else if (storedKeys.isNotEmpty()) {
+                        // Nothing is downloading, so old events are stale. Replaying them made
+                        // Dart load the model a second time and show a "ready" toast on every launch.
+                        prefs.edit().apply { storedKeys.forEach { remove(it) } }.apply()
+                    }
+                }
+                override fun onCancel(arguments: Any?) {
+                    downloadSink = null
+                    DownloadProgressBus.listener = null
+                }
+            })
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, generationEventName)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    generationSink = events
+                    val args = arguments as? Map<*, *>
+                    val prompt = args?.get("prompt") as? String
+                    val imagePaths = (args?.get("imagePaths") as? List<*>)
+                        ?.filterIsInstance<String>()
+                        ?: emptyList()
+                    if (prompt.isNullOrBlank()) {
+                        events?.error("invalid_argument", "A non-empty prompt is required.", null)
+                    } else {
+                        generate(prompt, imagePaths)
+                    }
+                }
+
+                override fun onCancel(arguments: Any?) { generationSink = null; generationJob?.cancel(); generationJob = null }
+            })
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, attachmentChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "pickImage" -> pickImage(result)
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutur/network")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isWifiConnected" -> result.success(isWifiConnected())
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutur/share")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "shareText" -> shareText(
+                        call.argument<String>("title").orEmpty(),
+                        call.argument<String>("text").orEmpty(),
+                        result,
+                    )
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /** Wi-Fi and Ethernet both count as unmetered connections for downloads. */
+    private fun isWifiConnected(): Boolean {
+        return try {
+            val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = manager.activeNetwork ?: return false
+            val capabilities = manager.getNetworkCapabilities(network) ?: return false
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun shareText(title: String, text: String, result: MethodChannel.Result) {
+        try {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, title.ifBlank { "Tutor chat" })
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            startActivity(Intent.createChooser(send, title.ifBlank { "Tutor chat" }))
+            result.success(true)
+        } catch (error: Throwable) {
+            result.error("share_failed", error.message ?: "Could not open the share sheet.", null)
+        }
+    }
+
+    private fun pickImage(result: MethodChannel.Result) {
+        if (pendingPickResult != null) {
+            result.error("picker_busy", "An image picker is already open.", null)
+            return
+        }
+        pendingPickResult = result
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+        }
+        try {
+            startActivityForResult(intent, pickImageRequest)
+        } catch (error: Throwable) {
+            pendingPickResult = null
+            result.error("picker_unavailable", error.message ?: "No image picker is available.", null)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != pickImageRequest) return
+        val pending = pendingPickResult ?: return
+        pendingPickResult = null
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) {
+            pending.success(null)
+            return
+        }
+        scope.launch {
+            try {
+                val stored = withContext(Dispatchers.IO) { storeAttachment(uri) }
+                pending.success(stored)
+            } catch (error: Throwable) {
+                pending.error("attachment_failed", error.message ?: "Could not read that image.", null)
+            }
+        }
+    }
+
+    /** Copies the picked picture into app storage, scaled down for the model. */
+    private fun storeAttachment(uri: Uri): Map<String, Any> {
+        val directory = File(filesDir, "attachments").apply { mkdirs() }
+        val target = File(directory, "image_${System.currentTimeMillis()}.jpg")
+
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            error("That file is not a readable image.")
+        }
+
+        // Camera pictures are often stored sideways and rely on EXIF. Re-encode
+        // the pixels upright so the chat and the model both see them correctly.
+        val orientation = runCatching {
+            contentResolver.openInputStream(uri)?.use { input ->
+                ExifInterface(input).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL,
+                )
+            }
+        }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
+
+        val maxSide = 1280
+        var sampleSize = 1
+        while (bounds.outWidth / (sampleSize * 2) >= maxSide &&
+            bounds.outHeight / (sampleSize * 2) >= maxSide
+        ) {
+            sampleSize *= 2
+        }
+        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        val bitmap = contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, options)
+        } ?: error("The selected image could not be opened.")
+
+        val scale = minOf(1f, maxSide.toFloat() / maxOf(bitmap.width, bitmap.height))
+        val matrix = Matrix()
+        if (scale < 1f) matrix.postScale(scale, scale)
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270f)
+                matrix.postScale(-1f, 1f)
+            }
+        }
+        val transformed = if (matrix.isIdentity) {
+            bitmap
+        } else {
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        }
+        try {
+            FileOutputStream(target).use { out ->
+                transformed.compress(Bitmap.CompressFormat.JPEG, 88, out)
+            }
+        } finally {
+            if (transformed !== bitmap) transformed.recycle()
+            bitmap.recycle()
+        }
+
+        val displayName = runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        }.getOrNull()
+        return mapOf(
+            "path" to target.absolutePath,
+            "name" to (displayName ?: target.name),
+            "sizeBytes" to target.length(),
+        )
+    }
+
+    private fun installedModels(): List<Map<String, Any>> = modelDirectory.listFiles()
+        ?.filter { it.isFile && it.extension == "litertlm" }
+        ?.map { file -> mapOf("id" to file.nameWithoutExtension, "path" to file.absolutePath, "sizeBytes" to file.length()) }
+        ?: emptyList()
+
+    private fun runMiniBenchmark(result: MethodChannel.Result) {
+        scope.launch {
+            try {
+                val profile = withContext(Dispatchers.Default) {
+                    val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+                    val memory = ActivityManager.MemoryInfo()
+                    manager.getMemoryInfo(memory)
+                    val samples = mutableListOf<Long>()
+                    var checksum = 1L
+                    repeat(3) {
+                        val start = System.nanoTime()
+                        for (i in 0 until 350_000) {
+                            checksum = (checksum xor i.toLong()) * 0x45d9f3bL
+                        }
+                        samples += (System.nanoTime() - start) / 1_000_000L
+                    }
+                    if (checksum == Long.MIN_VALUE) android.util.Log.d("Tutor", "benchmark checksum")
+                    val benchmarkMillis = samples.sorted()[samples.size / 2].toInt().coerceAtLeast(1)
+                    val totalMb = (memory.totalMem / (1024 * 1024)).toInt()
+                    val availableMb = (memory.availMem / (1024 * 1024)).toInt()
+                    val cores = Runtime.getRuntime().availableProcessors()
+                    val recommended = if (totalMb >= 10_240 && availableMb >= 4_096 && cores >= 6 && benchmarkMillis <= 60) "gemma-4-E4B-it" else "gemma-4-E2B-it"
+                    mapOf(
+                        "totalMemoryMb" to totalMb,
+                        "availableMemoryMb" to availableMb,
+                        "processorCount" to cores,
+                        "benchmarkMillis" to benchmarkMillis,
+                        "recommendedModelId" to recommended,
+                    )
+                }
+                result.success(profile)
+            } catch (error: Throwable) {
+                result.error("benchmark_failed", error.message ?: "Could not check this device.", null)
+            }
+        }
+    }
+
+    private fun startDownload(modelId: String?, modelName: String?, modelUri: String?, token: String?, result: MethodChannel.Result) {
+        if (modelId.isNullOrBlank() || modelUri.isNullOrBlank()) {
+            result.error("invalid_argument", "modelId and modelUri are required.", null)
+            return
+        }
+        val uri = runCatching { java.net.URL(modelUri) }.getOrElse {
+            result.error("invalid_url", "The model download URL is invalid.", null)
+            return
+        }
+        if (uri.protocol != "https" || uri.host != "huggingface.co") {
+            result.error("invalid_url", "Only HTTPS downloads from huggingface.co are allowed.", null)
+            return
+        }
+        if (!uri.path.endsWith(".litertlm")) {
+            result.error("invalid_model_file", "Only .litertlm model files can be downloaded.", null)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 841)
+        }
+        ModelDownloadService.start(this, modelId, modelName ?: modelId, modelUri, token)
+        result.success(null)
+    }
+
+    private fun loadModel(modelId: String?, result: MethodChannel.Result) {
+        if (modelId.isNullOrBlank()) {
+            result.error("invalid_argument", "modelId is required.", null)
+            return
+        }
+        val modelFile = modelDirectory.listFiles()?.firstOrNull {
+            it.nameWithoutExtension == modelId && it.extension == "litertlm"
+        }
+        if (modelFile == null) {
+            result.error("model_missing", "Download this model before loading it.", null)
+            return
+        }
+        scope.launch {
+            try {
+                engineMutex.withLock {
+                    // A running generation still uses the engine that is about to be replaced.
+                    generationJob?.cancelAndJoin()
+                    generationJob = null
+                    withContext(Dispatchers.IO) {
+                        if (loadedModelId == modelId && engine != null && conversation != null) {
+                            return@withContext
+                        }
+                        val started = SystemClock.elapsedRealtime()
+                        // Drop the old state first so a failed load never leaves a closed engine behind.
+                        conversation?.close()
+                        conversation = null
+                        engine?.close()
+                        engine = null
+                        loadedModelId = null
+                        var next: Engine? = null
+                        try {
+                            val gpu = Engine(EngineConfig(modelPath = modelFile.absolutePath, backend = Backend.GPU(), visionBackend = Backend.GPU(), audioBackend = Backend.CPU(), cacheDir = cacheDir.absolutePath))
+                            next = gpu
+                            gpu.initialize()
+                        } catch (gpuError: Throwable) {
+                            android.util.Log.w("Tutor", "GPU init failed, falling back to CPU", gpuError)
+                            try { next?.close() } catch (_: Throwable) {}
+                            val cpu = Engine(EngineConfig(modelPath = modelFile.absolutePath, backend = Backend.CPU(), visionBackend = Backend.CPU(), audioBackend = Backend.CPU(), cacheDir = cacheDir.absolutePath))
+                            next = cpu
+                            cpu.initialize()
+                        }
+                        val ready = checkNotNull(next)
+                        engine = ready
+                        conversation = createTutorConversation(ready)
+                        loadedModelId = modelId
+                        android.util.Log.i("Tutor", "Loaded $modelId in ${SystemClock.elapsedRealtime() - started} ms")
+                        Unit
+                    }
+                }
+                result.success(null)
+            } catch (error: Throwable) {
+                result.error("model_load_failed", error.message ?: "The model could not be loaded.", null)
+            }
+        }
+    }
+
+    private fun unloadModel(result: MethodChannel.Result) {
+        scope.launch {
+            withEngine { conversation?.close(); conversation = null; engine?.close(); engine = null; loadedModelId = null }
+            result.success(null)
+        }
+    }
+
+    private fun deleteModel(modelId: String?, result: MethodChannel.Result) {
+        if (modelId.isNullOrBlank() || modelId.contains('/') || modelId.contains('\\')) {
+            result.error("invalid_argument", "A valid model id is required.", null)
+            return
+        }
+        scope.launch {
+            try {
+                withEngine {
+                    if (loadedModelId == modelId) {
+                        conversation?.close(); conversation = null
+                        engine?.close(); engine = null
+                        loadedModelId = null
+                    }
+                    val file = File(modelDirectory, "$modelId.litertlm")
+                    if (file.exists() && !file.delete()) error("Could not remove the model file.")
+                }
+                result.success(null)
+            } catch (error: Throwable) {
+                result.error("model_delete_failed", error.message ?: "The model could not be removed.", null)
+            }
+        }
+    }
+
+    private fun setSystemPrompt(prompt: String?, result: MethodChannel.Result) {
+        val cleaned = prompt?.trim().orEmpty()
+        if (cleaned.length < 20 || cleaned.length > 8000) {
+            result.error("invalid_argument", "The system prompt must contain 20 to 8000 characters.", null)
+            return
+        }
+        scope.launch {
+            try {
+                withEngine {
+                    customSystemPrompt = cleaned
+                    conversation?.close()
+                    conversation = engine?.let(::createTutorConversation)
+                }
+                result.success(null)
+            } catch (error: Throwable) {
+                result.error("system_prompt_update_failed", error.message ?: "Could not update the system prompt.", null)
+            }
+        }
+    }
+
+    private fun resetConversation(result: MethodChannel.Result) {
+        scope.launch {
+            try {
+                withEngine {
+                    conversation?.close()
+                    conversation = engine?.let(::createTutorConversation)
+                }
+                result.success(null)
+            } catch (error: Throwable) {
+                result.error("conversation_reset_failed", error.message, null)
+            }
+        }
+    }
+
+    private fun generate(prompt: String, imagePaths: List<String> = emptyList()) {
+        generationJob?.cancel()
+        generationJob = scope.launch {
+            if (engineMutex.isLocked) {
+                generationSink?.error("model_loading", "The model is still loading. Please try again in a moment.", null)
+                return@launch
+            }
+            val activeEngine = engine
+            val activeConversation = conversation
+            if (activeEngine == null || activeConversation == null || loadedModelId == null) {
+                generationSink?.error("model_not_loaded", "Load a downloaded model before sending a prompt.", null)
+                return@launch
+            }
+            try {
+                activeConversation.sendMessageAsync(buildContents(prompt, imagePaths))
+                    .catch { error -> generationSink?.error("generation_failed", error.message, null) }
+                    .collect { message ->
+                        val text = message.contents.contents
+                            .filterIsInstance<Content.Text>()
+                            .joinToString(separator = "") { it.text }
+                        if (text.isNotEmpty()) generationSink?.success(text)
+                    }
+            } catch (error: Throwable) {
+                generationSink?.error("generation_failed", error.message, null)
+            } finally {
+                generationSink?.endOfStream()
+            }
+        }
+    }
+
+    /** Text plus any readable image files, so vision-capable models can see them. */
+    private fun buildContents(prompt: String, imagePaths: List<String>): Contents {
+        val contents = mutableListOf<Content>()
+        for (path in imagePaths) {
+            val file = File(path)
+            if (file.isFile && file.length() > 0) {
+                contents += Content.ImageFile(file.absolutePath)
+            }
+        }
+        if (contents.isEmpty()) return Contents.of(prompt)
+        contents += Content.Text(prompt)
+        return Contents.of(*contents.toTypedArray())
+    }
+
+    private fun generateTitle(prompt: String?, response: String?, result: MethodChannel.Result) {
+        val activeEngine = engine
+        if (activeEngine == null || prompt.isNullOrBlank()) {
+            result.success("Japanese learning chat")
+            return
+        }
+        scope.launch {
+            try {
+                val title = withContext(Dispatchers.IO) {
+                    val titleConversation = activeEngine.createConversation(
+                        ConversationConfig(
+                            systemInstruction = Contents.of(
+                                "Create a clear, concise title for a Japanese learning chat. Return only 3 to 6 words, with no quotation marks or punctuation.",
+                            ),
+                        ),
+                    )
+                    try {
+                        val titlePrompt = "Give this chat a short title. Learner's first question: ${prompt.take(800)}. Tutor's answer: ${(response ?: "").take(800)}"
+                        val output = StringBuilder()
+                        titleConversation.sendMessageAsync(titlePrompt).collect { message ->
+                            output.append(
+                                message.contents.contents
+                                    .filterIsInstance<Content.Text>()
+                                    .joinToString(separator = "") { it.text },
+                            )
+                        }
+                        output.toString().trim().trim('"', '\'', '.', ':', ' ')
+                            .replace(Regex("\\s+"), " ")
+                            .take(48)
+                    } finally {
+                        titleConversation.close()
+                    }
+                }
+                result.success(title.ifBlank { "Japanese learning chat" })
+            } catch (error: Throwable) {
+                result.error("title_generation_failed", error.message ?: "Could not create a chat title.", null)
+            }
+        }
+    }
+
+    private fun createTutorConversation(activeEngine: Engine): Conversation = activeEngine.createConversation(
+        ConversationConfig(
+            systemInstruction = Contents.of(customSystemPrompt ?: DEFAULT_SYSTEM_PROMPT),
+            tools = listOf(tool(JapaneseDictionaryTool(getDatabasePath("tutor_learning.db").absolutePath))),
+        ),
+    )
+
+    companion object {
+        const val DEFAULT_SYSTEM_PROMPT = """You are Tutor, a patient and practical Japanese language tutor. Adapt explanations to the learner's apparent level and keep the conversation encouraging, clear, and useful.
+
+Teach Japanese accurately. When relevant, include kanji, kana reading, romaji only when it helps, and a natural English meaning. Explain nuance, politeness, and grammar briefly. Do not present uncertain claims as facts; say when context is needed.
+
+For Japanese vocabulary lookup requests, use the searchJapaneseDictionary tool before answering. Distinguish dictionary results from your own explanation, and do not invent dictionary entries. For requests to create quizzes or flashcards, follow the requested format exactly and make the material level-appropriate.
+
+Prefer concise answers with examples. Correct learner errors kindly and explain the correction. Ask one focused follow-up question only when it would help the learner continue."""
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        conversation?.close()
+        conversation = null
+        engine?.close()
+        engine = null
+        super.onDestroy()
+    }
+}

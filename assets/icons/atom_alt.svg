@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Atom_alt">
+<circle id="Ellipse 170" cx="12" cy="12" r="1" fill="white"/>
+<mask id="stroke0_0_55" fill="white">
+<path d="M17 12C17 16.9706 14.7614 21 12 21C9.23858 21 7 16.9706 7 12C7 7.02944 9.23858 3 12 3C14.7614 3 17 7.02944 17 12Z"/>
+</mask>
+<ellipse id="Ellipse 171" cx="12" cy="12" rx="5" ry="9" stroke-width="4" stroke="white" mask="url(#stroke0_0_55)"/>
+<mask id="stroke1_0_55" fill="white">
+<path d="M12 17C7.02944 17 3 14.7614 3 12C3 9.23858 7.02944 7 12 7C16.9706 7 21 9.23858 21 12C21 14.7614 16.9706 17 12 17Z"/>
+</mask>
+<ellipse id="Ellipse 173" cx="12" cy="12" rx="9" ry="5" stroke-width="4" stroke="white" mask="url(#stroke1_0_55)"/>
+</g>
+</svg>

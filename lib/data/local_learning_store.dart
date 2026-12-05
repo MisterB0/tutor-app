@@ -1,0 +1,863 @@
+import 'dart:convert';
+
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import '../chat/chat_attachment.dart';
+import '../dictionary/japanese_query.dart';
+import '../study/spaced_repetition.dart';
+import '../util/streak_stats.dart';
+
+class LocalLearningStore {
+  LocalLearningStore._(this._db);
+
+  final Database _db;
+  static Future<LocalLearningStore>? _instance;
+
+  static Future<LocalLearningStore> open() =>
+      _instance ??= _open().onError<Object>((error, stackTrace) {
+        // Do not cache a failed open; the next call may succeed.
+        _instance = null;
+        Error.throwWithStackTrace(error, stackTrace);
+      });
+
+  static Future<LocalLearningStore> _open() async {
+    final databasePath = await getDatabasesPath();
+    final db = await openDatabase(
+      p.join(databasePath, 'tutor_learning.db'),
+      version: 6,
+      onCreate: (db, version) async {
+        await db.execute('''
+          CREATE TABLE conversations (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE messages (
+            id TEXT PRIMARY KEY,
+            conversation_id TEXT NOT NULL,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            tool_name TEXT,
+            activity_set_id TEXT,
+            activity_link_label TEXT,
+            attachments_json TEXT,
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
+          )
+        ''');
+        await db.execute(
+          'CREATE INDEX messages_conversation ON messages(conversation_id, created_at)',
+        );
+        await db.execute('''
+          CREATE TABLE flashcard_sets (
+            id TEXT PRIMARY KEY,
+            conversation_id TEXT,
+            title TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE SET NULL
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE flashcards (
+            id TEXT PRIMARY KEY,
+            set_id TEXT NOT NULL,
+            front TEXT NOT NULL,
+            back TEXT NOT NULL,
+            position INTEGER NOT NULL,
+            known INTEGER NOT NULL DEFAULT 0,
+            due_at INTEGER,
+            interval_days REAL NOT NULL DEFAULT 0,
+            ease REAL NOT NULL DEFAULT 2.5,
+            reps INTEGER NOT NULL DEFAULT 0,
+            lapses INTEGER NOT NULL DEFAULT 0,
+            reviewed_at INTEGER,
+            FOREIGN KEY(set_id) REFERENCES flashcard_sets(id) ON DELETE CASCADE
+          )
+        ''');
+        await db.execute('CREATE INDEX flashcards_due ON flashcards(due_at)');
+        await db.execute('''
+          CREATE TABLE quiz_sets (
+            id TEXT PRIMARY KEY,
+            conversation_id TEXT,
+            title TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE SET NULL
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE quiz_questions (
+            id TEXT PRIMARY KEY,
+            set_id TEXT NOT NULL,
+            question TEXT NOT NULL,
+            options_json TEXT NOT NULL,
+            answer_index INTEGER NOT NULL,
+            explanation TEXT NOT NULL,
+            position INTEGER NOT NULL,
+            FOREIGN KEY(set_id) REFERENCES quiz_sets(id) ON DELETE CASCADE
+          )
+        ''');
+        await _createDictionaryTables(db);
+        await _createAppSettings(db);
+        await _createQuizAttempts(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+            'ALTER TABLE messages ADD COLUMN activity_set_id TEXT',
+          );
+          await db.execute(
+            'ALTER TABLE messages ADD COLUMN activity_link_label TEXT',
+          );
+          await _createDictionaryTables(db);
+        }
+        if (oldVersion < 3) await _createAppSettings(db);
+        if (oldVersion < 4) await _createQuizAttempts(db);
+        if (oldVersion < 5) {
+          await db.execute(
+            'ALTER TABLE messages ADD COLUMN attachments_json TEXT',
+          );
+        }
+        if (oldVersion < 6) {
+          // Existing cards become new cards: they are due immediately and
+          // start scheduling from the next review.
+          await db.execute('ALTER TABLE flashcards ADD COLUMN due_at INTEGER');
+          await db.execute(
+            'ALTER TABLE flashcards ADD COLUMN interval_days REAL NOT NULL DEFAULT 0',
+          );
+          await db.execute(
+            'ALTER TABLE flashcards ADD COLUMN ease REAL NOT NULL DEFAULT 2.5',
+          );
+          await db.execute(
+            'ALTER TABLE flashcards ADD COLUMN reps INTEGER NOT NULL DEFAULT 0',
+          );
+          await db.execute(
+            'ALTER TABLE flashcards ADD COLUMN lapses INTEGER NOT NULL DEFAULT 0',
+          );
+          await db.execute(
+            'ALTER TABLE flashcards ADD COLUMN reviewed_at INTEGER',
+          );
+          await db.execute('CREATE INDEX flashcards_due ON flashcards(due_at)');
+        }
+      },
+      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+    );
+    return LocalLearningStore._(db);
+  }
+
+  static int _idCounter = 0;
+
+  /// Unique even when called several times within the same microsecond.
+  String _id() => '${DateTime.now().microsecondsSinceEpoch}-${_idCounter++}';
+
+  static Future<void> _createQuizAttempts(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE quiz_attempts (
+        id TEXT PRIMARY KEY,
+        set_id TEXT NOT NULL,
+        score INTEGER NOT NULL,
+        total INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY(set_id) REFERENCES quiz_sets(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX quiz_attempts_set ON quiz_attempts(set_id, created_at)',
+    );
+  }
+
+  static Future<void> _createAppSettings(DatabaseExecutor db) async {
+    await db.execute(
+      'CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    );
+    await db.execute('CREATE TABLE learning_days (day TEXT PRIMARY KEY)');
+  }
+
+  Future<String?> getSetting(String key) async {
+    final rows = await _db.query(
+      'app_settings',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['value'] as String?;
+  }
+
+  /// Reads several settings in one query. Startup needs five values; five
+  /// round trips through the platform channel added up to a visible delay.
+  Future<Map<String, String>> getSettings(Iterable<String> keys) async {
+    final list = keys.toList();
+    if (list.isEmpty) return const {};
+    final placeholders = List.filled(list.length, '?').join(',');
+    final rows = await _db.query(
+      'app_settings',
+      columns: ['key', 'value'],
+      where: 'key IN ($placeholders)',
+      whereArgs: list,
+    );
+    return {for (final row in rows) '${row['key']}': '${row['value']}'};
+  }
+
+  Future<void> setSetting(String key, String value) async {
+    await _db.insert('app_settings', {
+      'key': key,
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> recordLearningActivity([DateTime? at]) async {
+    final day = streakDayKey(at ?? DateTime.now());
+    await _db.insert('learning_days', {
+      'day': day,
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
+  }
+
+  /// Every stored learning day as a `yyyy-MM-dd` key.
+  Future<Set<String>> learningDayKeys() async {
+    final rows = await _db.query('learning_days', columns: ['day']);
+    return rows.map((row) => '${row['day']}').toSet();
+  }
+
+  Future<int> currentStreak([DateTime? at]) async {
+    final keys = await learningDayKeys();
+    return computeStreakStats(keys, at ?? DateTime.now()).current;
+  }
+
+  static Future<void> _createDictionaryTables(DatabaseExecutor db) async {
+    await db.execute(
+      'CREATE TABLE dictionary_entries (id TEXT PRIMARY KEY, kanji_json TEXT NOT NULL, readings_json TEXT NOT NULL, senses_json TEXT NOT NULL)',
+    );
+    await db.execute(
+      'CREATE TABLE dictionary_terms (term TEXT NOT NULL, entry_id TEXT NOT NULL, PRIMARY KEY(term, entry_id), FOREIGN KEY(entry_id) REFERENCES dictionary_entries(id) ON DELETE CASCADE)',
+    );
+    await db.execute(
+      'CREATE INDEX dictionary_term_lookup ON dictionary_terms(term)',
+    );
+    await db.execute(
+      'CREATE TABLE dictionary_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    );
+  }
+
+  Future<bool> hasDictionaryData() async {
+    final rows = await _db.rawQuery(
+      'SELECT value FROM dictionary_meta WHERE key = ?',
+      ['entry_count'],
+    );
+    return rows.isNotEmpty &&
+        (int.tryParse(rows.first['value'] as String) ?? 0) > 0;
+  }
+
+  Future<int?> getDictionaryUpdatedAt() async {
+    final rows = await _db.query(
+      'dictionary_meta',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: ['updated_at'],
+    );
+    return rows.isEmpty ? null : int.tryParse(rows.first['value'] as String);
+  }
+
+  Future<void> beginDictionaryImport() async {
+    await _db.execute('DROP TABLE IF EXISTS dictionary_terms_stage');
+    await _db.execute('DROP TABLE IF EXISTS dictionary_entries_stage');
+    await _db.execute(
+      'CREATE TABLE dictionary_entries_stage (id TEXT PRIMARY KEY, kanji_json TEXT NOT NULL, readings_json TEXT NOT NULL, senses_json TEXT NOT NULL)',
+    );
+    await _db.execute(
+      'CREATE TABLE dictionary_terms_stage (term TEXT NOT NULL, entry_id TEXT NOT NULL, PRIMARY KEY(term, entry_id))',
+    );
+  }
+
+  Future<void> addDictionaryBatch(List<Map<String, Object?>> entries) async {
+    await _db.transaction((txn) async {
+      final batch = txn.batch();
+      for (final entry in entries) {
+        final id = entry['id'] as String;
+        batch.insert('dictionary_entries_stage', {
+          'id': id,
+          'kanji_json': jsonEncode(entry['kanji']),
+          'readings_json': jsonEncode(entry['readings']),
+          'senses_json': jsonEncode(entry['senses']),
+        });
+        final terms = (entry['terms'] as Iterable).cast<String>().toSet();
+        for (final term in terms) {
+          if (term.trim().isEmpty) continue;
+          batch.insert('dictionary_terms_stage', {
+            'term': term,
+            'entry_id': id,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
+  Future<void> finishDictionaryImport(int entryCount) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _db.transaction((txn) async {
+      await txn.execute('DROP TABLE dictionary_terms');
+      await txn.execute('DROP TABLE dictionary_entries');
+      await txn.execute(
+        'ALTER TABLE dictionary_entries_stage RENAME TO dictionary_entries',
+      );
+      await txn.execute(
+        'ALTER TABLE dictionary_terms_stage RENAME TO dictionary_terms',
+      );
+      await txn.execute(
+        'CREATE INDEX dictionary_term_lookup ON dictionary_terms(term)',
+      );
+      await txn.insert('dictionary_meta', {
+        'key': 'updated_at',
+        'value': '$now',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.insert('dictionary_meta', {
+        'key': 'entry_count',
+        'value': '$entryCount',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
+  Future<void> cancelDictionaryImport() async {
+    await _db.execute('DROP TABLE IF EXISTS dictionary_terms_stage');
+    await _db.execute('DROP TABLE IF EXISTS dictionary_entries_stage');
+  }
+
+  /// Smallest string greater than every string that starts with [prefix].
+  static String _prefixEnd(String prefix) {
+    final runes = prefix.runes.toList();
+    var last = runes.removeLast() + 1;
+    if (last >= 0xD800 && last <= 0xDFFF) last = 0xE000;
+    return String.fromCharCodes([...runes, last]);
+  }
+
+  /// Reads an answer index leniently: small models answer with 1, "1" or "B".
+  static int _answerIndex(Object? value, int optionCount) {
+    int? index;
+    if (value is num) {
+      index = value.toInt();
+    } else if (value is String) {
+      final text = value.trim();
+      index = int.tryParse(text);
+      if (index == null && text.length == 1) {
+        final letter = text.toUpperCase().codeUnitAt(0) - 65; // A=0
+        if (letter >= 0 && letter < optionCount) index = letter;
+      }
+    }
+    return index ?? -1;
+  }
+
+  Future<List<Map<String, Object?>>> searchDictionary(
+    String query, {
+    int limit = 10,
+  }) async {
+    // Romaji, kana width and common conjugations are expanded into candidate
+    // dictionary forms before the indexed prefix scan runs.
+    final variants = dictionarySearchVariants(query);
+    if (variants.isEmpty) return const [];
+
+    final rowsById = <String, Map<String, Object?>>{};
+    final rankById = <String, int>{};
+    for (var index = 0; index < variants.length; index++) {
+      final variant = variants[index];
+      // Terms are stored lower-case, so a binary range scan gives a prefix
+      // match that uses the term index and needs no LIKE escaping.
+      final rows = await _db.rawQuery(
+        '''
+        SELECT e.id, e.kanji_json, e.readings_json, e.senses_json, MIN(CASE WHEN t.term = ? THEN 0 ELSE 1 END) AS exact_match
+        FROM dictionary_terms t JOIN dictionary_entries e ON e.id = t.entry_id
+        WHERE t.term >= ? AND t.term < ?
+        GROUP BY e.id ORDER BY exact_match ASC, e.id ASC LIMIT ?
+      ''',
+        [variant, variant, _prefixEnd(variant), limit],
+      );
+      for (final row in rows) {
+        final id = row['id'] as String;
+        final exact = (row['exact_match'] as num?)?.toInt() ?? 1;
+        final rank = exact * 100 + index;
+        final previous = rankById[id];
+        if (previous == null || rank < previous) {
+          rankById[id] = rank;
+          rowsById[id] = row;
+        }
+      }
+    }
+
+    final ordered = rowsById.keys.toList()
+      ..sort((a, b) => rankById[a]!.compareTo(rankById[b]!));
+    return ordered
+        .take(limit)
+        .map((id) {
+          final row = rowsById[id]!;
+          return {
+            ...row,
+            'kanji': jsonDecode(row['kanji_json'] as String) as List<dynamic>,
+            'readings':
+                jsonDecode(row['readings_json'] as String) as List<dynamic>,
+            'senses': jsonDecode(row['senses_json'] as String) as List<dynamic>,
+          };
+        })
+        .toList(growable: false);
+  }
+
+  Future<void> createConversation(
+    String id, {
+    String title = 'New Chat',
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _db.insert('conversations', {
+      'id': id,
+      'title': title,
+      'created_at': now,
+      'updated_at': now,
+    });
+  }
+
+  Future<void> updateConversationTitle(String id, String title) async {
+    await _db.update(
+      'conversations',
+      {'title': title, 'updated_at': DateTime.now().millisecondsSinceEpoch},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> touchConversation(String id) => _db.update(
+    'conversations',
+    {'updated_at': DateTime.now().millisecondsSinceEpoch},
+    where: 'id = ?',
+    whereArgs: [id],
+  );
+
+  Future<void> saveMessage({
+    required String conversationId,
+    required String role,
+    required String content,
+    String? toolName,
+    String? activitySetId,
+    String? activityLinkLabel,
+    List<ChatAttachment> attachments = const [],
+  }) async {
+    await _db.insert('messages', {
+      'id': _id(),
+      'conversation_id': conversationId,
+      'role': role,
+      'content': content,
+      'tool_name': toolName,
+      'activity_set_id': activitySetId,
+      'activity_link_label': activityLinkLabel,
+      'attachments_json': ChatAttachment.encodeList(attachments),
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+    await touchConversation(conversationId);
+  }
+
+  Future<List<Map<String, Object?>>> getConversations() =>
+      _db.query('conversations', orderBy: 'updated_at DESC');
+
+  Future<List<Map<String, Object?>>> getMessages(String conversationId) =>
+      _db.query(
+        'messages',
+        where: 'conversation_id = ?',
+        whereArgs: [conversationId],
+        orderBy: 'created_at ASC',
+      );
+
+  /// Case-insensitive title search for the chat history sheet.
+  Future<List<Map<String, Object?>>> searchConversations(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return getConversations();
+    final escaped = trimmed
+        .replaceAll('\\', '\\\\')
+        .replaceAll('%', r'\%')
+        .replaceAll('_', r'\_');
+    final pattern = '%$escaped%';
+    // Match the title or anything said in the conversation, so searching for
+    // a word from an answer still finds the chat.
+    return _db.rawQuery(
+      "SELECT * FROM conversations "
+      "WHERE title LIKE ? ESCAPE '\\' "
+      "OR EXISTS ("
+      "SELECT 1 FROM messages "
+      "WHERE messages.conversation_id = conversations.id "
+      "AND messages.content LIKE ? ESCAPE '\\'"
+      ") "
+      "ORDER BY updated_at DESC",
+      [pattern, pattern],
+    );
+  }
+
+  /// Removes a chat and its messages. Flashcard and quiz sets stay available;
+  /// their `conversation_id` is cleared by the schema.
+  Future<void> deleteConversation(String id) async {
+    await _db.transaction((txn) async {
+      await txn.delete(
+        'messages',
+        where: 'conversation_id = ?',
+        whereArgs: [id],
+      );
+      await txn.delete('conversations', where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
+  /// Deletes everything the learner created: chats, cards, quizzes and streak
+  /// history. Settings, downloaded models and the imported dictionary stay.
+  Future<void> resetUserData() async {
+    await _db.transaction((txn) async {
+      await txn.delete('quiz_attempts');
+      await txn.delete('quiz_questions');
+      await txn.delete('quiz_sets');
+      await txn.delete('flashcards');
+      await txn.delete('flashcard_sets');
+      await txn.delete('messages');
+      await txn.delete('conversations');
+      await txn.delete('learning_days');
+    });
+  }
+
+  Future<String> saveFlashcardSet({
+    required String? conversationId,
+    required String title,
+    required List<Map<String, dynamic>> cards,
+  }) async {
+    final validCards = cards
+        .where(
+          (card) =>
+              '${card['front'] ?? card['question'] ?? ''}'.trim().isNotEmpty &&
+              '${card['back'] ?? card['answer'] ?? ''}'.trim().isNotEmpty,
+        )
+        .toList();
+    if (validCards.isEmpty) {
+      throw const FormatException(
+        'The generated set did not contain valid flashcards.',
+      );
+    }
+    final setId = _id();
+    await _db.transaction((txn) async {
+      await txn.insert('flashcard_sets', {
+        'id': setId,
+        'conversation_id': conversationId,
+        'title': title,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      for (var i = 0; i < validCards.length; i++) {
+        final card = validCards[i];
+        final front = '${card['front'] ?? card['question'] ?? ''}'.trim();
+        final back = '${card['back'] ?? card['answer'] ?? ''}'.trim();
+        if (front.isEmpty || back.isEmpty) continue;
+        await txn.insert('flashcards', {
+          'id': _id(),
+          'set_id': setId,
+          'front': front,
+          'back': back,
+          'position': i,
+        });
+      }
+    });
+    return setId;
+  }
+
+  /// Creates an empty deck. Used by "Add to deck" in the dictionary, where the
+  /// first card arrives right after the deck itself.
+  Future<String> createFlashcardDeck({
+    required String title,
+    String? conversationId,
+  }) async {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      throw const FormatException('A deck needs a name.');
+    }
+    final setId = _id();
+    await _db.insert('flashcard_sets', {
+      'id': setId,
+      'conversation_id': conversationId,
+      'title': trimmed,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+    return setId;
+  }
+
+  /// Adds one card at the end of [setId].
+  ///
+  /// Returns `false` when the front side is already in the deck, so tapping
+  /// "Add to deck" twice is harmless. New cards have no due date and therefore
+  /// show up as due in the spaced-repetition queue immediately.
+  Future<bool> addFlashcardToSet({
+    required String setId,
+    required String front,
+    required String back,
+  }) async {
+    final trimmedFront = front.trim();
+    final trimmedBack = back.trim();
+    if (trimmedFront.isEmpty || trimmedBack.isEmpty) return false;
+    final existing = await _db.query(
+      'flashcards',
+      columns: ['id'],
+      where: 'set_id = ? AND front = ?',
+      whereArgs: [setId, trimmedFront],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) return false;
+    final next = await _db.rawQuery(
+      'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM flashcards WHERE set_id = ?',
+      [setId],
+    );
+    await _db.insert('flashcards', {
+      'id': _id(),
+      'set_id': setId,
+      'front': trimmedFront,
+      'back': trimmedBack,
+      'position': (next.first['next'] as num?)?.toInt() ?? 0,
+    });
+    return true;
+  }
+
+  Future<List<Map<String, Object?>>> getFlashcardSets() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return _db.rawQuery(
+      '''
+      SELECT s.*, COUNT(c.id) AS card_count,
+             COALESCE(SUM(CASE WHEN c.known = 1 THEN 1 ELSE 0 END), 0) AS known_count,
+             COALESCE(SUM(CASE WHEN c.id IS NOT NULL AND (c.due_at IS NULL OR c.due_at <= ?) THEN 1 ELSE 0 END), 0) AS due_count
+      FROM flashcard_sets s LEFT JOIN flashcards c ON c.set_id = s.id
+      GROUP BY s.id ORDER BY s.created_at DESC
+      ''',
+      [now],
+    );
+  }
+
+  /// Cards that are new or whose review date has passed.
+  Future<List<Map<String, Object?>>> getDueFlashcards({
+    String? setId,
+    int limit = 60,
+    DateTime? at,
+  }) {
+    final now = (at ?? DateTime.now()).millisecondsSinceEpoch;
+    final due = 'due_at IS NULL OR due_at <= ?';
+    if (setId == null) {
+      return _db.query(
+        'flashcards',
+        where: due,
+        whereArgs: [now],
+        orderBy: 'COALESCE(due_at, 0) ASC, position ASC',
+        limit: limit,
+      );
+    }
+    return _db.query(
+      'flashcards',
+      where: 'set_id = ? AND ($due)',
+      whereArgs: [setId, now],
+      orderBy: 'COALESCE(due_at, 0) ASC, position ASC',
+      limit: limit,
+    );
+  }
+
+  Future<int> dueFlashcardCount({DateTime? at}) async {
+    final now = (at ?? DateTime.now()).millisecondsSinceEpoch;
+    final rows = await _db.rawQuery(
+      'SELECT COUNT(*) AS due FROM flashcards WHERE due_at IS NULL OR due_at <= ?',
+      [now],
+    );
+    return (rows.first['due'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Applies a spaced-repetition rating and stores the new schedule.
+  Future<ReviewSchedule> reviewFlashcard(
+    String id,
+    ReviewRating rating, {
+    DateTime? at,
+  }) async {
+    final rows = await _db.query(
+      'flashcards',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      throw StateError('Unknown flashcard: $id');
+    }
+    final row = rows.first;
+    final now = at ?? DateTime.now();
+    final schedule = scheduleReview(
+      rating: rating,
+      reps: (row['reps'] as num?)?.toInt() ?? 0,
+      intervalDays: (row['interval_days'] as num?)?.toDouble() ?? 0,
+      ease: (row['ease'] as num?)?.toDouble() ?? 2.5,
+      lapses: (row['lapses'] as num?)?.toInt() ?? 0,
+      now: now,
+    );
+    await _db.update(
+      'flashcards',
+      {
+        'due_at': schedule.dueAt.millisecondsSinceEpoch,
+        'interval_days': schedule.intervalDays,
+        'ease': schedule.ease,
+        'reps': schedule.reps,
+        'lapses': schedule.lapses,
+        'known': schedule.known ? 1 : 0,
+        'reviewed_at': now.millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return schedule;
+  }
+
+  /// Marks every card of a set as not yet known and clears its schedule.
+  Future<void> resetFlashcardProgress(String setId) => _db.update(
+    'flashcards',
+    {
+      'known': 0,
+      'due_at': null,
+      'interval_days': 0,
+      'ease': 2.5,
+      'reps': 0,
+      'lapses': 0,
+      'reviewed_at': null,
+    },
+    where: 'set_id = ?',
+    whereArgs: [setId],
+  );
+
+  /// Deletes a set together with its cards.
+  Future<void> deleteFlashcardSet(String setId) async {
+    await _db.delete('flashcards', where: 'set_id = ?', whereArgs: [setId]);
+    await _db.delete('flashcard_sets', where: 'id = ?', whereArgs: [setId]);
+  }
+
+  Future<List<Map<String, Object?>>> getFlashcards(String setId) => _db.query(
+    'flashcards',
+    where: 'set_id = ?',
+    whereArgs: [setId],
+    orderBy: 'position ASC',
+  );
+
+  /// Practice mode's binary "know it / practice" still feeds the scheduler:
+  /// knowing a card is a *Good* review, missing it is *Again*.
+  Future<void> markFlashcard(String id, {required bool known}) =>
+      reviewFlashcard(id, known ? ReviewRating.good : ReviewRating.again);
+
+  /// Puts a card back exactly as it was before an undone rating.
+  Future<void> restoreFlashcardState(String id, Map<String, Object?> card) =>
+      _db.update(
+        'flashcards',
+        {
+          'known': card['known'],
+          'due_at': card['due_at'],
+          'interval_days': card['interval_days'],
+          'ease': card['ease'],
+          'reps': card['reps'],
+          'lapses': card['lapses'],
+          'reviewed_at': card['reviewed_at'],
+        },
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+
+  Future<String> saveQuizSet({
+    required String? conversationId,
+    required String title,
+    required List<Map<String, dynamic>> questions,
+  }) async {
+    final validQuestions = questions.where((question) {
+      final rawOptions = question['options'];
+      final optionCount = rawOptions is List ? rawOptions.length : 0;
+      final answerIndex = _answerIndex(question['answerIndex'], optionCount);
+      return '${question['question'] ?? ''}'.trim().isNotEmpty &&
+          optionCount >= 2 &&
+          answerIndex >= 0 &&
+          answerIndex < optionCount;
+    }).toList();
+    if (validQuestions.isEmpty) {
+      throw const FormatException(
+        'The generated quiz did not contain valid questions.',
+      );
+    }
+    final setId = _id();
+    await _db.transaction((txn) async {
+      await txn.insert('quiz_sets', {
+        'id': setId,
+        'conversation_id': conversationId,
+        'title': title,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      for (var i = 0; i < validQuestions.length; i++) {
+        final question = validQuestions[i];
+        final prompt = '${question['question'] ?? ''}'.trim();
+        final options = (question['options'] as List<dynamic>)
+            .map((e) => '$e')
+            .toList();
+        if (prompt.isEmpty || options.length < 2) continue;
+        await txn.insert('quiz_questions', {
+          'id': _id(),
+          'set_id': setId,
+          'question': prompt,
+          'options_json': jsonEncode(options),
+          'answer_index': _answerIndex(question['answerIndex'], options.length),
+          'explanation': '${question['explanation'] ?? ''}',
+          'position': i,
+        });
+      }
+    });
+    return setId;
+  }
+
+  Future<List<Map<String, Object?>>> getQuizSets() => _db.rawQuery('''
+    SELECT s.*, COUNT(q.id) AS question_count,
+      (SELECT COUNT(*) FROM quiz_attempts a WHERE a.set_id = s.id) AS attempt_count,
+      (SELECT MAX(a.score * 1.0 / a.total) FROM quiz_attempts a WHERE a.set_id = s.id AND a.total > 0) AS best_ratio,
+      (SELECT a.score * 1.0 / a.total FROM quiz_attempts a WHERE a.set_id = s.id AND a.total > 0 ORDER BY a.created_at DESC LIMIT 1) AS last_ratio
+    FROM quiz_sets s LEFT JOIN quiz_questions q ON q.set_id = s.id
+    GROUP BY s.id ORDER BY s.created_at DESC
+  ''');
+
+  /// Stores the result of one finished run through a quiz.
+  Future<void> saveQuizAttempt({
+    required String setId,
+    required int score,
+    required int total,
+  }) async {
+    if (total <= 0) return;
+    await _db.insert('quiz_attempts', {
+      'id': _id(),
+      'set_id': setId,
+      'score': score,
+      'total': total,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  /// Forgets all stored results of a quiz (the questions stay).
+  Future<void> resetQuizResults(String setId) =>
+      _db.delete('quiz_attempts', where: 'set_id = ?', whereArgs: [setId]);
+
+  /// Deletes a quiz together with its questions and results.
+  Future<void> deleteQuizSet(String setId) async {
+    await _db.delete('quiz_attempts', where: 'set_id = ?', whereArgs: [setId]);
+    await _db.delete('quiz_questions', where: 'set_id = ?', whereArgs: [setId]);
+    await _db.delete('quiz_sets', where: 'id = ?', whereArgs: [setId]);
+  }
+
+  Future<List<Map<String, Object?>>> getQuizQuestions(String setId) async {
+    final rows = await _db.query(
+      'quiz_questions',
+      where: 'set_id = ?',
+      whereArgs: [setId],
+      orderBy: 'position ASC',
+    );
+    return rows
+        .map(
+          (row) => {
+            ...row,
+            'options':
+                (jsonDecode(row['options_json'] as String) as List<dynamic>),
+          },
+        )
+        .toList();
+  }
+
+  Future<void> close() => _db.close();
+}

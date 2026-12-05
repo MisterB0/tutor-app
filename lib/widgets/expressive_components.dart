@@ -1,0 +1,360 @@
+import 'dart:math' as math;
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../theme/app_theme.dart';
+
+/// Primary call-to-action button style: a tall pill in the theme's primary
+/// colour.
+ButtonStyle expressivePrimaryButton(
+  BuildContext context, {
+  double height = 64,
+  double fontSize = 18,
+}) {
+  final scheme = Theme.of(context).colorScheme;
+  return FilledButton.styleFrom(
+    backgroundColor: scheme.primary,
+    foregroundColor: scheme.onPrimary,
+    disabledBackgroundColor: scheme.primary.withValues(alpha: 0.22),
+    disabledForegroundColor: scheme.onPrimary.withValues(alpha: 0.8),
+    minimumSize: Size.fromHeight(height),
+    shape: const StadiumBorder(),
+    textStyle: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w800),
+  );
+}
+
+/// Secondary (tonal) pill button style.
+ButtonStyle expressiveTonalButton(
+  BuildContext context, {
+  double height = 54,
+  double fontSize = 16,
+}) {
+  final x = ExpressiveColors.of(context);
+  return FilledButton.styleFrom(
+    backgroundColor: x.tileAlt,
+    foregroundColor: x.ink,
+    minimumSize: Size.fromHeight(height),
+    shape: const StadiumBorder(),
+    textStyle: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w800),
+  );
+}
+
+/// Round tonal icon button used in top bars.
+class ExpressiveRoundButton extends StatelessWidget {
+  const ExpressiveRoundButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    super.key,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final x = ExpressiveColors.of(context);
+    return IconButton.filledTonal(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      icon: Icon(icon),
+      style: IconButton.styleFrom(
+        backgroundColor: x.tile,
+        foregroundColor: scheme.primary,
+        disabledBackgroundColor: x.tile.withValues(alpha: 0.5),
+        disabledForegroundColor: scheme.primary.withValues(alpha: 0.35),
+        fixedSize: const Size(48, 48),
+      ),
+    );
+  }
+}
+
+/// Tile whose corners morph while it is pressed.
+class ExpressiveTile extends StatefulWidget {
+  const ExpressiveTile({
+    required this.color,
+    required this.radius,
+    required this.onTap,
+    required this.child,
+    this.padding = const EdgeInsets.fromLTRB(16, 16, 8, 16),
+    super.key,
+  });
+
+  final Color color;
+  final BorderRadius radius;
+  final VoidCallback onTap;
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  State<ExpressiveTile> createState() => _ExpressiveTileState();
+}
+
+class _ExpressiveTileState extends State<ExpressiveTile> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutBack,
+        padding: widget.padding,
+        decoration: BoxDecoration(
+          color: widget.color,
+          borderRadius: _pressed ? BorderRadius.circular(16) : widget.radius,
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Staggered spring entrance for list items.
+class StaggeredEntrance extends StatelessWidget {
+  const StaggeredEntrance({
+    required this.index,
+    required this.child,
+    super.key,
+  });
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: Duration(milliseconds: 380 + math.min(index, 8) * 70),
+      curve: Curves.easeOutBack,
+      builder: (context, value, child) => Opacity(
+        opacity: value.clamp(0.0, 1.0).toDouble(),
+        child: Transform.translate(
+          offset: Offset(0, (1 - value) * 28),
+          child: child,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Large statistic tile with a count-up number.
+class ExpressiveStatTile extends StatelessWidget {
+  const ExpressiveStatTile({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.background,
+    required this.foreground,
+    this.suffix = '',
+    this.placeholder,
+    super.key,
+  });
+
+  final IconData icon;
+  final int value;
+  final String label;
+  final Color background;
+  final Color foreground;
+  final String suffix;
+
+  /// Shown instead of the number when there is nothing to count yet.
+  final String? placeholder;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      color: foreground,
+      fontSize: 34,
+      height: 1,
+      fontWeight: FontWeight.w800,
+    );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: foreground, size: 26),
+          const SizedBox(height: 10),
+          if (placeholder != null)
+            Text(placeholder!, style: style)
+          else
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: value.toDouble()),
+              duration: const Duration(milliseconds: 800),
+              curve: Curves.easeOutCubic,
+              builder: (context, number, _) =>
+                  Text('${number.round()}$suffix', style: style),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Small pill showing a running count during a session.
+class ExpressiveMiniChip extends StatelessWidget {
+  const ExpressiveMiniChip({
+    required this.icon,
+    required this.value,
+    required this.foreground,
+    required this.background,
+    super.key,
+  });
+
+  final IconData icon;
+  final int value;
+  final Color foreground;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: foreground),
+          const SizedBox(width: 5),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            transitionBuilder: (child, animation) =>
+                ScaleTransition(scale: animation, child: child),
+            child: Text(
+              '$value',
+              key: ValueKey(value),
+              style: TextStyle(
+                color: foreground,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Button of a connected button group. The inner corners are tight; while the
+/// button is pressed its shape morphs into a full pill.
+class ConnectedGroupButton extends StatefulWidget {
+  const ConnectedGroupButton({
+    required this.label,
+    required this.icon,
+    required this.background,
+    required this.foreground,
+    required this.leading,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+
+  /// True for the left button of the group.
+  final bool leading;
+  final VoidCallback onTap;
+
+  @override
+  State<ConnectedGroupButton> createState() => _ConnectedGroupButtonState();
+}
+
+class _ConnectedGroupButtonState extends State<ConnectedGroupButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    const outer = Radius.circular(32);
+    const inner = Radius.circular(10);
+    final radius = _pressed
+        ? BorderRadius.circular(32)
+        : widget.leading
+        ? const BorderRadius.only(
+            topLeft: outer,
+            bottomLeft: outer,
+            topRight: inner,
+            bottomRight: inner,
+          )
+        : const BorderRadius.only(
+            topLeft: inner,
+            bottomLeft: inner,
+            topRight: outer,
+            bottomRight: outer,
+          );
+
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutBack,
+          height: 64,
+          decoration: BoxDecoration(
+            color: widget.background,
+            borderRadius: radius,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(widget.icon, color: widget.foreground, size: 24),
+              const SizedBox(width: 8),
+              Text(
+                widget.label,
+                style: TextStyle(
+                  color: widget.foreground,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Section heading style used at the top of expressive pages.
+TextStyle expressiveHeadline(BuildContext context, {double size = 40}) =>
+    TextStyle(
+      color: Theme.of(context).colorScheme.primary,
+      fontSize: size,
+      height: 1.05,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.5,
+    );
