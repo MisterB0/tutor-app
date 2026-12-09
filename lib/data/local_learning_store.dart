@@ -29,8 +29,9 @@ class LearnerVocabularySnapshot {
   final List<String> learningOrDueSamples;
 }
 
-/// Lightweight learner profile notes edited by the user so the tutor can
-/// tailor explanations to goals, level, grammar focus, and recurring mistakes.
+/// Lightweight learner profile notes edited by the user or dynamically updated
+/// by the tutor AI tool so the tutor can tailor explanations to goals, level,
+/// grammar focus, and recurring mistakes.
 class LearnerProfileNotes {
   const LearnerProfileNotes({
     this.targetGoal = '',
@@ -46,9 +47,82 @@ class LearnerProfileNotes {
 
   bool get isEmpty =>
       targetGoal.trim().isEmpty &&
-          currentLevel.trim().isEmpty &&
-          grammarFocus.trim().isEmpty &&
-          recurringMistakes.trim().isEmpty;
+      currentLevel.trim().isEmpty &&
+      grammarFocus.trim().isEmpty &&
+      recurringMistakes.trim().isEmpty;
+
+  LearnerProfileNotes copyWith({
+    String? targetGoal,
+    String? currentLevel,
+    String? grammarFocus,
+    String? recurringMistakes,
+  }) {
+    return LearnerProfileNotes(
+      targetGoal: targetGoal ?? this.targetGoal,
+      currentLevel: currentLevel ?? this.currentLevel,
+      grammarFocus: grammarFocus ?? this.grammarFocus,
+      recurringMistakes: recurringMistakes ?? this.recurringMistakes,
+    );
+  }
+
+  LearnerProfileNotes mergeWith({
+    String? targetGoal,
+    String? currentLevel,
+    String? grammarFocus,
+    String? recurringMistakes,
+  }) {
+    bool isInvalid(String? val) {
+      if (val == null) return true;
+      final t = val.trim().toLowerCase();
+      return t.isEmpty || t == 'null' || t == 'none' || t == 'unchanged';
+    }
+
+    return LearnerProfileNotes(
+      targetGoal:
+          isInvalid(targetGoal) ? this.targetGoal : targetGoal!.trim(),
+      currentLevel:
+          isInvalid(currentLevel) ? this.currentLevel : currentLevel!.trim(),
+      grammarFocus:
+          isInvalid(grammarFocus) ? this.grammarFocus : grammarFocus!.trim(),
+      recurringMistakes: isInvalid(recurringMistakes)
+          ? this.recurringMistakes
+          : recurringMistakes!.trim(),
+    );
+  }
+
+  Map<String, String> toMap() => {
+        'learner_goal': targetGoal,
+        'learner_level': currentLevel,
+        'learner_grammar_focus': grammarFocus,
+        'learner_recurring_mistakes': recurringMistakes,
+      };
+
+  factory LearnerProfileNotes.fromMap(Map<String, String> map) {
+    return LearnerProfileNotes(
+      targetGoal: map['learner_goal'] ?? map['targetGoal'] ?? '',
+      currentLevel: map['learner_level'] ?? map['currentLevel'] ?? '',
+      grammarFocus: map['learner_grammar_focus'] ?? map['grammarFocus'] ?? '',
+      recurringMistakes:
+          map['learner_recurring_mistakes'] ?? map['recurringMistakes'] ?? '',
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LearnerProfileNotes &&
+          runtimeType == other.runtimeType &&
+          targetGoal == other.targetGoal &&
+          currentLevel == other.currentLevel &&
+          grammarFocus == other.grammarFocus &&
+          recurringMistakes == other.recurringMistakes;
+
+  @override
+  int get hashCode =>
+      targetGoal.hashCode ^
+      currentLevel.hashCode ^
+      grammarFocus.hashCode ^
+      recurringMistakes.hashCode;
 }
 
 
@@ -188,7 +262,11 @@ class LocalLearningStore {
           await db.execute('CREATE INDEX flashcards_due ON flashcards(due_at)');
         }
       },
-      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onConfigure: (db) async {
+        await db.execute('PRAGMA foreign_keys = ON');
+        await db.execute('PRAGMA journal_mode = WAL');
+        await db.execute('PRAGMA synchronous = NORMAL');
+      },
     );
     return LocalLearningStore._(db);
   }
@@ -252,6 +330,23 @@ class LocalLearningStore {
       'key': key,
       'value': value,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<LearnerProfileNotes> loadLearnerProfile() async {
+    final settings = await getSettings(const [
+      'learner_goal',
+      'learner_level',
+      'learner_grammar_focus',
+      'learner_recurring_mistakes',
+    ]);
+    return LearnerProfileNotes.fromMap(settings);
+  }
+
+  Future<void> saveLearnerProfile(LearnerProfileNotes profile) async {
+    await setSetting('learner_goal', profile.targetGoal);
+    await setSetting('learner_level', profile.currentLevel);
+    await setSetting('learner_grammar_focus', profile.grammarFocus);
+    await setSetting('learner_recurring_mistakes', profile.recurringMistakes);
   }
 
   Future<LearnerVocabularySnapshot> getVocabularySnapshot({

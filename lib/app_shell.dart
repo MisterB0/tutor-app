@@ -606,15 +606,23 @@ class _TuturShellState extends State<TuturShell> with WidgetsBindingObserver {
     final l10n = context.l10n;
     final store = _store;
     if (store == null) return;
-    await store.setSetting('learner_goal', profile.targetGoal);
-    await store.setSetting('learner_level', profile.currentLevel);
-    await store.setSetting('learner_grammar_focus', profile.grammarFocus);
-    await store.setSetting('learner_recurring_mistakes', profile.recurringMistakes);
+    await store.saveLearnerProfile(profile);
     if (mounted) {
       setState(() => _learnerProfile = profile);
       _showMessage(l10n.t('Learner profile updated.'));
     }
     await _syncEffectiveSystemPrompt();
+  }
+
+  Future<void> _reloadLearnerProfile() async {
+    final store = _store;
+    if (store == null) return;
+    final updated = await store.loadLearnerProfile();
+    if (mounted && updated != _learnerProfile) {
+      setState(() => _learnerProfile = updated);
+      _showMessage(context.l10n.t('Learner profile updated.'));
+      await _syncEffectiveSystemPrompt();
+    }
   }
 
   Future<void> _saveSystemPrompt(String prompt) async {
@@ -994,7 +1002,7 @@ ${profileLines.join('\n')}
 
 Teach Japanese accurately. When relevant, include kanji, kana reading, romaji only when it helps, and a natural English meaning. Explain nuance, politeness, and grammar briefly. Do not present uncertain claims as facts; say when context is needed.
 
-For Japanese vocabulary lookup requests, use the searchJapaneseDictionary tool before answering. Distinguish dictionary results from your own explanation, and do not invent dictionary entries. For requests to create quizzes or flashcards, follow the requested format exactly and make the material level-appropriate.
+For Japanese vocabulary lookup requests, use the searchJapaneseDictionary tool before answering. Distinguish dictionary results from your own explanation, and do not invent dictionary entries. For requests to create quizzes or flashcards, follow the requested format exactly and make the material level-appropriate. You also have access to the updateLearnerProfile tool to update the learner's profile (targetGoal, currentLevel, grammarFocus, recurringMistakes) when you observe new information about what the learner knows, their goals, focus areas, or recurring mistakes.
 
 Prefer concise answers with examples. Correct learner errors kindly and explain the correction. Ask one focused follow-up question only when it would help the learner continue.''';
 
@@ -1274,6 +1282,32 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
         completedTool = 'Dictionary';
       }
       if (completedTool != null) Haptics.success();
+
+      if (!cancelled && toolName == null) {
+        final payload = _decodeActivity(output.toString());
+        if (payload != null &&
+            (payload['tool'] == 'updateLearnerProfile' ||
+                payload['tool'] == 'learnerProfile' ||
+                payload.containsKey('targetGoal') ||
+                payload.containsKey('currentLevel') ||
+                payload.containsKey('grammarFocus') ||
+                payload.containsKey('recurringMistakes'))) {
+          final targetGoal = payload['targetGoal']?.toString();
+          final currentLevel = payload['currentLevel']?.toString();
+          final grammarFocus = payload['grammarFocus']?.toString();
+          final recurringMistakes = payload['recurringMistakes']?.toString();
+          final merged = _learnerProfile.mergeWith(
+            targetGoal: targetGoal,
+            currentLevel: currentLevel,
+            grammarFocus: grammarFocus,
+            recurringMistakes: recurringMistakes,
+          );
+          if (merged != _learnerProfile) {
+            await _saveLearnerProfile(merged);
+          }
+        }
+      }
+      await _reloadLearnerProfile();
 
       await store.saveMessage(
         conversationId: conversationId,

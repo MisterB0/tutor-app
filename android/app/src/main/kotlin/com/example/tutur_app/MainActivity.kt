@@ -628,7 +628,10 @@ class MainActivity : FlutterActivity() {
     private fun createTutorConversation(activeEngine: Engine): Conversation = activeEngine.createConversation(
         ConversationConfig(
             systemInstruction = Contents.of(customSystemPrompt ?: DEFAULT_SYSTEM_PROMPT),
-            tools = listOf(tool(JapaneseDictionaryTool(getDatabasePath("tutor_learning.db").absolutePath))),
+            tools = listOf(
+                tool(JapaneseDictionaryTool(getDatabasePath("tutor_learning.db").absolutePath)),
+                tool(LearnerProfileTool(getDatabasePath("tutor_learning.db").absolutePath)),
+            ),
         ),
     )
 
@@ -637,7 +640,7 @@ class MainActivity : FlutterActivity() {
 
 Teach Japanese accurately. When relevant, include kanji, kana reading, romaji only when it helps, and a natural English meaning. Explain nuance, politeness, and grammar briefly. Do not present uncertain claims as facts; say when context is needed.
 
-For Japanese vocabulary lookup requests, use the searchJapaneseDictionary tool before answering. Distinguish dictionary results from your own explanation, and do not invent dictionary entries. For requests to create quizzes or flashcards, follow the requested format exactly and make the material level-appropriate.
+For Japanese vocabulary lookup requests, use the searchJapaneseDictionary tool before answering. Distinguish dictionary results from your own explanation, and do not invent dictionary entries. For requests to create quizzes or flashcards, follow the requested format exactly and make the material level-appropriate. You also have access to the updateLearnerProfile tool to update the learner's profile (targetGoal, currentLevel, grammarFocus, recurringMistakes) when you observe new information about what the learner knows, their goals, focus areas, or recurring mistakes.
 
 Prefer concise answers with examples. Correct learner errors kindly and explain the correction. Ask one focused follow-up question only when it would help the learner continue."""
     }
