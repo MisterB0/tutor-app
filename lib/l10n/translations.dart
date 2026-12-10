@@ -103,6 +103,9 @@ const Map<String, Map<String, String>> appTranslations = {
     "Create": "Erstellen",
     "Deck name": "Deckname",
     "Add to deck": "Zum Deck hinzufügen",
+    "Pronounce in Japanese": "Auf Japanisch aussprechen",
+    "Japanese voice data is not installed on this device.":
+        "Japanische Sprachdaten sind auf diesem Gerät nicht installiert.",
     "YOUR DECKS": "DEINE DECKS",
     "NEW DECK": "NEUES DECK",
     "Create your first deck and this word becomes its first card.":
@@ -490,6 +493,9 @@ const Map<String, Map<String, String>> appTranslations = {
     "Create": "Crear",
     "Deck name": "Nombre del mazo",
     "Add to deck": "Añadir al mazo",
+    "Pronounce in Japanese": "Pronunciar en japonés",
+    "Japanese voice data is not installed on this device.":
+        "Los datos de voz en japonés no están instalados en este dispositivo.",
     "YOUR DECKS": "TUS MAZOS",
     "NEW DECK": "NUEVO MAZO",
     "Create your first deck and this word becomes its first card.":
@@ -875,6 +881,9 @@ const Map<String, Map<String, String>> appTranslations = {
     "Create": "Créer",
     "Deck name": "Nom du paquet",
     "Add to deck": "Ajouter au paquet",
+    "Pronounce in Japanese": "Prononcer en japonais",
+    "Japanese voice data is not installed on this device.":
+        "Les données vocales japonaises ne sont pas installées sur cet appareil.",
     "YOUR DECKS": "VOS PAQUETS",
     "NEW DECK": "NOUVEAU PAQUET",
     "Create your first deck and this word becomes its first card.":
@@ -1262,6 +1271,9 @@ const Map<String, Map<String, String>> appTranslations = {
     "Create": "Crea",
     "Deck name": "Nome del mazzo",
     "Add to deck": "Aggiungi al mazzo",
+    "Pronounce in Japanese": "Pronuncia in giapponese",
+    "Japanese voice data is not installed on this device.":
+        "I dati vocali giapponesi non sono installati su questo dispositivo.",
     "YOUR DECKS": "I TUOI MAZZI",
     "NEW DECK": "NUOVO MAZZO",
     "Create your first deck and this word becomes its first card.":
@@ -1646,6 +1658,9 @@ const Map<String, Map<String, String>> appTranslations = {
     "Create": "Criar",
     "Deck name": "Nome do baralho",
     "Add to deck": "Adicionar ao baralho",
+    "Pronounce in Japanese": "Pronunciar em japonês",
+    "Japanese voice data is not installed on this device.":
+        "Os dados de voz em japonês não estão instalados neste dispositivo.",
     "YOUR DECKS": "SEUS BARALHOS",
     "NEW DECK": "NOVO BARALHO",
     "Create your first deck and this word becomes its first card.":
@@ -2032,6 +2047,9 @@ const Map<String, Map<String, String>> appTranslations = {
     "Create": "Создать",
     "Deck name": "Название колоды",
     "Add to deck": "Добавить в колоду",
+    "Pronounce in Japanese": "Произнести по-японски",
+    "Japanese voice data is not installed on this device.":
+        "Японские голосовые данные не установлены на этом устройстве.",
     "YOUR DECKS": "ВАШИ КОЛОДЫ",
     "NEW DECK": "НОВАЯ КОЛОДА",
     "Create your first deck and this word becomes its first card.":
@@ -2406,6 +2424,9 @@ const Map<String, Map<String, String>> appTranslations = {
     "Create": "作成",
     "Deck name": "デッキ名",
     "Add to deck": "デッキに追加",
+    "Pronounce in Japanese": "日本語で発音",
+    "Japanese voice data is not installed on this device.":
+        "日本語の音声データがこのデバイスにインストールされていません。",
     "YOUR DECKS": "あなたのデッキ",
     "NEW DECK": "新しいデッキ",
     "Create your first deck and this word becomes its first card.":
@@ -2763,6 +2784,9 @@ const Map<String, Map<String, String>> appTranslations = {
     "Create": "만들기",
     "Deck name": "덱 이름",
     "Add to deck": "덱에 추가",
+    "Pronounce in Japanese": "일본어로 발음",
+    "Japanese voice data is not installed on this device.":
+        "이 기기에 일본어 음성 데이터가 설치되어 있지 않습니다.",
     "YOUR DECKS": "내 덱",
     "NEW DECK": "새 덱",
     "Create your first deck and this word becomes its first card.":
@@ -3121,6 +3145,9 @@ const Map<String, Map<String, String>> appTranslations = {
     "Create": "创建",
     "Deck name": "牌组名称",
     "Add to deck": "添加到牌组",
+    "Pronounce in Japanese": "日语发音",
+    "Japanese voice data is not installed on this device.":
+        "此设备未安装日语语音数据。",
     "YOUR DECKS": "你的牌组",
     "NEW DECK": "新牌组",
     "Create your first deck and this word becomes its first card.":
@@ -3473,6 +3500,9 @@ const Map<String, Map<String, String>> appTranslations = {
     "Create": "建立",
     "Deck name": "牌組名稱",
     "Add to deck": "加入牌組",
+    "Pronounce in Japanese": "日語發音",
+    "Japanese voice data is not installed on this device.":
+        "此裝置未安裝日語語音資料。",
     "YOUR DECKS": "你的牌組",
     "NEW DECK": "新牌組",
     "Create your first deck and this word becomes its first card.":

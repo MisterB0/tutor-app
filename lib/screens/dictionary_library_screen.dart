@@ -9,6 +9,8 @@ import '../dictionary/dictionary_card.dart';
 import '../dictionary/jmdict_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../util/haptics.dart';
+import '../util/japanese_tts.dart';
 import '../widgets/deck_picker_sheet.dart';
 
 class DictionaryLibraryScreen extends StatefulWidget {
@@ -41,6 +43,7 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
   int _indexed = 0;
   String? _error;
   String? _busyEntryId;
+  String? _speakingEntryId;
 
   @override
   void initState() {
@@ -478,9 +481,72 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
             ),
           ),
           const SizedBox(width: 6),
-          _addButton(row),
+          Column(
+            children: [
+              _ttsButton(row),
+              const SizedBox(height: 6),
+              _addButton(row),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _ttsButton(Map<String, Object?> row) {
+    final scheme = context.scheme;
+    final kanji = (row['kanji'] as List<dynamic>? ?? const [])
+        .map((value) => '$value')
+        .toList();
+    final readings = (row['readings'] as List<dynamic>? ?? const [])
+        .map((value) => '$value')
+        .toList();
+    final termToSpeak = kanji.isNotEmpty
+        ? kanji.first
+        : (readings.isNotEmpty ? readings.first : '');
+    if (termToSpeak.isEmpty) return const SizedBox.shrink();
+
+    final isSpeaking = _speakingEntryId == '${row['id']}';
+    return IconButton.filledTonal(
+      tooltip: context.l10n.t('Pronounce in Japanese'),
+      onPressed: () async {
+        Haptics.tap();
+        setState(() => _speakingEntryId = '${row['id']}');
+        try {
+          final ok = await JapaneseTts.instance.speak(termToSpeak);
+          if (!ok && mounted) {
+            final available = await JapaneseTts.instance.isAvailable();
+            if (!available && mounted) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    content: Text(
+                      context.l10n.t(
+                        'Japanese voice data is not installed on this device.',
+                      ),
+                    ),
+                  ),
+                );
+            }
+          }
+        } finally {
+          if (mounted) setState(() => _speakingEntryId = null);
+        }
+      },
+      style: IconButton.styleFrom(
+        backgroundColor: isSpeaking
+            ? scheme.primary
+            : scheme.secondaryContainer.withValues(alpha: 0.6),
+        foregroundColor:
+            isSpeaking ? scheme.onPrimary : scheme.onSecondaryContainer,
+        minimumSize: const Size(42, 42),
+        padding: EdgeInsets.zero,
+      ),
+      icon: isSpeaking
+          ? const Icon(Icons.volume_up_rounded, size: 21)
+          : const Icon(Icons.volume_down_rounded, size: 21),
     );
   }
 

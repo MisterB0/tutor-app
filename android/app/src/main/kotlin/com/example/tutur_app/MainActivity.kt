@@ -59,6 +59,7 @@ class MainActivity : FlutterActivity() {
     private var conversation: Conversation? = null
     private var loadedModelId: String? = null
     private var customSystemPrompt: String? = null
+    private var ttsService: JapaneseTtsService? = null
 
     /** Serializes everything that replaces or closes the engine. */
     private val engineMutex = Mutex()
@@ -98,6 +99,32 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        val tts = JapaneseTtsService(this)
+        ttsService = tts
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutur/tts")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isAvailable" -> result.success(tts.isAvailable())
+                    "speak" -> {
+                        val text = call.argument<String>("text")?.trim().orEmpty()
+                        if (text.isEmpty()) {
+                            result.error("invalid_argument", "Text to speak cannot be empty.", null)
+                        } else {
+                            tts.speak(
+                                text = text,
+                                onError = { err -> mainHandler.post { android.util.Log.w("Tutor", "TTS error: $err") } },
+                            )
+                            result.success(true)
+                        }
+                    }
+                    "stop" -> {
+                        tts.stop()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, methodName)
             .setMethodCallHandler { call, result ->
@@ -646,6 +673,8 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
     }
 
     override fun onDestroy() {
+        ttsService?.shutdown()
+        ttsService = null
         scope.cancel()
         conversation?.close()
         conversation = null

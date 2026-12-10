@@ -33,7 +33,7 @@ Add your images to docs/screenshots/ and remove this comment.
 - **AI tutor chat:** ask about words, grammar and everyday phrases. You can attach images, and search or export past chats.
 - **Flashcards:** spaced repetition (SM-2 style), so cards come back when you need them.
 - **Quizzes:** practice and review your mistakes.
-- **Dictionary:** offline Japanese-English dictionary (JMdict, downloaded once). Search with kanji, kana, romaji or English and add words to a deck.
+- **Dictionary:** offline Japanese-English dictionary (JMdict, downloaded once). Search with kanji, kana, romaji or English, listen to native Japanese pronunciation (TTS), and add words to a deck.
 - **Learner profile:** save your goal, level, grammar focus and common mistakes. The tutor uses these notes to tailor its answers and can update them dynamically via tools.
 - **Streaks:** calendar, statistics and a personal goal.
 - **Themes:** Sakura, Olive and Sea, each in light and dark.
@@ -47,6 +47,7 @@ The AI runs on your device, and your chats, cards and progress are stored locall
 
 - [x] Persistent storage for learning progress and learner profile
 - [x] Let the AI tutor update your progress and learner profile automatically using dynamic tool calling
+- [x] Offline Japanese Text-To-Speech (TTS) pronunciation in dictionary
 - [ ] More languages
 
 ## Tech stack
