@@ -215,6 +215,36 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ),
           ),
+        if (widget.messages.isNotEmpty)
+          AnimatedPositioned(
+            // The list is clipped just above the composer. This scrim fades the
+            // clipped text into the background so the edge does not look hard.
+            // Its opaque tail runs a little past the clip, so the transition
+            // lands on plain background instead of over the last text row.
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeInOutCubic,
+            left: 0,
+            right: 0,
+            bottom: widget.composerHeight + 79 - 10,
+            height: 54,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      scheme.surface.withValues(alpha: 0),
+                      scheme.surface.withValues(alpha: 0),
+                      scheme.surface,
+                      scheme.surface,
+                    ],
+                    stops: const [0, 0.33, 0.89, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (widget.messages.isNotEmpty &&
             widget.messages.last.stream != null &&
             !_follow)
