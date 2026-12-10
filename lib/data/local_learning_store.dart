@@ -8,7 +8,6 @@ import '../dictionary/japanese_query.dart';
 import '../study/spaced_repetition.dart';
 import '../util/streak_stats.dart';
 
-
 /// Compact summary of the learner's vocabulary state derived from SM-2
 /// flashcard progress, injected into the tutor system prompt for context.
 class LearnerVocabularySnapshot {
@@ -78,12 +77,13 @@ class LearnerProfileNotes {
     }
 
     return LearnerProfileNotes(
-      targetGoal:
-          isInvalid(targetGoal) ? this.targetGoal : targetGoal!.trim(),
-      currentLevel:
-          isInvalid(currentLevel) ? this.currentLevel : currentLevel!.trim(),
-      grammarFocus:
-          isInvalid(grammarFocus) ? this.grammarFocus : grammarFocus!.trim(),
+      targetGoal: isInvalid(targetGoal) ? this.targetGoal : targetGoal!.trim(),
+      currentLevel: isInvalid(currentLevel)
+          ? this.currentLevel
+          : currentLevel!.trim(),
+      grammarFocus: isInvalid(grammarFocus)
+          ? this.grammarFocus
+          : grammarFocus!.trim(),
       recurringMistakes: isInvalid(recurringMistakes)
           ? this.recurringMistakes
           : recurringMistakes!.trim(),
@@ -91,11 +91,11 @@ class LearnerProfileNotes {
   }
 
   Map<String, String> toMap() => {
-        'learner_goal': targetGoal,
-        'learner_level': currentLevel,
-        'learner_grammar_focus': grammarFocus,
-        'learner_recurring_mistakes': recurringMistakes,
-      };
+    'learner_goal': targetGoal,
+    'learner_level': currentLevel,
+    'learner_grammar_focus': grammarFocus,
+    'learner_recurring_mistakes': recurringMistakes,
+  };
 
   factory LearnerProfileNotes.fromMap(Map<String, String> map) {
     return LearnerProfileNotes(
@@ -125,8 +125,6 @@ class LearnerProfileNotes {
       recurringMistakes.hashCode;
 }
 
-
-
 class LocalLearningStore {
   LocalLearningStore._(this._db);
 
@@ -144,12 +142,13 @@ class LocalLearningStore {
     final databasePath = await getDatabasesPath();
     final db = await openDatabase(
       p.join(databasePath, 'tutor_learning.db'),
-      version: 6,
+      version: 7,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE conversations (
             id TEXT PRIMARY KEY,
             title TEXT NOT NULL,
+            summary TEXT,
             created_at INTEGER NOT NULL,
             updated_at INTEGER NOT NULL
           )
@@ -164,6 +163,7 @@ class LocalLearningStore {
             activity_set_id TEXT,
             activity_link_label TEXT,
             attachments_json TEXT,
+            is_compaction_marker INTEGER NOT NULL DEFAULT 0,
             created_at INTEGER NOT NULL,
             FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
           )
@@ -260,6 +260,12 @@ class LocalLearningStore {
             'ALTER TABLE flashcards ADD COLUMN reviewed_at INTEGER',
           );
           await db.execute('CREATE INDEX flashcards_due ON flashcards(due_at)');
+        }
+        if (oldVersion < 7) {
+          await db.execute('ALTER TABLE conversations ADD COLUMN summary TEXT');
+          await db.execute(
+            'ALTER TABLE messages ADD COLUMN is_compaction_marker INTEGER NOT NULL DEFAULT 0',
+          );
         }
       },
       onConfigure: (db) async {
@@ -394,9 +400,11 @@ class LocalLearningStore {
       final isMastered = intervalDays >= 14.0 && lapses == 0;
       final isLearning =
           !isMastered &&
-              (reps > 0 || reviewedAt != null || intervalDays > 0 || knownFlag);
+          (reps > 0 || reviewedAt != null || intervalDays > 0 || knownFlag);
       final isDue =
-          (reps > 0 || reviewedAt != null) && dueAt != null && dueAt <= nowMillis;
+          (reps > 0 || reviewedAt != null) &&
+          dueAt != null &&
+          dueAt <= nowMillis;
 
       if (isMastered) {
         masteredCount++;
@@ -415,8 +423,8 @@ class LocalLearningStore {
       if (!isMastered && (isDue || isLearning)) {
         final priority =
             lapses * 100 +
-                (dueAt != null && dueAt <= nowMillis ? 50 : 0) +
-                ((3.0 - ease).clamp(0.0, 2.0) * 20).round();
+            (dueAt != null && dueAt <= nowMillis ? 50 : 0) +
+            ((3.0 - ease).clamp(0.0, 2.0) * 20).round();
         strugglingOrDueCandidates.add((word: word, priority: priority));
       }
     }
@@ -447,6 +455,7 @@ class LocalLearningStore {
       'day': day,
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
   }
+
   /// Every stored learning day as a `yyyy-MM-dd` key.
   Future<Set<String>> learningDayKeys() async {
     final rows = await _db.query('learning_days', columns: ['day']);
@@ -671,6 +680,7 @@ class LocalLearningStore {
     String? activitySetId,
     String? activityLinkLabel,
     List<ChatAttachment> attachments = const [],
+    bool isCompactionMarker = false,
   }) async {
     await _db.insert('messages', {
       'id': _id(),
@@ -681,9 +691,37 @@ class LocalLearningStore {
       'activity_set_id': activitySetId,
       'activity_link_label': activityLinkLabel,
       'attachments_json': ChatAttachment.encodeList(attachments),
+      'is_compaction_marker': isCompactionMarker ? 1 : 0,
       'created_at': DateTime.now().millisecondsSinceEpoch,
     });
     await touchConversation(conversationId);
+  }
+
+  Future<void> updateConversationSummary(
+    String conversationId,
+    String summary,
+  ) async {
+    await _db.update(
+      'conversations',
+      {
+        'summary': summary.trim(),
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: [conversationId],
+    );
+  }
+
+  Future<String?> getConversationSummary(String conversationId) async {
+    final rows = await _db.query(
+      'conversations',
+      columns: ['summary'],
+      where: 'id = ?',
+      whereArgs: [conversationId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['summary'] as String?;
   }
 
   Future<List<Map<String, Object?>>> getConversations() =>

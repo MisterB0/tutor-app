@@ -3,6 +3,7 @@
 const Map<String, Map<String, String>> appTranslations = {
   'en': {},
   'de': {
+    'Compacted Chat': 'Komprimierter Chat',
     'Menu': 'Menü',
     'Settings': 'Einstellungen',
     'New Chat': 'Neuer Chat',
@@ -392,6 +393,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{name} theme": "{name}-Design",
   },
   'es': {
+    'Compacted Chat': 'Chat compactado',
     'Menu': 'Menú',
     'Settings': 'Ajustes',
     'New Chat': 'Nuevo chat',
@@ -780,6 +782,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{name} theme": "Tema {name}",
   },
   'fr': {
+    'Compacted Chat': 'Discussion compactée',
     'Menu': 'Menu',
     'Settings': 'Réglages',
     'New Chat': 'Nouveau chat',
@@ -1171,6 +1174,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{name} theme": "Thème {name}",
   },
   'it': {
+    'Compacted Chat': 'Chat compattato',
     'Menu': 'Menu',
     'Settings': 'Impostazioni',
     'New Chat': 'Nuova chat',
@@ -1558,6 +1562,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{name} theme": "Tema {name}",
   },
   'pt': {
+    'Compacted Chat': 'Chat compactado',
     'Menu': 'Menu',
     'Settings': 'Configurações',
     'New Chat': 'Novo chat',
@@ -1947,6 +1952,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{name} theme": "Tema {name}",
   },
   'ru': {
+    'Compacted Chat': 'Сжатый чат',
     'Menu': 'Меню',
     'Settings': 'Настройки',
     'New Chat': 'Новый чат',
@@ -2332,6 +2338,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{name} theme": "Тема {name}",
   },
   'ja': {
+    'Compacted Chat': '圧縮されたチャット',
     'Menu': 'メニュー',
     'Settings': '設定',
     'New Chat': '新しいチャット',
@@ -2691,6 +2698,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{name} theme": "{name}テーマ",
   },
   'ko': {
+    'Compacted Chat': '압축된 채팅',
     'Menu': '메뉴',
     'Settings': '설정',
     'New Chat': '새 채팅',
@@ -3053,6 +3061,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{name} theme": "{name} 테마",
   },
   'zh': {
+    'Compacted Chat': '已压缩对话',
     'Menu': '菜单',
     'Settings': '设置',
     'New Chat': '新聊天',
@@ -3408,6 +3417,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{name} theme": "{name}主题",
   },
   'zh-Hant': {
+    'Compacted Chat': '已壓縮對話',
     'Menu': '選單',
     'Settings': '設定',
     'New Chat': '新聊天',

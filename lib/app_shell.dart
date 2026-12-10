@@ -24,6 +24,7 @@ import 'screens/settings_overlay.dart';
 import 'screens/streak_screen.dart';
 import 'theme/app_theme.dart';
 import 'util/chat_title.dart';
+import 'util/context_compressor.dart';
 import 'util/haptics.dart';
 import 'util/shell_metrics.dart';
 import 'util/startup_trace.dart';
@@ -52,6 +53,10 @@ class _TuturShellState extends State<TuturShell> with WidgetsBindingObserver {
   LocalLearningStore? _store;
   List<Map<String, Object?>> _pastChats = [];
   String? _conversationId;
+
+  /// Short memory of the part of this chat that no longer fits the recent
+  /// transcript window. Stored with the conversation.
+  String? _conversationSummary;
   String? _pendingStudySetId;
   bool _isGenerating = false;
   bool _restoreContext = false;
@@ -145,7 +150,7 @@ class _TuturShellState extends State<TuturShell> with WidgetsBindingObserver {
       final wifiEnabled = settings['wifi_only_downloads'] != 'false';
       final hapticsEnabled = settings['haptics_enabled'] != 'false';
       Haptics.enabled = hapticsEnabled;
-// Load optional learner profile notes from app_settings so the tutor can
+      // Load optional learner profile notes from app_settings so the tutor can
       // personalize explanations from the very first turn.
       final loadedProfile = LearnerProfileNotes(
         targetGoal: settings['learner_goal'] ?? '',
@@ -279,6 +284,7 @@ class _TuturShellState extends State<TuturShell> with WidgetsBindingObserver {
     unawaited(_refreshStreak());
     setState(() {
       _conversationId = null;
+      _conversationSummary = null;
       _messages.clear();
       _restoreContext = false;
       _nativeContextTokens = 0;
@@ -322,12 +328,15 @@ class _TuturShellState extends State<TuturShell> with WidgetsBindingObserver {
             attachments: ChatAttachment.listFromJson(
               record['attachments_json'],
             ),
+            isCompactionMarker: record['is_compaction_marker'] == 1,
           ),
         )
         .toList();
+    final summary = await store.getConversationSummary(conversationId);
     if (!mounted) return;
     setState(() {
       _conversationId = conversationId;
+      _conversationSummary = summary;
       _messages
         ..clear()
         ..addAll(messages);
@@ -421,6 +430,7 @@ class _TuturShellState extends State<TuturShell> with WidgetsBindingObserver {
     if (_conversationId != conversationId) return;
     setState(() {
       _conversationId = null;
+      _conversationSummary = null;
       _messages.clear();
       _restoreContext = false;
       _nativeContextTokens = 0;
@@ -445,6 +455,7 @@ class _TuturShellState extends State<TuturShell> with WidgetsBindingObserver {
       if (!mounted) return;
       setState(() {
         _conversationId = null;
+        _conversationSummary = null;
         _messages.clear();
         _pastChats = const [];
         _streakCount = 0;
@@ -629,8 +640,8 @@ class _TuturShellState extends State<TuturShell> with WidgetsBindingObserver {
     final l10n = context.l10n;
     try {
       final cleaned = prompt.trim();
-    // Inject current vocabulary mastery into the runtime prompt without
-    // polluting the user-editable base prompt stored in settings.
+      // Inject current vocabulary mastery into the runtime prompt without
+      // polluting the user-editable base prompt stored in settings.
       final effectivePrompt = await _buildEffectiveSystemPrompt(
         _store,
         basePrompt: cleaned,
@@ -652,9 +663,9 @@ class _TuturShellState extends State<TuturShell> with WidgetsBindingObserver {
   }
 
   Future<String> _buildEffectiveSystemPrompt(
-      LocalLearningStore? store, {
-        String? basePrompt,
-      }) async {
+    LocalLearningStore? store, {
+    String? basePrompt,
+  }) async {
     final rawBase = (basePrompt ?? _systemPrompt).trim();
     if (store == null) return rawBase;
 
@@ -962,33 +973,64 @@ ${profileLines.join('\n')}
 
   /// Rough token estimate: Japanese characters count about one token each,
   /// other text about four characters per token.
-  int _estimateTokens(String text) {
-    var tokens = 0.0;
-    for (final rune in text.runes) {
-      tokens += rune > 0x2E7F ? 1.0 : 0.27;
-    }
-    return tokens.ceil();
-  }
+  int _estimateTokens(String text) => ContextCompressor.estimateTokens(text);
 
   /// Wraps [modelPrompt] with the most recent part of this chat so a fresh
   /// native conversation can continue it. [skipLast] leaves out messages that
   /// were just added for the request that is being sent.
   String _promptWithTranscript(String modelPrompt, {int skipLast = 0}) {
-    final lines = <String>[];
-    var tokens = 0;
-    for (var i = _messages.length - 1 - skipLast; i >= 0; i--) {
-      final message = _messages[i];
-      if (message.text.trim().isEmpty) continue;
-      final line =
-          '${message.role == ChatMessageRole.user ? 'Learner' : 'Tutor'}: ${message.text}';
-      final cost = _estimateTokens(line);
-      if (lines.isNotEmpty && tokens + cost > _transcriptTokenBudget) break;
-      lines.add(line);
-      tokens += cost;
-    }
-    if (lines.isEmpty) return modelPrompt;
-    final transcript = lines.reversed.join('\n');
-    return 'Continue this existing Japanese-learning chat. Here is its recent transcript:\n$transcript\n\nNew request:\n$modelPrompt';
+    final end = (_messages.length - skipLast).clamp(0, _messages.length);
+    return ContextCompressor.buildPromptWithMemory(
+      modelPrompt: modelPrompt,
+      recentMessages: _messages.sublist(0, end),
+      existingSummary: _conversationSummary,
+      transcriptBudget: _transcriptTokenBudget,
+    );
+  }
+
+  /// Folds the turns that no longer fit the recent transcript window into a
+  /// short memory summary and marks the spot in the chat. This is plain string
+  /// work, so it adds no model call and no noticeable delay. Does nothing when
+  /// the summary would not change, so reopening a chat never adds a second
+  /// divider for the same turns.
+  Future<void> _compactConversation(
+    LocalLearningStore store,
+    String conversationId,
+  ) async {
+    final start = ContextCompressor.recentWindowStart(
+      _messages,
+      budget: _transcriptTokenBudget,
+    );
+    // Everything before the newest divider was already folded into the stored
+    // summary, so only summarize the turns that dropped out of the recent
+    // window since then. This also keeps reopening a chat from adding a second
+    // divider for the same messages.
+    final olderStart =
+        _messages.lastIndexWhere((message) => message.isCompactionMarker) + 1;
+    if (start <= olderStart) return;
+    final summary = ContextCompressor.buildSummary(
+      olderMessages: _messages.sublist(olderStart, start),
+      existingSummary: _conversationSummary,
+    );
+    if (summary.trim() == (_conversationSummary ?? '').trim()) return;
+    await store.updateConversationSummary(conversationId, summary);
+    await store.saveMessage(
+      conversationId: conversationId,
+      role: 'assistant',
+      content: '',
+      isCompactionMarker: true,
+    );
+    if (!mounted || _conversationId != conversationId) return;
+    setState(() {
+      _conversationSummary = summary;
+      _messages.add(
+        const ChatMessage(
+          role: ChatMessageRole.assistant,
+          text: '',
+          isCompactionMarker: true,
+        ),
+      );
+    });
   }
 
   bool _hasUsableActivity(Map<String, dynamic>? payload, String? toolName) {
@@ -1084,6 +1126,23 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
       await store.createConversation(conversationId);
       await _refreshPastChats();
     }
+    var modelPrompt = _promptForTool(prompt, toolName);
+    // The on-device model has a limited context window. When the native
+    // conversation gets too long, start a fresh one and replay a memory
+    // summary plus the recent transcript instead of letting generation fail.
+    final needsSoftReset =
+        !_restoreContext &&
+        _messages.isNotEmpty &&
+        _nativeContextTokens + _estimateTokens(modelPrompt) >
+            _contextTokenBudget;
+    // Compact before the new message is stored, so the "Compacted Chat" line
+    // sits between the older turns and this one, also after reopening the chat.
+    final overCompactionThreshold = ContextCompressor.shouldCompress(
+      totalTokens: ContextCompressor.estimateTotalTokens(_messages),
+    );
+    if (needsSoftReset || _restoreContext || overCompactionThreshold) {
+      await _compactConversation(store, conversationId);
+    }
     await store.saveMessage(
       conversationId: conversationId,
       role: 'user',
@@ -1093,15 +1152,6 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
     unawaited(_recordLearningActivity());
     final assistantMessageIndex = _messages.length + 1;
     final viewRevision = _chatViewRevision;
-    var modelPrompt = _promptForTool(prompt, toolName);
-    // The on-device model has a limited context window. When the native
-    // conversation gets too long, start a fresh one and replay only the recent
-    // transcript instead of letting generation fail.
-    final needsSoftReset =
-        !_restoreContext &&
-        _messages.isNotEmpty &&
-        _nativeContextTokens + _estimateTokens(modelPrompt) >
-            _contextTokenBudget;
     if (_restoreContext || needsSoftReset) {
       if (needsSoftReset) {
         try {

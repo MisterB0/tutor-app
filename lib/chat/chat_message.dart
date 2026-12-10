@@ -14,6 +14,7 @@ class ChatMessage {
     this.actionSetId,
     this.actionLabel,
     this.attachments = const [],
+    this.isCompactionMarker = false,
     this.stream,
   });
 
@@ -27,6 +28,9 @@ class ChatMessage {
   /// Images the learner attached to this message.
   final List<ChatAttachment> attachments;
 
+  /// Whether this message is a system compaction marker line.
+  final bool isCompactionMarker;
+
   /// Set while the answer is still being streamed and faded in. The chat shows
   /// this animated text instead of [text] until the message is replaced by its
   /// final version.
@@ -39,6 +43,7 @@ class ChatMessage {
     String? actionSetId,
     String? actionLabel,
     List<ChatAttachment>? attachments,
+    bool? isCompactionMarker,
   }) => ChatMessage(
     role: role,
     text: text ?? this.text,
@@ -47,6 +52,7 @@ class ChatMessage {
     actionSetId: actionSetId ?? this.actionSetId,
     actionLabel: actionLabel ?? this.actionLabel,
     attachments: attachments ?? this.attachments,
+    isCompactionMarker: isCompactionMarker ?? this.isCompactionMarker,
     stream: stream,
   );
 }

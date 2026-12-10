@@ -30,7 +30,7 @@ Add your images to docs/screenshots/ and remove this comment.
 
 ## Features
 
-- **AI tutor chat:** ask about words, grammar and everyday phrases. You can attach images, and search or export past chats.
+- **AI tutor chat:** ask about words, grammar and everyday phrases. You can attach images, and search or export past chats. Long chats are compacted automatically: older turns become a short memory summary marked by a "Compacted Chat" divider, so the tutor keeps the context without overflowing the on-device model.
 - **Flashcards:** spaced repetition (SM-2 style), so cards come back when you need them.
 - **Quizzes:** practice and review your mistakes.
 - **Dictionary:** offline Japanese-English dictionary (JMdict, downloaded once). Search with kanji, kana, romaji or English, listen to native Japanese pronunciation (TTS), and add words to a deck.
@@ -48,6 +48,7 @@ The AI runs on your device, and your chats, cards and progress are stored locall
 - [x] Persistent storage for learning progress and learner profile
 - [x] Let the AI tutor update your progress and learner profile automatically using dynamic tool calling
 - [x] Offline Japanese Text-To-Speech (TTS) pronunciation in dictionary
+- [x] Token-based context compression for long chats with a persistent memory summary
 - [ ] More languages
 
 ## Tech stack
