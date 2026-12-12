@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tutur_app/dictionary/dictionary_card.dart';
-import 'package:tutur_app/dictionary/japanese_query.dart';
+import 'package:tutor_app/dictionary/dictionary_card.dart';
+import 'package:tutor_app/dictionary/japanese_query.dart';
 
 void main() {
   group('normalizeDictionaryQuery', () {

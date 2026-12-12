@@ -1,4 +1,4 @@
-package com.example.tutur_app
+package com.misterb0.tutor
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tutur_app/data/local_learning_store.dart';
+import 'package:tutor_app/data/local_learning_store.dart';
 
 void main() {
   group('LearnerProfileNotes', () {

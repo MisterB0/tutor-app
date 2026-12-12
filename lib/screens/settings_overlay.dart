@@ -2,7 +2,7 @@ import 'dart:async';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:tutur_app/data/local_learning_store.dart';
+import 'package:tutor_app/data/local_learning_store.dart';
 
 import '../ai/model_catalog.dart';
 import '../l10n/app_localizations.dart';

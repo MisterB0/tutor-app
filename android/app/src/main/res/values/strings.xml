@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tutor</string>
+    <string name="model_download_channel_name">Model downloads</string>
+</resources>

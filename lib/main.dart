@@ -14,9 +14,9 @@ import 'theme/app_theme.dart';
 import 'util/safe_media_query.dart';
 import 'util/startup_trace.dart';
 
-/// Set with `--dart-define=TUTUR_FRAME_LOG=true` to print frames that miss the
+/// Set with `--dart-define=TUTOR_FRAME_LOG=true` to print frames that miss the
 /// 60 Hz budget. Off (and tree-shaken) in normal builds.
-const bool _logFrameTimings = bool.fromEnvironment('TUTUR_FRAME_LOG');
+const bool _logFrameTimings = bool.fromEnvironment('TUTOR_FRAME_LOG');
 
 void main() {
   StartupTrace.mark('main()');
@@ -44,21 +44,21 @@ void main() {
           debugPrint('[startup] store warm-up failed: $error');
         }),
   );
-  runApp(const TuturApp());
+  runApp(const TutorApp());
 }
 
-class TuturApp extends StatefulWidget {
-  const TuturApp({this.themeController, this.languageController, super.key});
+class TutorApp extends StatefulWidget {
+  const TutorApp({this.themeController, this.languageController, super.key});
 
   /// Lets tests supply their own controller.
   final ThemeController? themeController;
   final LanguageController? languageController;
 
   @override
-  State<TuturApp> createState() => _TuturAppState();
+  State<TutorApp> createState() => _TutorAppState();
 }
 
-class _TuturAppState extends State<TuturApp> {
+class _TutorAppState extends State<TutorApp> {
   late final ThemeController _themeController =
       widget.themeController ?? ThemeController();
   late final LanguageController _languageController =
@@ -131,7 +131,7 @@ class _TuturAppState extends State<TuturApp> {
             ),
           );
         },
-        home: TuturShell(
+        home: TutorShell(
           themeController: _themeController,
           languageController: _languageController,
         ),

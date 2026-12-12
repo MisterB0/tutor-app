@@ -3,12 +3,12 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tutur_app/screens/chat_screen.dart';
-import 'package:tutur_app/screens/menu_screen.dart';
-import 'package:tutur_app/screens/settings_overlay.dart';
-import 'package:tutur_app/theme/app_theme.dart';
-import 'package:tutur_app/widgets/expressive_components.dart';
-import 'package:tutur_app/widgets/expressive_progress.dart';
+import 'package:tutor_app/screens/chat_screen.dart';
+import 'package:tutor_app/screens/menu_screen.dart';
+import 'package:tutor_app/screens/settings_overlay.dart';
+import 'package:tutor_app/theme/app_theme.dart';
+import 'package:tutor_app/widgets/expressive_components.dart';
+import 'package:tutor_app/widgets/expressive_progress.dart';
 
 double contrast(Color a, Color b) {
   final la = a.computeLuminance();

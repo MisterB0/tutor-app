@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tutur_app/study/spaced_repetition.dart';
+import 'package:tutor_app/study/spaced_repetition.dart';
 
 void main() {
   final now = DateTime(2026, 11, 30, 12);

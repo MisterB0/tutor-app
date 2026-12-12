@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 class ShareText {
   ShareText._();
 
-  static const MethodChannel _channel = MethodChannel('app.tutur/share');
+  static const MethodChannel _channel = MethodChannel('app.tutor/share');
 
   /// Returns true when the native share sheet opened.
   static Future<bool> share({

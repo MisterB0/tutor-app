@@ -31,8 +31,11 @@ class StreamingTextController extends ChangeNotifier {
   final StringBuffer _shownBuffer = StringBuffer();
   String _shown = '';
 
-  /// Reveal timestamp (micros) for every UTF-16 code unit of [text].
+  /// Reveal timestamp (micros) for active UTF-16 code units of [text].
   final List<int> _revealTimes = <int>[];
+
+  /// Absolute index offset in [_shown] of the first item in [_revealTimes].
+  int _fadeBaseIndex = 0;
 
   double _carry = 0;
   int? _lastStep;
@@ -103,15 +106,17 @@ class StreamingTextController extends ChangeNotifier {
     while (i > 0 && nowMicros - _revealTimes[i - 1] < fade) {
       i--;
     }
-    return i;
+    return _fadeBaseIndex + i;
   }
 
   /// Opacity (0..1) of the code unit at [index].
   double alphaAt(int index, int nowMicros) {
-    if (index < 0 || index >= _revealTimes.length) return 1;
+    if (index < _fadeBaseIndex) return 1.0;
+    final localIndex = index - _fadeBaseIndex;
+    if (localIndex < 0 || localIndex >= _revealTimes.length) return 1.0;
     final fade = _fadeMicros;
-    if (fade <= 0) return 1;
-    final t = ((nowMicros - _revealTimes[index]) / fade).clamp(0.0, 1.0);
+    if (fade <= 0) return 1.0;
+    final t = ((nowMicros - _revealTimes[localIndex]) / fade).clamp(0.0, 1.0);
     return Curves.easeOutCubic.transform(t);
   }
 
@@ -186,6 +191,12 @@ class StreamingTextController extends ChangeNotifier {
     // Fade duration follows generation speed, changing only slowly.
     final targetFade = (9 / math.max(charsPerSecond, 8)).clamp(0.12, 0.45);
     _fadeSeconds += (targetFade - _fadeSeconds) * 0.08;
+
+    // Prune leading timestamps that have fully completed their fade-in.
+    while (_revealTimes.isNotEmpty && now - _revealTimes.first >= _fadeMicros) {
+      _revealTimes.removeAt(0);
+      _fadeBaseIndex++;
+    }
 
     final fading =
         _revealTimes.isNotEmpty && now - _revealTimes.last < _fadeMicros;

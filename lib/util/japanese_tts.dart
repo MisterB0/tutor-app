@@ -6,7 +6,7 @@ class JapaneseTts {
 
   static final JapaneseTts instance = JapaneseTts._();
 
-  static const MethodChannel _channel = MethodChannel('app.tutur/tts');
+  static const MethodChannel _channel = MethodChannel('app.tutor/tts');
 
   /// Speaks the given Japanese [text] (kanji, kana, or Japanese word/phrase).
   ///

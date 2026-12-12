@@ -3,12 +3,12 @@ import 'dart:io';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tutur_app/ai/model_catalog.dart';
-import 'package:tutur_app/chat/chat_attachment.dart';
-import 'package:tutur_app/theme/app_theme.dart';
-import 'package:tutur_app/util/shell_metrics.dart';
-import 'package:tutur_app/widgets/bottom_morph.dart';
-import 'package:tutur_app/widgets/page_morph.dart';
+import 'package:tutor_app/ai/model_catalog.dart';
+import 'package:tutor_app/chat/chat_attachment.dart';
+import 'package:tutor_app/theme/app_theme.dart';
+import 'package:tutor_app/util/shell_metrics.dart';
+import 'package:tutor_app/widgets/bottom_morph.dart';
+import 'package:tutor_app/widgets/page_morph.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -42,7 +42,7 @@ void main() {
     late ChatAttachment attachment;
 
     setUp(() {
-      tempDir = Directory.systemTemp.createTempSync('tutur_composer_');
+      tempDir = Directory.systemTemp.createTempSync('tutor_composer_');
       final file = File('${tempDir.path}/thumb.png')
         ..writeAsBytesSync(_onePixelPng);
       attachment = ChatAttachment(path: file.path, name: 'thumb.png');

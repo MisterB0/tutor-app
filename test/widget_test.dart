@@ -1,8 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tutur_app/chat/streaming_text_controller.dart';
-import 'package:tutur_app/widgets/streaming_markdown_text.dart';
+import 'package:tutor_app/chat/streaming_text_controller.dart';
+import 'package:tutor_app/widgets/streaming_markdown_text.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

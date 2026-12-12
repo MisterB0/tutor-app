@@ -2,12 +2,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tutur_app/widgets/chat_history_sheet.dart';
+import 'package:tutor_app/widgets/chat_history_sheet.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const shareChannel = MethodChannel('app.tutur/share');
+  const shareChannel = MethodChannel('app.tutor/share');
 
   late List<Map<String, Object?>> chats;
   late List<String> deleted;

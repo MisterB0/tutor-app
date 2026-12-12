@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tutur_app/l10n/app_localizations.dart';
-import 'package:tutur_app/l10n/translations.dart';
+import 'package:tutor_app/l10n/app_localizations.dart';
+import 'package:tutor_app/l10n/translations.dart';
 
 void main() {
   group('language resolution', () {

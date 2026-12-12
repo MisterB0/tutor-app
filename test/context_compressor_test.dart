@@ -1,10 +1,10 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tutur_app/chat/chat_message.dart';
-import 'package:tutur_app/screens/chat_screen.dart';
-import 'package:tutur_app/theme/app_theme.dart';
-import 'package:tutur_app/util/context_compressor.dart';
+import 'package:tutor_app/chat/chat_message.dart';
+import 'package:tutor_app/screens/chat_screen.dart';
+import 'package:tutor_app/theme/app_theme.dart';
+import 'package:tutor_app/util/context_compressor.dart';
 
 ChatMessage _user(String text) =>
     ChatMessage(role: ChatMessageRole.user, text: text);

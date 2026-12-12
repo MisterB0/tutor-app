@@ -1,11 +1,11 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tutur_app/chat/chat_attachment.dart';
-import 'package:tutur_app/screens/chat_screen.dart';
-import 'package:tutur_app/screens/streak_screen.dart';
-import 'package:tutur_app/theme/app_theme.dart';
-import 'package:tutur_app/util/streak_stats.dart';
+import 'package:tutor_app/chat/chat_attachment.dart';
+import 'package:tutor_app/screens/chat_screen.dart';
+import 'package:tutor_app/screens/streak_screen.dart';
+import 'package:tutor_app/theme/app_theme.dart';
+import 'package:tutor_app/util/streak_stats.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

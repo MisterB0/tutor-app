@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 
 import '../chat/chat_attachment.dart';
@@ -8,7 +10,7 @@ import '../chat/chat_attachment.dart';
 /// Android implements the channel; other platforms simply report that no
 /// picker is available, which the UI turns into a friendly message.
 abstract final class AttachmentPicker {
-  static const MethodChannel _channel = MethodChannel('app.tutur/attachments');
+  static const MethodChannel _channel = MethodChannel('app.tutor/attachments');
 
   /// Returns the picked image, or `null` when the learner cancelled.
   static Future<ChatAttachment?> pickImage() async {
@@ -21,5 +23,15 @@ abstract final class AttachmentPicker {
       path: path,
       name: name is String && name.isNotEmpty ? name : path.split('/').last,
     );
+  }
+
+  /// Deletes a local private attachment file when no longer needed.
+  static Future<void> deleteAttachmentFile(String path) async {
+    try {
+      final file = File(path);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (_) {}
   }
 }

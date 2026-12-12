@@ -145,12 +145,12 @@ class ModelDownloadEvent {
 class AndroidLocalModelRuntime implements LocalModelRuntime {
   AndroidLocalModelRuntime();
 
-  static const _methods = MethodChannel('app.tutur/local_models');
+  static const _methods = MethodChannel('app.tutor/local_models');
   static const _downloadEvents = EventChannel(
-    'app.tutur/local_models/download_events',
+    'app.tutor/local_models/download_events',
   );
   static const _generationEvents = EventChannel(
-    'app.tutur/local_models/generation_events',
+    'app.tutor/local_models/generation_events',
   );
 
   @override

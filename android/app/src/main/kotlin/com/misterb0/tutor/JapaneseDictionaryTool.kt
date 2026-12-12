@@ -1,4 +1,4 @@
-package com.example.tutur_app
+package com.misterb0.tutor
 
 import android.database.sqlite.SQLiteDatabase
 import com.google.ai.edge.litertlm.Tool

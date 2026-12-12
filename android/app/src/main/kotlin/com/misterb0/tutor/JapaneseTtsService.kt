@@ -1,4 +1,4 @@
-package com.example.tutur_app
+package com.misterb0.tutor
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
@@ -52,7 +52,7 @@ class JapaneseTtsService(context: Context) : TextToSpeech.OnInitListener {
             }
         }
 
-        val utteranceId = "tutur_tts_${System.currentTimeMillis()}"
+        val utteranceId = "tutor_tts_${System.currentTimeMillis()}"
         localTts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 onStart?.invoke()

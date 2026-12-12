@@ -32,8 +32,8 @@ import 'widgets/bottom_morph.dart';
 import 'widgets/chat_history_sheet.dart';
 import 'widgets/page_morph.dart';
 
-class TuturShell extends StatefulWidget {
-  const TuturShell({this.themeController, this.languageController, super.key});
+class TutorShell extends StatefulWidget {
+  const TutorShell({this.themeController, this.languageController, super.key});
 
   /// Switches and remembers the colour theme. Null in tests.
   final ThemeController? themeController;
@@ -42,10 +42,10 @@ class TuturShell extends StatefulWidget {
   final LanguageController? languageController;
 
   @override
-  State<TuturShell> createState() => _TuturShellState();
+  State<TutorShell> createState() => _TutorShellState();
 }
 
-class _TuturShellState extends State<TuturShell> with WidgetsBindingObserver {
+class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   StreamSubscription<ModelDownloadEvent>? _downloadSubscription;
   final Map<String, ModelDownloadEvent> _downloadStates = {};
   Set<String> _installedModelIds = {};

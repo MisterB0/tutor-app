@@ -1,11 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tutur_app/util/japanese_tts.dart';
+import 'package:tutor_app/util/japanese_tts.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channel = MethodChannel('app.tutur/tts');
+  const channel = MethodChannel('app.tutor/tts');
 
   group('JapaneseTts Utility', () {
     final calls = <MethodCall>[];

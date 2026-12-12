@@ -1,4 +1,4 @@
-package com.example.tutur_app
+package com.misterb0.tutor
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -264,7 +264,7 @@ class ModelDownloadService : Service() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            notificationManager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Model downloads", NotificationManager.IMPORTANCE_LOW))
+            notificationManager.createNotificationChannel(NotificationChannel(CHANNEL_ID, getString(R.string.model_download_channel_name), NotificationManager.IMPORTANCE_LOW))
         }
     }
 
@@ -289,8 +289,8 @@ class ModelDownloadService : Service() {
     }
 
     companion object {
-        const val ACTION_START = "app.tutur.action.START_MODEL_DOWNLOAD"
-        const val ACTION_CANCEL = "app.tutur.action.CANCEL_MODEL_DOWNLOAD"
+        const val ACTION_START = "app.tutor.action.START_MODEL_DOWNLOAD"
+        const val ACTION_CANCEL = "app.tutor.action.CANCEL_MODEL_DOWNLOAD"
         const val EXTRA_MODEL_ID = "modelId"
         const val EXTRA_MODEL_NAME = "modelName"
         const val EXTRA_URL = "url"

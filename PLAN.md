@@ -1,4 +1,4 @@
-# Tutur App – Umsetzungsplan
+# Tutor App – Umsetzungsplan
 
 Status: [x] erledigt und getestet, [~] umgesetzt, noch nicht auf dem Gerät getestet, [ ] offen.
 Nach jedem Schritt: `flutter pub get`, `flutter analyze`, `flutter test`, App auf dem Handy starten.
@@ -50,7 +50,7 @@ Nach jedem Schritt: `flutter pub get`, `flutter analyze`, `flutter test`, App au
 - [x] Flüssige Seitenwechsel: gemeinsame `PageMorph`-Transition (Fade + Scale + Slide, richtungsabhängig, Reduced-Motion), Composer morpht in die Einstellungs-Pille, Streak-Seite als Lift-Overlay; Composer-Overflow beim Wachsen behoben (`ClipRect`/`OverflowBox`, gemeinsame `composerPillHeight`); die drei animierten Slots der unteren Leiste haben stabile Keys, damit die Pille beim Öffnen des Menüs nicht die Geometrie des Model-Pickers erbt (Öffnen ist jetzt exakt die Umkehrung des X-Schließens)
   (Widget-Tests für Composer-Höhen, Übergänge und die Pille-Geometrie in beide Richtungen; Composer mit Anhang im Emulator geprüft)
 - [x] Performance-Pass für Übergänge: Seiten in `RepaintBoundary`, ausgehende Seite mit `TickerMode` eingefroren, opake Seiten sliden ohne Vollbild-Opacity, Dauer 320 ms; Settings-Panel opak statt per-Frame-`BackdropFilter` (kein Durchscheinen der Menü-Labels mehr); Einstellungs-Zahnrad dreht nur noch das Icon, nicht die Hexagon-Fläche; unsichtbarer unbestimmter Fortschrittsbalken wird nicht mehr gebaut; Composer-Pille ohne unnötigen `AnimatedContainer`/Clip
-  (`TUTUR_FRAME_LOG=true` loggt Frames >16 ms; im Profile-Build mit Host-GPU auf dem Emulator p90 ≈22 ms gesamt / 17 ms Raster, kein Frame >33 ms)
+  (`TUTOR_FRAME_LOG=true` loggt Frames >16 ms; im Profile-Build mit Host-GPU auf dem Emulator p90 ≈22 ms gesamt / 17 ms Raster, kein Frame >33 ms)
 - [x] Start-Crash behoben: Android meldet im ersten Warm-up-Frame `NaN`-Insets; `sanitizeMediaQuery` ersetzt sie durch endliche Werte, zusätzlich Guard im Shell-`LayoutBuilder`
   (Unit-Tests für `safe_media_query` und `shell_metrics`)
 - [x] Spaced Repetition (SM-2): DB v6 (`due_at`, `interval_days`, `ease`, `reps`, `lapses`), Scheduler in `lib/study/spaced_repetition.dart`, Review-Queue mit Again/Hard/Good/Easy und Intervall-Vorschau, fällige Karten als Badge im Menü und pro Set, Review-Zusammenfassung; Practice-Modus speist den Scheduler ebenfalls, Undo stellt den exakten alten Plan wieder her

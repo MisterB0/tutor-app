@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 class NetworkStatus {
   NetworkStatus._();
 
-  static const MethodChannel _channel = MethodChannel('app.tutur/network');
+  static const MethodChannel _channel = MethodChannel('app.tutor/network');
 
   static Future<bool?> isWifiConnected() async {
     try {

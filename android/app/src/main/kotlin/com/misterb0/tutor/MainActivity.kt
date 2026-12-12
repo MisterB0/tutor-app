@@ -1,4 +1,4 @@
-package com.example.tutur_app
+package com.misterb0.tutor
 
 import android.Manifest
 import android.app.ActivityManager
@@ -46,10 +46,10 @@ import com.google.ai.edge.litertlm.tool
 class MainActivity : FlutterActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val methodName = "app.tutur/local_models"
-    private val attachmentChannelName = "app.tutur/attachments"
-    private val downloadEventName = "app.tutur/local_models/download_events"
-    private val generationEventName = "app.tutur/local_models/generation_events"
+    private val methodName = "app.tutor/local_models"
+    private val attachmentChannelName = "app.tutor/attachments"
+    private val downloadEventName = "app.tutor/local_models/download_events"
+    private val generationEventName = "app.tutor/local_models/generation_events"
     private val pickImageRequest = 9112
     private var pendingPickResult: MethodChannel.Result? = null
     private var downloadSink: EventChannel.EventSink? = null
@@ -102,7 +102,7 @@ class MainActivity : FlutterActivity() {
 
         val tts = JapaneseTtsService(this)
         ttsService = tts
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutur/tts")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/tts")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "isAvailable" -> result.success(tts.isAvailable())
@@ -218,7 +218,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutur/network")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/network")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "isWifiConnected" -> result.success(isWifiConnected())
@@ -226,7 +226,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutur/share")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/share")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "shareText" -> shareText(
