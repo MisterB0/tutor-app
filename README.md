@@ -52,6 +52,8 @@ The AI runs on your device, and your chats, cards and progress are stored locall
 - [x] Token-based context compression for long chats with a persistent memory summary
 - [x] Offline kana trainer (hiragana & katakana) with stroke-order animations, tracing and SM-2
 - [ ] More languages
+- [ ] Learning Path customized to the Users Skill and Knowledge
+- [ ] 2 Modes: Chat Mode (Already implemented) and Path Mode (Fully custom generated Learning Path)
 
 ## Tech stack
 
@@ -60,6 +62,7 @@ The AI runs on your device, and your chats, cards and progress are stored locall
 - Gemma 4 models from the [LiteRT community on Hugging Face](https://huggingface.co/litert-community)
 - SQLite (`sqflite`) for local data
 - Kotlin platform channels between Flutter and Android
+- Designed using principles from https://m3.material.io
 
 ## Build from source
 
