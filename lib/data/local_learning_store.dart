@@ -28,6 +28,36 @@ class LearnerVocabularySnapshot {
   final List<String> learningOrDueSamples;
 }
 
+/// SM-2 Spaced Repetition progress record for a single Kana character.
+class KanaProgress {
+  const KanaProgress({
+    required this.char,
+    required this.mode,
+    this.dueAt,
+    this.intervalDays = 0,
+    this.ease = 2.5,
+    this.reps = 0,
+    this.lapses = 0,
+    this.reviewedAt,
+  });
+
+  final String char;
+  final String mode; // 'recognize' | 'write'
+  final DateTime? dueAt;
+  final double intervalDays;
+  final double ease;
+  final int reps;
+  final int lapses;
+  final DateTime? reviewedAt;
+
+  bool isDue([DateTime? now]) {
+    final reference = now ?? DateTime.now();
+    return dueAt == null || !dueAt!.isAfter(reference);
+  }
+
+  bool get isMastered => intervalDays >= 1.0;
+}
+
 /// Lightweight learner profile notes edited by the user or dynamically updated
 /// by the tutor AI tool so the tutor can tailor explanations to goals, level,
 /// grammar focus, and recurring mistakes.
@@ -142,7 +172,7 @@ class LocalLearningStore {
     final databasePath = await getDatabasesPath();
     final db = await openDatabase(
       p.join(databasePath, 'tutor_learning.db'),
-      version: 7,
+      version: 8,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE conversations (
@@ -222,6 +252,7 @@ class LocalLearningStore {
         await _createDictionaryTables(db);
         await _createAppSettings(db);
         await _createQuizAttempts(db);
+        await _createKanaProgress(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -266,6 +297,9 @@ class LocalLearningStore {
           await db.execute(
             'ALTER TABLE messages ADD COLUMN is_compaction_marker INTEGER NOT NULL DEFAULT 0',
           );
+        }
+        if (oldVersion < 8) {
+          await _createKanaProgress(db);
         }
       },
       onConfigure: (db) async {
@@ -784,6 +818,7 @@ class LocalLearningStore {
       await txn.delete('messages');
       await txn.delete('conversations');
       await txn.delete('learning_days');
+      await txn.delete('kana_progress');
     });
   }
 
@@ -1129,4 +1164,147 @@ class LocalLearningStore {
   }
 
   Future<void> close() => _db.close();
+
+  static Future<void> _createKanaProgress(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS kana_progress (
+        char TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        due_at INTEGER,
+        interval_days REAL NOT NULL DEFAULT 0,
+        ease REAL NOT NULL DEFAULT 2.5,
+        reps INTEGER NOT NULL DEFAULT 0,
+        lapses INTEGER NOT NULL DEFAULT 0,
+        reviewed_at INTEGER,
+        PRIMARY KEY (char, mode)
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS kana_progress_due ON kana_progress(mode, due_at)',
+    );
+  }
+
+  Future<Map<String, KanaProgress>> getKanaProgress({String? mode}) async {
+    final rows = await _db.query(
+      'kana_progress',
+      where: mode != null ? 'mode = ?' : null,
+      whereArgs: mode != null ? [mode] : null,
+    );
+    final map = <String, KanaProgress>{};
+    for (final row in rows) {
+      final char = row['char'] as String;
+      final m = row['mode'] as String;
+      final dueAt = row['due_at'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(row['due_at'] as int)
+          : null;
+      final reviewedAt = row['reviewed_at'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(row['reviewed_at'] as int)
+          : null;
+      map['$char-$m'] = KanaProgress(
+        char: char,
+        mode: m,
+        dueAt: dueAt,
+        intervalDays: (row['interval_days'] as num).toDouble(),
+        ease: (row['ease'] as num).toDouble(),
+        reps: row['reps'] as int,
+        lapses: row['lapses'] as int,
+        reviewedAt: reviewedAt,
+      );
+    }
+    return map;
+  }
+
+  Future<KanaProgress?> getSingleKanaProgress(String char, String mode) async {
+    final rows = await _db.query(
+      'kana_progress',
+      where: 'char = ? AND mode = ?',
+      whereArgs: [char, mode],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    final dueAt = row['due_at'] != null
+        ? DateTime.fromMillisecondsSinceEpoch(row['due_at'] as int)
+        : null;
+    final reviewedAt = row['reviewed_at'] != null
+        ? DateTime.fromMillisecondsSinceEpoch(row['reviewed_at'] as int)
+        : null;
+    return KanaProgress(
+      char: char,
+      mode: mode,
+      dueAt: dueAt,
+      intervalDays: (row['interval_days'] as num).toDouble(),
+      ease: (row['ease'] as num).toDouble(),
+      reps: row['reps'] as int,
+      lapses: row['lapses'] as int,
+      reviewedAt: reviewedAt,
+    );
+  }
+
+  Future<void> saveKanaReview({
+    required String char,
+    required String mode,
+    required ReviewRating rating,
+    DateTime? now,
+  }) async {
+    final referenceTime = now ?? DateTime.now();
+    final current = await getSingleKanaProgress(char, mode);
+    final schedule = scheduleReview(
+      rating: rating,
+      reps: current?.reps ?? 0,
+      intervalDays: current?.intervalDays ?? 0,
+      ease: current?.ease ?? 2.5,
+      lapses: current?.lapses ?? 0,
+      now: referenceTime,
+    );
+    await _db.insert(
+      'kana_progress',
+      {
+        'char': char,
+        'mode': mode,
+        'due_at': schedule.dueAt.millisecondsSinceEpoch,
+        'interval_days': schedule.intervalDays,
+        'ease': schedule.ease,
+        'reps': schedule.reps,
+        'lapses': schedule.lapses,
+        'reviewed_at': referenceTime.millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  /// Counts reviewed kana that are due again.
+  ///
+  /// Pass [chars] to restrict the count to one script or row, which the Kana
+  /// screen does so its badge matches the selected Hiragana/Katakana toggle.
+  Future<int> getDueKanaCount({
+    String? mode,
+    List<String>? chars,
+    DateTime? now,
+  }) async {
+    final referenceTime = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final clauses = <String>[];
+    final args = <Object?>[];
+
+    if (mode != null) {
+      clauses.add('mode = ?');
+      args.add(mode);
+    }
+    if (chars != null) {
+      if (chars.isEmpty) return 0;
+      clauses.add('char IN (${List.filled(chars.length, '?').join(', ')})');
+      args.addAll(chars);
+    }
+    clauses.add('(due_at IS NULL OR due_at <= ?)');
+    args.add(referenceTime);
+
+    final rows = await _db.query(
+      'kana_progress',
+      columns: ['COUNT(*) as due_count'],
+      where: clauses.join(' AND '),
+      whereArgs: args,
+    );
+    if (rows.isEmpty) return 0;
+    return (rows.first['due_count'] as num?)?.toInt() ?? 0;
+  }
 }

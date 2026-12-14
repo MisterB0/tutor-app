@@ -45,21 +45,35 @@ class MenuScreen extends StatelessWidget {
           child: _MenuHeader(onClose: onClose),
         ),
         _MenuAction(
-          top: 66,
+          top: 60,
           icon: 'assets/icons/chat_alt_add.svg',
           iconWidth: 29,
           label: l10n.t('New Chat'),
           onTap: () => onSelect('new_chat'),
         ),
         _MenuAction(
-          top: 108,
+          top: 98,
           icon: 'assets/icons/book_open_alt.svg',
           iconWidth: 24,
           label: l10n.t('Dictionary'),
           onTap: () => onSelect('dictionary'),
         ),
         _MenuAction(
-          top: 149,
+          top: 136,
+          iconWidget: Text(
+            'あ',
+            style: TextStyle(
+              color: scheme.primary,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              height: 1,
+            ),
+          ),
+          label: l10n.t('Kana Trainer'),
+          onTap: () => onSelect('kana'),
+        ),
+        _MenuAction(
+          top: 174,
           icon: 'assets/icons/order.svg',
           iconWidth: 26,
           label: l10n.t('Flashcards'),
@@ -68,7 +82,7 @@ class MenuScreen extends StatelessWidget {
         if (dueCount > 0)
           Positioned(
             left: 185,
-            top: 152,
+            top: 177,
             child: GestureDetector(
               onTap: () {
                 Haptics.select();
@@ -94,7 +108,7 @@ class MenuScreen extends StatelessWidget {
           ),
         Positioned(
           left: 25,
-          top: 190,
+          top: 213,
           child: GestureDetector(
             onTap: () {
               Haptics.select();
@@ -113,7 +127,7 @@ class MenuScreen extends StatelessWidget {
         ),
         Positioned(
           left: 56,
-          top: 192,
+          top: 215,
           child: _MenuLabel(
             l10n.t('Quizzes'),
             onTap: () => onSelect('quizzes'),
@@ -121,7 +135,7 @@ class MenuScreen extends StatelessWidget {
         ),
         Positioned(
           left: 23,
-          top: 238,
+          top: 257,
           child: GestureDetector(
             onTap: () {
               Haptics.select();
@@ -155,12 +169,12 @@ class MenuScreen extends StatelessWidget {
         ),
         Positioned(
           left: 56,
-          top: 231,
+          top: 250,
           child: _MenuLabel(l10n.t('More'), onTap: () => onSelect('more')),
         ),
         Positioned(
           left: 23,
-          top: 274,
+          top: 288,
           child: _MenuLabel(
             l10n.t('Past Chats'),
             onTap: openChats,
@@ -172,7 +186,7 @@ class MenuScreen extends StatelessWidget {
         ),
         Positioned(
           right: 18,
-          top: 268,
+          top: 282,
           child: Tooltip(
             message: l10n.t('Search chats'),
             child: GestureDetector(
@@ -195,7 +209,7 @@ class MenuScreen extends StatelessWidget {
         if (pastChats.isEmpty)
           Positioned(
             left: 23,
-            top: 304,
+            top: 318,
             child: Text(
               l10n.t('No past chats yet'),
               style: TextStyle(
@@ -206,11 +220,11 @@ class MenuScreen extends StatelessWidget {
             ),
           )
         else
-          for (var i = 0; i < pastChats.length && i < 7; i++)
+          for (var i = 0; i < pastChats.length && i < 6; i++)
             Positioned(
               left: 23,
               right: 18,
-              top: 304 + (i * 36),
+              top: 318 + (i * 32),
               child: _MenuLabel(
                 // Older chats may still carry a long generated title.
                 cleanChatTitle('${pastChats[i]['title'] ?? ''}'),
@@ -283,14 +297,16 @@ class _MenuHeader extends StatelessWidget {
 class _MenuAction extends StatelessWidget {
   const _MenuAction({
     required this.top,
-    required this.icon,
-    required this.iconWidth,
+    this.icon,
+    this.iconWidget,
+    this.iconWidth = 24,
     required this.label,
     required this.onTap,
   });
 
   final double top;
-  final String icon;
+  final String? icon;
+  final Widget? iconWidget;
   final double iconWidth;
   final String label;
   final VoidCallback onTap;
@@ -313,12 +329,15 @@ class _MenuAction extends StatelessWidget {
               width: 29,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: FigmaAsset(
-                  icon,
-                  width: iconWidth,
-                  height: iconWidth,
-                  color: context.scheme.primary,
-                ),
+                child: iconWidget ??
+                    (icon != null
+                        ? FigmaAsset(
+                            icon!,
+                            width: iconWidth,
+                            height: iconWidth,
+                            color: context.scheme.primary,
+                          )
+                        : const SizedBox.shrink()),
               ),
             ),
             const SizedBox(width: 6),

@@ -25,6 +25,7 @@ the end but not documented file by file.
 | Localisation | Custom lightweight layer, 11 languages, English string as key | `lib/l10n/` |
 | Vector assets | `flutter_svg` | `lib/widgets/figma_asset.dart`, `assets/icons/` |
 | Markdown | `flutter_markdown_plus` + a small streaming parser | `lib/screens/chat_screen.dart`, `lib/widgets/streaming_markdown_text.dart` |
+| Kana stroke data | KanjiVG SVG paths (CC BY-SA 3.0), parsed with `path_parsing` | `assets/kana/strokes.json`, `lib/kana/` |
 | XML parsing | `xml` package | `lib/dictionary/jmdict_repository.dart` |
 | File paths | `path` package | `lib/data/local_learning_store.dart` |
 | Links | `url_launcher` | `lib/screens/dictionary_library_screen.dart` |
@@ -84,7 +85,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
 | `lib/main.dart` | Starts the app. Warms the SQLite database before `runApp`, optionally logs slow frames, creates `ThemeController` and `LanguageController`, configures `MaterialApp`, locales, system status/navigation bar colours, and sanitises `MediaQuery`. | Flutter, `SchedulerBinding`, `LocalizationsDelegate`. |
-| `lib/app_shell.dart` | The main state owner (`TutorShell`). Decides which screen is visible (onboarding, chat, menu, settings, streak, study library), holds chats/messages/models/downloads/settings, runs generation and streaming, handles attachments, title generation, model load/download/delete, reset user data, onboarding completion and navigation transitions. | Largest Dart file (~58 KB). Uses `ChangeNotifier` controllers, `Future`s and the runtime abstraction. |
+| `lib/app_shell.dart` | The main state owner (`TutorShell`). Decides which screen is visible (onboarding, chat, menu, settings, streak, study library, dictionary, kana trainer), holds chats/messages/models/downloads/settings, runs generation and streaming, handles attachments, title generation, model load/download/delete, reset user data, onboarding completion and navigation transitions. | Largest Dart file (~58 KB). Uses `ChangeNotifier` controllers, `Future`s and the runtime abstraction. |
 
 ### Startup flow
 
@@ -120,7 +121,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
-| `lib/data/local_learning_store.dart` | The single SQLite gateway. Creates/migrates the schema (version 7) and stores settings, conversations (including a persistent `summary` memory), messages (including `is_compaction_marker` rows), flashcard sets/cards, quiz sets/questions/attempts, learning days, dictionary entries/terms/metadata. Also implements search, deletion, reset, due-card queries and SM-2 review updates. | `sqflite`, `path`. Tables: `app_settings`, `conversations`, `messages`, `flashcard_sets`, `flashcards`, `quiz_sets`, `quiz_questions`, `quiz_attempts`, `learning_days`, `dictionary_entries`, `dictionary_terms`, `dictionary_meta` plus staging tables for dictionary import. |
+| `lib/data/local_learning_store.dart` | The single SQLite gateway. Creates/migrates the schema (version 8) and stores settings, conversations (including a persistent `summary` memory), messages (including `is_compaction_marker` rows), flashcard sets/cards, quiz sets/questions/attempts, learning days, kana progress, dictionary entries/terms/metadata. Also implements search, deletion, reset, due-card queries, SM-2 review updates and the kana progress API (`getKanaProgress`, `saveKanaReview`, `getDueKanaCount`). | `sqflite`, `path`. Tables: `app_settings`, `conversations`, `messages`, `flashcard_sets`, `flashcards`, `quiz_sets`, `quiz_questions`, `quiz_attempts`, `learning_days`, `kana_progress`, `dictionary_entries`, `dictionary_terms`, `dictionary_meta` plus staging tables for dictionary import. |
 | `lib/data/attachment_picker.dart` | Opens the native image picker and copies the selected picture into app-private storage. Returns `null` if the learner cancels. | `MethodChannel('app.tutor/attachments')`; graceful no-op on unsupported platforms. |
 | `lib/data/network_status.dart` | Asks Android whether the current connection is Wi-Fi/Ethernet. Returns `null` when the channel is unavailable (tests/desktop). Used for “Download over Wi-Fi only”. | `MethodChannel('app.tutor/network')`. |
 | `lib/data/share_text.dart` | Opens the Android share sheet with plain text; falls back to the clipboard when no native share handler exists. | `MethodChannel('app.tutor/share')`, `Clipboard`. |
@@ -131,6 +132,8 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 - **Flashcards** — decks (`flashcard_sets`) and cards with SM-2 fields
   (`due_at`, `interval_days`, `ease`, `reps`, `lapses`).
 - **Quizzes** — generated quiz sets, questions and past attempts.
+- **Kana progress** — one row per character and mode (`recognize`/`write`) with
+  SM-2 fields (`due_at`, `interval_days`, `ease`, `reps`, `lapses`).
 - **Learning days** — one row per active day, used for streaks.
 - **Dictionary** — JMdict entries, searchable terms and import metadata.
 - **Settings** — key/value store for theme, appearance, language, onboarding
@@ -158,11 +161,15 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 ---
 
-## 9. Study features (`lib/study/`)
+## 9. Study features (`lib/study/`, `lib/kana/`)
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
 | `lib/study/spaced_repetition.dart` | SM-2-style scheduler: `ReviewRating` (Again/Hard/Good/Easy), `ReviewSchedule` with interval, ease factor, repetition and lapse count, plus `next()` scheduling logic. | Pure Dart, unit-tested. |
+| `lib/kana/kana_data.dart` | `KanaScript` (hiragana/katakana), `KanaRow` (10 rows: a, ka, sa, ta, na, ha, ma, ya, ra, wa) and `Kana` (character, Hepburn romaji, script, row, order); all 46 hiragana and 46 katakana with lookup helpers (`findByChar`, `forScript`, `forRow`). | Pure Dart. |
+| `lib/kana/kana_session.dart` | `KanaModes` (`recognize`/`write`), `KanaQuestion`/`KanaSessionItem`, row unlocking (`computeUnlockStatus`: the a-row is always open, each next row opens at ≥80% mastered in the previous row and a locked row stops the chain), 4-option quiz generation (char→romaji, romaji→char, audio→char) and the writing-error→SM-2 rating mapping (`writeRatingForErrors`: 0 = good, 1 = hard, 2+ = again). | Pure Dart, unit-tested. |
+| `lib/kana/kana_strokes.dart` | Loads `assets/kana/strokes.json` and converts the KanjiVG SVG path strings into `Path` objects via `path_parsing`; caches parsed paths and exposes `hasStrokes`. | `rootBundle`, `path_parsing`. |
+| `lib/kana/stroke_matcher.dart` | Compares a user-drawn stroke with a template path: resamples both to 32 points, normalises to 0..1 and checks start/end distance (≤0.18) and mean distance (≤0.12). | `dart:ui` `Path`/`PathMetric`, pure Dart, unit-tested. |
 
 ---
 
@@ -179,7 +186,8 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
 | `lib/screens/chat_screen.dart` | Main chat view: header with menu/streak buttons, greeting empty state, message list, streaming assistant bubble, activity row (thinking/tool use), attachments, markdown rendering and follow-scroll behaviour. | `ListView`, `flutter_markdown_plus`, `StreamingTextController`, `PageMorph`-hosted. |
-| `lib/screens/menu_screen.dart` | Slide-out menu: new chat, past chats, dictionary, flashcards, quizzes, settings, streak, and the current chat title. | Material widgets, `FigmaAsset`, haptics. |
+| `lib/screens/menu_screen.dart` | Slide-out menu: new chat, past chats, dictionary, kana trainer, flashcards, quizzes, settings, streak, and the current chat title. | Material widgets, `FigmaAsset`, haptics. |
+| `lib/screens/kana_screen.dart` | Kana trainer in Material 3 Expressive style: mastery hero with a progress ring and due chips, Hiragana/Katakana toggle (the mastery card morphs its watermark glyph, title, ring percentage, mastery line and due chips when the script changes), animated row cards with unlock state and a shake for locked rows, lesson pages with stroke-order playback and a finish page with session stats (characters, strokes, time, row mastery), a 4-option recognition quiz and a writing session that rates each traced character through SM-2 (`write` mode). Page changes morph through `PageMorph`, progress uses `WavyProgressIndicator`, entrances are staggered and every motion collapses under reduced-motion. | `StrokeCanvasPreview`, `StrokeCanvasWriter`, `KanaSessionManager`, `JapaneseTts`, `LocalLearningStore`, `expressive_components.dart`, `page_morph.dart`. |
 | `lib/screens/onboarding_screen.dart` | Four intro slides (icons + text), a model recommendation/benchmark page and model choice cards. Calls `runMiniBenchmark()` and lets the learner pick/keep a model before finishing. | `PageView`, `LocalModelRuntime`, `ModelCatalog`. |
 | `lib/screens/settings_overlay.dart` | Full settings panel: appearance mode, Sakura/Olive/Sea theme tiles, language picker, haptics toggle, Wi-Fi-only downloads, system prompt dialog, API/model fields, version footer and “Reset User Data”. | Custom frosted panel, `AnimatedToggle`, `LanguagePicker`, `Haptics`. |
 | `lib/screens/streak_screen.dart` | Full-screen streak overview: current/best streak, monthly calendar, monthly statistics and a personal goal. `StreakScreen` loads data and hands it to the reusable `StreakView`. | Custom calendar painting, `StreakStats`, `WavyProgressIndicator`. |
@@ -198,10 +206,12 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | `lib/widgets/page_morph.dart` | Animated page transition: slide + small scale + fade, with stable keys, optional opaque background and outgoing-page ticker freezing for smoothness. | `AnimationController`, `RepaintBoundary`. |
 | `lib/widgets/bottom_morph.dart` | The bottom composer: prompt field, send/stop button, add-image button, attachment thumbnails, model picker slot and the morph into the menu's Settings pill. | `AnimatedContainer`, `ModelPicker`, `FigmaAsset`. |
 | `lib/widgets/model_picker.dart` | Model selector split button and expandable list of models with size, recommendation, installed state and download progress. | `LocalModelRuntime`, `ModelCatalog`, `WavyProgressIndicator`. |
+| `lib/widgets/model_setup_dialog.dart` | Material 3 Expressive nudge shown on the main page when no model is installed: explains the features a model unlocks, highlights the recommended model and opens the model picker. | `showGeneralDialog`, `expressivePrimaryButton`, `ModelCatalog`. |
 | `lib/widgets/expressive_components.dart` | Material 3 Expressive building blocks: primary pill button style, `ExpressiveRoundButton`, `ExpressiveTile`, `StaggeredEntrance`, `ExpressiveStatTile`, `ExpressiveMiniChip`, `ConnectedGroupButton`. | Flutter animations, `ThemeExtension` colours. |
 | `lib/widgets/expressive_progress.dart` | `WavyProgressIndicator` (animated wavy progress bar) and `ProgressRing` (circular progress), both honouring reduced-motion settings. | `CustomPainter`, `AnimationController`. |
 | `lib/widgets/streaming_markdown_text.dart` | Renders streaming assistant text with per-character fade-in and a small inline markdown parser (headings, lists, bold/italic, inline and fenced code). | `StreamingTextController`, custom `_MiniMarkdownParser`. |
 | `lib/widgets/chat_history_sheet.dart` | Searchable past-chat sheet. Filters by title and message text, opens a chat, deletes after confirmation and exports via the share sheet. | `ShareText`, `ChatTitle`, `Haptics`. |
+| `lib/widgets/stroke_canvas.dart` | `StrokeCanvasPreview` animates the KanjiVG stroke order (numbered start points, replay, reduced-motion aware). `StrokeCanvasWriter` is the freehand tracing surface: faint template, per-stroke matching, a hint after two misses, reset/skip and an error count for SM-2. | `CustomPainter`, `PathMetric`, `StrokeMatcher`, `Haptics`. |
 | `lib/widgets/deck_picker_sheet.dart` | “Add to deck” bottom sheet: choose an existing deck or create a new one, returns `DeckPickerResult`. | `showModalBottomSheet`, `LocalLearningStore` via callbacks. |
 | `lib/widgets/language_picker.dart` | Modal language list dialog; returns the chosen `AppLanguage` or `null`. | `showDialog`, `Haptics`. |
 
@@ -225,7 +235,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 ## 14. Tests (`test/`)
 
-All tests use `flutter_test`; the suite currently has **157 tests**.
+All tests use `flutter_test`; the suite currently has **186 tests**.
 
 | File | Covers |
 | --- | --- |
@@ -243,6 +253,9 @@ All tests use `flutter_test`; the suite currently has **157 tests**.
 | `test/learner_profile_tool_test.dart` | Learner profile data model, serialization, merging, and tool handling. |
 | `test/tts_test.dart` | Japanese TTS platform channel invocation, mock responses, and fallback handling. |
 | `test/context_compressor_test.dart` | Token estimation, compaction thresholds, recent-window selection, summary merging, dual-layer prompt assembly and the "Compacted Chat" divider. |
+| `test/kana_test.dart` | Kana data integrity (46+46 characters, rows), unlocking rules and chain guard, quiz generation (distinct options, all question types, audio answers), write-error rating mapping, bundled stroke data for all 92 kana, the stroke canvas widgets and the `KanaScreen` (all three themes light/dark, row actions starting the quiz/writing session, script toggle, lesson finish page with stats). |
+| `test/stroke_matcher_test.dart` | Stroke resampling (even spacing, duplicate samples, path sampling) and matching (accepts matching/offset strokes, rejects reversed direction, detours and too-short input). |
+| `test/model_setup_dialog_test.dart` | Model setup prompt renders in every theme and closes via "Not now" or opens the model picker through its primary action. |
 
 Run them with:
 
@@ -315,6 +328,12 @@ flutter test test/theme_test.dart   # one file
 | `theme_sakura_back.svg`, `theme_sakura_front.svg` | Sakura theme preview art (unused). |
 | `theme_square.svg` | Generic theme swatch frame (unused). |
 
+### `assets/kana/`
+
+| File | Purpose |
+| --- | --- |
+| `strokes.json` | Stroke-order data for all 92 kana (46 hiragana + 46 katakana) as KanjiVG SVG path strings in the 109×109 viewBox. Derived from KanjiVG (CC BY-SA 3.0). |
+
 ### `assets/images/`
 
 | File | Purpose |
@@ -336,6 +355,7 @@ main.dart
             ├─ SettingsOverlay ── LanguagePicker
             ├─ StreakScreen / StreakView
             ├─ StudyLibraryScreen ── FlashcardsScreen | QuizScreen
+            ├─ KanaScreen ── StrokeCanvasPreview / StrokeCanvasWriter (lib/kana/)
             └─ ChatHistorySheet, DeckPickerSheet, dialogs
 
 LocalLearningStore (SQLite)  ← settings, chats, cards, quizzes, dictionary, streaks
@@ -375,5 +395,7 @@ AndroidLocalModelRuntime     ← MethodChannel/EventChannel
 | Add a model | Add a `ModelDescriptor` in `lib/ai/model_catalog.dart`. |
 | Change colours/themes | `lib/theme/app_theme.dart` (`AppPalette`). |
 | Add a database field/table | Bump the schema version and add a migration in `lib/data/local_learning_store.dart`. |
+| Add kana characters or rows | `lib/kana/kana_data.dart`; stroke data goes into `assets/kana/strokes.json` with KanjiVG 109×109 paths. |
+| Tune stroke matching | `lib/kana/stroke_matcher.dart` (`startEndpointTolerance`, `endEndpointTolerance`, `meanDistanceTolerance`, `samplePointCount`). |
 | Change native behaviour | `android/app/src/main/kotlin/com/misterb0/tutor/MainActivity.kt`. |
 | Add an icon | Drop the SVG into `assets/icons/` and render it with `FigmaAsset('assets/icons/name.svg', ...)`. |

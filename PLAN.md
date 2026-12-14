@@ -77,6 +77,23 @@ Schrittweise, nach jedem Schritt testen:
 - [x] Haptisches Feedback (`lib/util/haptics.dart`) für Taps, Auswahl, Tool-Abschluss und Fehler, mit Schalter in den Einstellungen
 - [x] Lokalisierung: `lib/l10n/` mit 11 Sprachen (Englisch als Fallback), Geräte-Locale als Standard, Sprachauswahl in den Einstellungen; neue Funktionen sind übersetzt, die übrigen Seiten folgen schrittweise
 - [x] Flashcards statt Flipcards im Menü und in der internen Tool-Benennung
+- [x] Modell-Hinweis: Wenn kein Modell installiert ist und die Hauptseite erscheint, öffnet sich einmal pro Sitzung ein Material-3-Expressive-Popup (`lib/widgets/model_setup_dialog.dart`) mit dem empfohlenen Modell und direktem Einstieg in die Modellauswahl
+
+## Phase 7 – Kana-Trainer (Hiragana & Katakana, offline)
+- [x] Datenmodell `lib/kana/kana_data.dart`: 46 Hiragana + 46 Katakana in 10 Reihen (a…wa) mit Hepburn-Romaji, `findByChar`/`forScript`/`forRow`
+- [x] DB v8: Tabelle `kana_progress(char, mode, due_at, interval_days, ease, reps, lapses, reviewed_at, PRIMARY KEY(char, mode))`, `getKanaProgress()`, `saveKanaReview()`, `getDueKanaCount(mode, chars)` (skriptbezogen), Einbindung in `resetUserData()`
+- [x] Sitzungslogik `lib/kana/kana_session.dart`: 4-Antworten-Übungen (Zeichen→Romaji, Romaji→Zeichen, Ton→Zeichen), Freischaltung ab 80% gemeisterter Zeichen, gesperrte Reihe stoppt die Kette, Fehler werden am Sitzungsende erneut gestellt
+- [x] `lib/screens/kana_screen.dart` im Material-3-Expressive-Stil: Mastery-Hero mit Fortschrittsring und Fälligkeits-Chips, animierte Reihen-Karten (Sperr-Shake), Lektionsseiten mit Strichfolge, Erkennungs-Quiz, Schreibsitzung, Ergebnisansicht; Seitenwechsel via `PageMorph`, wellige Fortschrittsbalken, gestaffelte Auftritte, reduzierte Bewegung wird respektiert
+- [x] Menüeintrag „Kana Trainer" (あ) und Navigation in `app_shell.dart`
+- [x] `assets/kana/strokes.json`: KanjiVG-Strichpfade aller 92 Zeichen (109×109, CC BY-SA 3.0), geladen über `lib/kana/kana_strokes.dart` (`path_parsing`)
+- [x] `lib/widgets/stroke_canvas.dart`: animierte Strichfolge (`PathMetric`, Nummern, Replay, Reduced-Motion), Schreibfläche mit blasser Vorlage, Hinweis nach 2 Fehlern, Reset/Skip
+- [x] `lib/kana/stroke_matcher.dart`: 32-Punkt-Resampling, Normalisierung 0..1, Start/Ende ≤ 0.18, mittlerer Abstand ≤ 0.12; robust gegen doppelte Punkte
+- [x] SM-2 im Modus `write`: 0 Fehler = Good, 1 = Hard, ≥2 = Again
+- [x] Übersetzungen der neuen Kana-Texte in allen 10 Zielsprachen (Englisch ist der Schlüssel)
+- [x] Abschlussseite nach jeder Lektion mit Statistiken (Zeichen, Striche, Zeit, Reihen-Fortschritt) und direktem Einstieg in Üben/Schreiben
+- [x] Tests: `test/kana_test.dart` (Daten, Freischaltung, Quiz, Bewertung, Strichdaten, Widgets, `KanaScreen` in allen Themes) und `test/stroke_matcher_test.dart`; `flutter analyze` 0 Issues, 186 Tests grün
+- [~] Manuelle Prüfung auf dem Gerät: alle 3 Themes hell/dunkel, Schreiben mit dem Finger, Reihen-Freischaltung
+- [ ] V2: Dakuten/Handakuten, Kombinationen (きゃ), Furigana, Handschrift-Erkennung
 
 ## Offene Entscheidungen
 - Der External-API-Schalter ist weiterhin nur eine Voreinstellung; die WLAN-Sperre ist jetzt aktiv.

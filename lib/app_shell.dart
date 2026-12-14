@@ -16,6 +16,7 @@ import 'data/network_status.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_controller.dart';
 import 'screens/dictionary_library_screen.dart';
+import 'screens/kana_screen.dart';
 import 'screens/chat_screen.dart';
 import 'screens/menu_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -30,6 +31,7 @@ import 'util/shell_metrics.dart';
 import 'util/startup_trace.dart';
 import 'widgets/bottom_morph.dart';
 import 'widgets/chat_history_sheet.dart';
+import 'widgets/model_setup_dialog.dart';
 import 'widgets/page_morph.dart';
 
 class TutorShell extends StatefulWidget {
@@ -95,6 +97,12 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   Completer<void>? _generationDone;
   bool _cancelRequested = false;
   bool _promptExpanded = false;
+
+  // One-time "install a model" prompt shown on the main page when no model is
+  // available and the learner has not already dealt with the model picker.
+  bool _modelsChecked = false;
+  bool _modelPromptShown = false;
+  bool _modelPromptScheduled = false;
 
   /// Direction of the last page change: `1` forward, `-1` back. Drives the
   /// shared slide/scale transition between pages.
@@ -228,12 +236,52 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _navDirection = 1;
         _showOnboarding = false;
       });
+      _maybeShowModelSetupPrompt();
     }
+  }
+
+  /// Nudges the learner to install a local model once, on the main page, when
+  /// nothing is installed yet. The dialog waits for a frame so it never opens
+  /// on top of onboarding or a page transition.
+  void _maybeShowModelSetupPrompt() {
+    if (!mounted || _modelPromptShown || _modelPromptScheduled) return;
+    if (!_modelsChecked || _installedModelIds.isNotEmpty) return;
+    if (_showOnboarding || _showMenu || _showSettings || _showStreak) return;
+    if (_activeTool != null) return;
+    _modelPromptScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _modelPromptScheduled = false;
+      if (!mounted || _modelPromptShown) return;
+      if (!_modelsChecked || _installedModelIds.isNotEmpty) return;
+      if (_showOnboarding || _showMenu || _showSettings || _showStreak) return;
+      if (_activeTool != null) return;
+      _modelPromptShown = true;
+      unawaited(
+        showModelSetupDialog(context, onInstall: _openModelPickerFromPrompt),
+      );
+    });
+  }
+
+  /// Opens the model picker from the setup prompt so the learner can start the
+  /// download without hunting through the menu.
+  void _openModelPickerFromPrompt() {
+    if (!mounted) return;
+    Haptics.tap();
+    setState(() {
+      _navDirection = 1;
+      _showMenu = false;
+      _showSettings = false;
+      _showStreak = false;
+      _modelOpen = true;
+    });
   }
 
   Future<void> _finishOnboarding(String modelId) async {
     await _store?.setSetting('selected_model', modelId);
     if (mounted) setState(() => _selectedModel = modelId);
+    // Onboarding already asked about models; never stack the main-page prompt
+    // on top of the download it may have just started.
+    _modelPromptShown = true;
     if (_installedModelIds.contains(modelId)) {
       await _selectModel(modelId);
     } else {
@@ -380,6 +428,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       case 'dictionary':
         _openTool('Dictionary');
         return;
+      case 'kana':
+        _openTool('Kana');
+        return;
       case 'flashcards':
         _openTool('Flashcards');
         return;
@@ -493,9 +544,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     try {
       final models = await _runtime.getInstalledModels();
       if (!mounted) return;
-      setState(
-        () => _installedModelIds = models.map((model) => model.id).toSet(),
-      );
+      setState(() {
+        _installedModelIds = models.map((model) => model.id).toSet();
+        _modelsChecked = true;
+      });
+      _maybeShowModelSetupPrompt();
       if (models.isEmpty || !autoLoad) return;
       final saved = await _store?.getSetting('selected_model');
       final savedIsInstalled = models.any((model) => model.id == saved);
@@ -793,6 +846,7 @@ ${profileLines.join('\n')}
   void _closeStreak() {
     if (!_showStreak) return;
     setState(() => _showStreak = false);
+    _maybeShowModelSetupPrompt();
   }
 
   /// Leaves a study tool and returns to the menu, refreshing its due badge.
@@ -1070,6 +1124,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
       _showMenu = false;
       _showSettings = false;
     });
+    _maybeShowModelSetupPrompt();
   }
 
   void _showMessage(String message) {
@@ -1574,6 +1629,13 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                       store: _store!,
                                       onBack: _closeStudyTool,
                                       onOpenDeck: _openFlashcardsSet,
+                                    )
+                                  : _activeTool == 'Kana'
+                                  ? KanaScreen(
+                                      key: const ValueKey('kana-screen'),
+                                      store: _store!,
+                                      onBack: _closeStudyTool,
+                                      onRecordActivity: _recordLearningActivity,
                                     )
                                   : StudyLibraryScreen(
                                       key: ValueKey(
