@@ -1,0 +1,853 @@
+{
+  "_note": "Von KI entworfen. Muss von einer Person mit Japanischkenntnissen geprüft werden, bevor die Inhalte als verlässlich gelten. Units 1-3 verwenden ausschließlich Hiragana; Units 5-8 mischen einfache Kanji mit Kana-Lesungen.",
+  "units": [
+    {
+      "id": "u1",
+      "order": 1,
+      "title": "Hiragana",
+      "subtitle": "Die Grundschrift",
+      "kind": "kana",
+      "nodes": [
+        {"id": "u1_kana_a", "title": "A-Reihe", "kana_row": "a", "script": "hiragana"},
+        {"id": "u1_kana_ka", "title": "Ka-Reihe", "kana_row": "ka", "script": "hiragana"},
+        {"id": "u1_kana_sa", "title": "Sa-Reihe", "kana_row": "sa", "script": "hiragana"},
+        {"id": "u1_kana_ta", "title": "Ta-Reihe", "kana_row": "ta", "script": "hiragana"},
+        {"id": "u1_kana_na", "title": "Na-Reihe", "kana_row": "na", "script": "hiragana"},
+        {"id": "u1_kana_ha", "title": "Ha-Reihe", "kana_row": "ha", "script": "hiragana"},
+        {"id": "u1_kana_ma", "title": "Ma-Reihe", "kana_row": "ma", "script": "hiragana"},
+        {"id": "u1_kana_ya", "title": "Ya-Reihe", "kana_row": "ya", "script": "hiragana"},
+        {"id": "u1_kana_ra", "title": "Ra-Reihe", "kana_row": "ra", "script": "hiragana"},
+        {"id": "u1_kana_wa", "title": "Wa-Reihe", "kana_row": "wa", "script": "hiragana"}
+      ]
+    },
+    {
+      "id": "u2",
+      "order": 2,
+      "title": "Begrüßungen",
+      "subtitle": "Hallo, danke und bis später",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u2_l1",
+          "kind": "lesson",
+          "title": "Hallo und Tschüss",
+          "words": [
+            {"id": "w_u2_l1_1", "writing": "おはよう", "reading": "おはよう", "meaning": "good morning"},
+            {"id": "w_u2_l1_2", "writing": "こんにちは", "reading": "こんにちは", "meaning": "hello / good afternoon"},
+            {"id": "w_u2_l1_3", "writing": "こんばんは", "reading": "こんばんは", "meaning": "good evening"},
+            {"id": "w_u2_l1_4", "writing": "おやすみなさい", "reading": "おやすみなさい", "meaning": "good night"},
+            {"id": "w_u2_l1_5", "writing": "さようなら", "reading": "さようなら", "meaning": "goodbye"},
+            {"id": "w_u2_l1_6", "writing": "またね", "reading": "またね", "meaning": "see you"}
+          ],
+          "grammar": [
+            {"title": "Tageszeiten", "explanation": "Im Japanischen wechseln die Begrüßungen mit der Tageszeit: morgens おはよう, tagsüber こんにちは, abends こんばんは."}
+          ],
+          "sentences": [
+            {"ja": "おはよう。", "reading": "おはよう", "en": "Good morning.", "word_ids": ["w_u2_l1_1"]},
+            {"ja": "こんにちは。", "reading": "こんにちは", "en": "Hello.", "word_ids": ["w_u2_l1_2"]},
+            {"ja": "こんばんは。", "reading": "こんばんは", "en": "Good evening.", "word_ids": ["w_u2_l1_3"]},
+            {"ja": "おやすみなさい。", "reading": "おやすみなさい", "en": "Good night.", "word_ids": ["w_u2_l1_4"]},
+            {"ja": "さようなら。", "reading": "さようなら", "en": "Goodbye.", "word_ids": ["w_u2_l1_5"]},
+            {"ja": "またね。", "reading": "またね", "en": "See you.", "word_ids": ["w_u2_l1_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "おはよう。", "reading": "おはよう", "en": "Good morning."},
+            {"speaker": "B", "ja": "おはよう。", "reading": "おはよう", "en": "Good morning."},
+            {"speaker": "A", "ja": "こんにちは。", "reading": "こんにちは", "en": "Hello."},
+            {"speaker": "B", "ja": "こんにちは。", "reading": "こんにちは", "en": "Hello."}
+          ]
+        },
+        {
+          "id": "u2_l2",
+          "kind": "lesson",
+          "title": "Danke und Entschuldigung",
+          "words": [
+            {"id": "w_u2_l2_1", "writing": "ありがとう", "reading": "ありがとう", "meaning": "thank you"},
+            {"id": "w_u2_l2_2", "writing": "どういたしまして", "reading": "どういたしまして", "meaning": "you're welcome"},
+            {"id": "w_u2_l2_3", "writing": "すみません", "reading": "すみません", "meaning": "excuse me / sorry"},
+            {"id": "w_u2_l2_4", "writing": "ごめんなさい", "reading": "ごめんなさい", "meaning": "I'm sorry"},
+            {"id": "w_u2_l2_5", "writing": "はい", "reading": "はい", "meaning": "yes"},
+            {"id": "w_u2_l2_6", "writing": "いいえ", "reading": "いいえ", "meaning": "no"}
+          ],
+          "grammar": [
+            {"title": "Entschuldigen", "explanation": "すみません ist höflich und wird auch benutzt, um Aufmerksamkeit zu bekommen. ごめんなさい ist eine direkte Entschuldigung."}
+          ],
+          "sentences": [
+            {"ja": "ありがとう。", "reading": "ありがとう", "en": "Thank you.", "word_ids": ["w_u2_l2_1"]},
+            {"ja": "どういたしまして。", "reading": "どういたしまして", "en": "You're welcome.", "word_ids": ["w_u2_l2_2"]},
+            {"ja": "すみません。", "reading": "すみません", "en": "Excuse me.", "word_ids": ["w_u2_l2_3"]},
+            {"ja": "ごめんなさい。", "reading": "ごめんなさい", "en": "I'm sorry.", "word_ids": ["w_u2_l2_4"]},
+            {"ja": "はい、そうです。", "reading": "はい、そうです", "en": "Yes, that's right.", "word_ids": ["w_u2_l2_5"]},
+            {"ja": "いいえ、ちがいます。", "reading": "いいえ、ちがいます", "en": "No, that's not right.", "word_ids": ["w_u2_l2_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "すみません。", "reading": "すみません", "en": "Excuse me."},
+            {"speaker": "B", "ja": "はい。", "reading": "はい", "en": "Yes."},
+            {"speaker": "A", "ja": "ありがとう。", "reading": "ありがとう", "en": "Thank you."},
+            {"speaker": "B", "ja": "どういたしまして。", "reading": "どういたしまして", "en": "You're welcome."}
+          ]
+        },
+        {
+          "id": "u2_l3",
+          "kind": "lesson",
+          "title": "Wie geht es dir?",
+          "words": [
+            {"id": "w_u2_l3_1", "writing": "おげんきですか", "reading": "おげんきですか", "meaning": "how are you?"},
+            {"id": "w_u2_l3_2", "writing": "げんきです", "reading": "げんきです", "meaning": "I'm fine"},
+            {"id": "w_u2_l3_3", "writing": "ひさしぶり", "reading": "ひさしぶり", "meaning": "long time no see"},
+            {"id": "w_u2_l3_4", "writing": "はじめまして", "reading": "はじめまして", "meaning": "nice to meet you"},
+            {"id": "w_u2_l3_5", "writing": "おねがいします", "reading": "おねがいします", "meaning": "please"},
+            {"id": "w_u2_l3_6", "writing": "どうぞ", "reading": "どうぞ", "meaning": "here you go / please"}
+          ],
+          "grammar": [
+            {"title": "Erstes Treffen", "explanation": "はじめまして sagt man nur beim ersten Treffen. Danach reicht こんにちは."}
+          ],
+          "sentences": [
+            {"ja": "おげんきですか。", "reading": "おげんきですか", "en": "How are you?", "word_ids": ["w_u2_l3_1"]},
+            {"ja": "げんきです。", "reading": "げんきです", "en": "I'm fine.", "word_ids": ["w_u2_l3_2"]},
+            {"ja": "ひさしぶりですね。", "reading": "ひさしぶりですね", "en": "Long time no see.", "word_ids": ["w_u2_l3_3"]},
+            {"ja": "はじめまして。", "reading": "はじめまして", "en": "Nice to meet you.", "word_ids": ["w_u2_l3_4"]},
+            {"ja": "おねがいします。", "reading": "おねがいします", "en": "Please.", "word_ids": ["w_u2_l3_5"]},
+            {"ja": "どうぞ。", "reading": "どうぞ", "en": "Here you go.", "word_ids": ["w_u2_l3_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "おげんきですか。", "reading": "おげんきですか", "en": "How are you?"},
+            {"speaker": "B", "ja": "げんきです。", "reading": "げんきです", "en": "I'm fine."},
+            {"speaker": "A", "ja": "ひさしぶりですね。", "reading": "ひさしぶりですね", "en": "Long time no see."},
+            {"speaker": "B", "ja": "はい、ひさしぶりです。", "reading": "はい、ひさしぶりです", "en": "Yes, long time no see."}
+          ]
+        },
+        {
+          "id": "u2_l4",
+          "kind": "lesson",
+          "title": "Im Alltag",
+          "words": [
+            {"id": "w_u2_l4_1", "writing": "おつかれさまです", "reading": "おつかれさまです", "meaning": "thank you for your hard work"},
+            {"id": "w_u2_l4_2", "writing": "いらっしゃいませ", "reading": "いらっしゃいませ", "meaning": "welcome (shop)"},
+            {"id": "w_u2_l4_3", "writing": "ただいま", "reading": "ただいま", "meaning": "I'm home"},
+            {"id": "w_u2_l4_4", "writing": "おかえりなさい", "reading": "おかえりなさい", "meaning": "welcome home"},
+            {"id": "w_u2_l4_5", "writing": "いただきます", "reading": "いただきます", "meaning": "said before eating"},
+            {"id": "w_u2_l4_6", "writing": "ごちそうさまでした", "reading": "ごちそうさまでした", "meaning": "said after eating"}
+          ],
+          "grammar": [
+            {"title": "Rund um die Mahlzeit", "explanation": "いただきます sagt man vor dem Essen, ごちそうさまでした danach. Beides zeigt Respekt für Essen und Gastgeber."}
+          ],
+          "sentences": [
+            {"ja": "おつかれさまです。", "reading": "おつかれさまです", "en": "Thank you for your hard work.", "word_ids": ["w_u2_l4_1"]},
+            {"ja": "いらっしゃいませ。", "reading": "いらっしゃいませ", "en": "Welcome.", "word_ids": ["w_u2_l4_2"]},
+            {"ja": "ただいま。", "reading": "ただいま", "en": "I'm home.", "word_ids": ["w_u2_l4_3"]},
+            {"ja": "おかえりなさい。", "reading": "おかえりなさい", "en": "Welcome home.", "word_ids": ["w_u2_l4_4"]},
+            {"ja": "いただきます。", "reading": "いただきます", "en": "Let's eat.", "word_ids": ["w_u2_l4_5"]},
+            {"ja": "ごちそうさまでした。", "reading": "ごちそうさまでした", "en": "Thank you for the meal.", "word_ids": ["w_u2_l4_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "ただいま。", "reading": "ただいま", "en": "I'm home."},
+            {"speaker": "B", "ja": "おかえりなさい。", "reading": "おかえりなさい", "en": "Welcome home."},
+            {"speaker": "A", "ja": "いただきます。", "reading": "いただきます", "en": "Let's eat."},
+            {"speaker": "B", "ja": "どうぞ。", "reading": "どうぞ", "en": "Please, go ahead."}
+          ]
+        },
+        {
+          "id": "u2_r1",
+          "kind": "review",
+          "title": "Wiederholung: Begrüßungen",
+          "review_of": ["u2_l1", "u2_l2", "u2_l3", "u2_l4"]
+        }
+      ]
+    },
+    {
+      "id": "u3",
+      "order": 3,
+      "title": "Sich vorstellen",
+      "subtitle": "Name, Herkunft und Hobbys",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u3_l1",
+          "kind": "lesson",
+          "title": "Ich und du",
+          "words": [
+            {"id": "w_u3_l1_1", "writing": "わたし", "reading": "わたし", "meaning": "I"},
+            {"id": "w_u3_l1_2", "writing": "あなた", "reading": "あなた", "meaning": "you"},
+            {"id": "w_u3_l1_3", "writing": "なまえ", "reading": "なまえ", "meaning": "name"},
+            {"id": "w_u3_l1_4", "writing": "がくせい", "reading": "がくせい", "meaning": "student"},
+            {"id": "w_u3_l1_5", "writing": "せんせい", "reading": "せんせい", "meaning": "teacher"},
+            {"id": "w_u3_l1_6", "writing": "ともだち", "reading": "ともだち", "meaning": "friend"}
+          ],
+          "grammar": [
+            {"title": "わたしは…です", "explanation": "Mit は wird das Thema markiert, です macht den Satz höflich: わたしは がくせいです = Ich bin Student."}
+          ],
+          "sentences": [
+            {"ja": "わたしは がくせいです。", "reading": "わたしは がくせいです", "en": "I am a student.", "word_ids": ["w_u3_l1_1", "w_u3_l1_4"]},
+            {"ja": "あなたの なまえは なんですか。", "reading": "あなたの なまえは なんですか", "en": "What is your name?", "word_ids": ["w_u3_l1_2", "w_u3_l1_3"]},
+            {"ja": "わたしの なまえは ゆきです。", "reading": "わたしの なまえは ゆきです", "en": "My name is Yuki.", "word_ids": ["w_u3_l1_1", "w_u3_l1_3"]},
+            {"ja": "せんせいです。", "reading": "せんせいです", "en": "I am a teacher.", "word_ids": ["w_u3_l1_5"]},
+            {"ja": "ともだちです。", "reading": "ともだちです", "en": "He is a friend.", "word_ids": ["w_u3_l1_6"]},
+            {"ja": "わたしは がくせいでは ありません。", "reading": "わたしは がくせいでは ありません", "en": "I am not a student.", "word_ids": ["w_u3_l1_1", "w_u3_l1_4"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "はじめまして。わたしは ゆきです。", "reading": "はじめまして。わたしは ゆきです", "en": "Nice to meet you. I am Yuki."},
+            {"speaker": "B", "ja": "わたしは けんです。", "reading": "わたしは けんです", "en": "I am Ken."},
+            {"speaker": "A", "ja": "がくせいですか。", "reading": "がくせいですか", "en": "Are you a student?"},
+            {"speaker": "B", "ja": "はい、がくせいです。", "reading": "はい、がくせいです", "en": "Yes, I am a student."}
+          ]
+        },
+        {
+          "id": "u3_l2",
+          "kind": "lesson",
+          "title": "Woher kommst du?",
+          "words": [
+            {"id": "w_u3_l2_1", "writing": "にほん", "reading": "にほん", "meaning": "Japan"},
+            {"id": "w_u3_l2_2", "writing": "くに", "reading": "くに", "meaning": "country"},
+            {"id": "w_u3_l2_3", "writing": "から", "reading": "から", "meaning": "from"},
+            {"id": "w_u3_l2_4", "writing": "きました", "reading": "きました", "meaning": "came"},
+            {"id": "w_u3_l2_5", "writing": "こちら", "reading": "こちら", "meaning": "this person / this way"},
+            {"id": "w_u3_l2_6", "writing": "さん", "reading": "さん", "meaning": "Mr./Ms. suffix"}
+          ],
+          "grammar": [
+            {"title": "Herkunft", "explanation": "～から きました bedeutet „ich kam aus …“. おくには どちらですか ist eine höfliche Frage nach dem Land."}
+          ],
+          "sentences": [
+            {"ja": "にほんから きました。", "reading": "にほんから きました", "en": "I came from Japan.", "word_ids": ["w_u3_l2_1", "w_u3_l2_3", "w_u3_l2_4"]},
+            {"ja": "おくには どちらですか。", "reading": "おくには どちらですか", "en": "Where are you from?", "word_ids": ["w_u3_l2_2"]},
+            {"ja": "こちらは たなかさんです。", "reading": "こちらは たなかさんです", "en": "This is Mr. Tanaka.", "word_ids": ["w_u3_l2_5", "w_u3_l2_6"]},
+            {"ja": "ともだちの けんさんです。", "reading": "ともだちの けんさんです", "en": "This is my friend Ken.", "word_ids": ["w_u3_l2_6"]},
+            {"ja": "にほんの がくせいです。", "reading": "にほんの がくせいです", "en": "I am a student from Japan.", "word_ids": ["w_u3_l2_1"]},
+            {"ja": "くには にほんですか。", "reading": "くには にほんですか", "en": "Is your country Japan?", "word_ids": ["w_u3_l2_2", "w_u3_l2_1"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "おくには どちらですか。", "reading": "おくには どちらですか", "en": "Where are you from?"},
+            {"speaker": "B", "ja": "にほんです。", "reading": "にほんです", "en": "Japan."},
+            {"speaker": "A", "ja": "そうですか。わたしも にほんから きました。", "reading": "そうですか。わたしも にほんから きました", "en": "I see. I also came from Japan."},
+            {"speaker": "B", "ja": "そうですか。", "reading": "そうですか", "en": "I see."}
+          ]
+        },
+        {
+          "id": "u3_l3",
+          "kind": "lesson",
+          "title": "Hobbys und Alter",
+          "words": [
+            {"id": "w_u3_l3_1", "writing": "さい", "reading": "さい", "meaning": "years old"},
+            {"id": "w_u3_l3_2", "writing": "しゅみ", "reading": "しゅみ", "meaning": "hobby"},
+            {"id": "w_u3_l3_3", "writing": "おんがく", "reading": "おんがく", "meaning": "music"},
+            {"id": "w_u3_l3_4", "writing": "えいが", "reading": "えいが", "meaning": "movie"},
+            {"id": "w_u3_l3_5", "writing": "よむ", "reading": "よむ", "meaning": "to read"},
+            {"id": "w_u3_l3_6", "writing": "きく", "reading": "きく", "meaning": "to listen"}
+          ],
+          "grammar": [
+            {"title": "Alter und Hobby", "explanation": "～さい bedeutet „… Jahre alt“. しゅみは ～です stellt das Hobby vor."}
+          ],
+          "sentences": [
+            {"ja": "わたしは にじゅうさいです。", "reading": "わたしは にじゅうさいです", "en": "I am 20 years old.", "word_ids": ["w_u3_l3_1"]},
+            {"ja": "しゅみは おんがくです。", "reading": "しゅみは おんがくです", "en": "My hobby is music.", "word_ids": ["w_u3_l3_2", "w_u3_l3_3"]},
+            {"ja": "えいがを みます。", "reading": "えいがを みます", "en": "I watch movies.", "word_ids": ["w_u3_l3_4"]},
+            {"ja": "ほんを よみます。", "reading": "ほんを よみます", "en": "I read books.", "word_ids": ["w_u3_l3_5"]},
+            {"ja": "おんがくを ききます。", "reading": "おんがくを ききます", "en": "I listen to music.", "word_ids": ["w_u3_l3_3", "w_u3_l3_6"]},
+            {"ja": "しゅみは なんですか。", "reading": "しゅみは なんですか", "en": "What is your hobby?", "word_ids": ["w_u3_l3_2"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "しゅみは なんですか。", "reading": "しゅみは なんですか", "en": "What is your hobby?"},
+            {"speaker": "B", "ja": "おんがくです。", "reading": "おんがくです", "en": "Music."},
+            {"speaker": "A", "ja": "わたしも おんがくが すきです。", "reading": "わたしも おんがくが すきです", "en": "I like music too."},
+            {"speaker": "B", "ja": "いいですね。", "reading": "いいですね", "en": "That's nice."}
+          ]
+        },
+        {
+          "id": "u3_l4",
+          "kind": "lesson",
+          "title": "Sprachen lernen",
+          "words": [
+            {"id": "w_u3_l4_1", "writing": "にほんご", "reading": "にほんご", "meaning": "Japanese language"},
+            {"id": "w_u3_l4_2", "writing": "えいご", "reading": "えいご", "meaning": "English language"},
+            {"id": "w_u3_l4_3", "writing": "はなします", "reading": "はなします", "meaning": "to speak"},
+            {"id": "w_u3_l4_4", "writing": "すこし", "reading": "すこし", "meaning": "a little"},
+            {"id": "w_u3_l4_5", "writing": "べんきょう", "reading": "べんきょう", "meaning": "study"},
+            {"id": "w_u3_l4_6", "writing": "まいにち", "reading": "まいにち", "meaning": "every day"}
+          ],
+          "grammar": [
+            {"title": "Sprachen", "explanation": "～を はなします bedeutet „… sprechen“. すこし macht die Aussage vorsichtig: ein wenig."}
+          ],
+          "sentences": [
+            {"ja": "にほんごを はなします。", "reading": "にほんごを はなします", "en": "I speak Japanese.", "word_ids": ["w_u3_l4_1", "w_u3_l4_3"]},
+            {"ja": "えいごを すこし はなします。", "reading": "えいごを すこし はなします", "en": "I speak a little English.", "word_ids": ["w_u3_l4_2", "w_u3_l4_4", "w_u3_l4_3"]},
+            {"ja": "まいにち べんきょうします。", "reading": "まいにち べんきょうします", "en": "I study every day.", "word_ids": ["w_u3_l4_6", "w_u3_l4_5"]},
+            {"ja": "にほんごを べんきょうします。", "reading": "にほんごを べんきょうします", "en": "I study Japanese.", "word_ids": ["w_u3_l4_1", "w_u3_l4_5"]},
+            {"ja": "えいごが わかりますか。", "reading": "えいごが わかりますか", "en": "Do you understand English?", "word_ids": ["w_u3_l4_2"]},
+            {"ja": "すこし わかります。", "reading": "すこし わかります", "en": "I understand a little.", "word_ids": ["w_u3_l4_4"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "にほんごを はなしますか。", "reading": "にほんごを はなしますか", "en": "Do you speak Japanese?"},
+            {"speaker": "B", "ja": "はい、すこし はなします。", "reading": "はい、すこし はなします", "en": "Yes, I speak a little."},
+            {"speaker": "A", "ja": "えいごは？", "reading": "えいごは", "en": "And English?"},
+            {"speaker": "B", "ja": "えいごも はなします。", "reading": "えいごも はなします", "en": "I speak English too."}
+          ]
+        },
+        {
+          "id": "u3_r1",
+          "kind": "review",
+          "title": "Wiederholung: Vorstellen",
+          "review_of": ["u3_l1", "u3_l2", "u3_l3", "u3_l4"]
+        }
+      ]
+    },
+    {
+      "id": "u4",
+      "order": 4,
+      "title": "Katakana",
+      "subtitle": "Namen, Länder und Lehnwörter",
+      "kind": "kana",
+      "nodes": [
+        {"id": "u4_kana_a", "title": "A-Reihe", "kana_row": "a", "script": "katakana"},
+        {"id": "u4_kana_ka", "title": "Ka-Reihe", "kana_row": "ka", "script": "katakana"},
+        {"id": "u4_kana_sa", "title": "Sa-Reihe", "kana_row": "sa", "script": "katakana"},
+        {"id": "u4_kana_ta", "title": "Ta-Reihe", "kana_row": "ta", "script": "katakana"},
+        {"id": "u4_kana_na", "title": "Na-Reihe", "kana_row": "na", "script": "katakana"},
+        {"id": "u4_kana_ha", "title": "Ha-Reihe", "kana_row": "ha", "script": "katakana"},
+        {"id": "u4_kana_ma", "title": "Ma-Reihe", "kana_row": "ma", "script": "katakana"},
+        {"id": "u4_kana_ya", "title": "Ya-Reihe", "kana_row": "ya", "script": "katakana"},
+        {"id": "u4_kana_ra", "title": "Ra-Reihe", "kana_row": "ra", "script": "katakana"},
+        {"id": "u4_kana_wa", "title": "Wa-Reihe", "kana_row": "wa", "script": "katakana"}
+      ]
+    },
+    {
+      "id": "u5",
+      "order": 5,
+      "title": "Zahlen und Preise",
+      "subtitle": "Zählen, bezahlen, einkaufen",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u5_l1",
+          "kind": "lesson",
+          "title": "Zahlen 1 bis 10",
+          "words": [
+            {"id": "w_u5_l1_1", "writing": "いち", "reading": "いち", "meaning": "one"},
+            {"id": "w_u5_l1_2", "writing": "に", "reading": "に", "meaning": "two"},
+            {"id": "w_u5_l1_3", "writing": "さん", "reading": "さん", "meaning": "three"},
+            {"id": "w_u5_l1_4", "writing": "よん", "reading": "よん", "meaning": "four"},
+            {"id": "w_u5_l1_5", "writing": "ご", "reading": "ご", "meaning": "five"},
+            {"id": "w_u5_l1_6", "writing": "じゅう", "reading": "じゅう", "meaning": "ten"}
+          ],
+          "grammar": [
+            {"title": "Zahlen", "explanation": "Im Alltag schreibt man Zahlen oft als Ziffern. Beim Zählen spricht man die japanischen Lesungen."}
+          ],
+          "sentences": [
+            {"ja": "いち、に、さん。", "reading": "いち、に、さん", "en": "One, two, three.", "word_ids": ["w_u5_l1_1", "w_u5_l1_2", "w_u5_l1_3"]},
+            {"ja": "よんと ご。", "reading": "よんと ご", "en": "Four and five.", "word_ids": ["w_u5_l1_4", "w_u5_l1_5"]},
+            {"ja": "じゅうです。", "reading": "じゅうです", "en": "It is ten.", "word_ids": ["w_u5_l1_6"]},
+            {"ja": "さんびきの ねこが います。", "reading": "さんびきの ねこが います", "en": "There are three cats.", "word_ids": ["w_u5_l1_3"]},
+            {"ja": "いちから じゅうまで かぞえます。", "reading": "いちから じゅうまで かぞえます", "en": "I count from one to ten.", "word_ids": ["w_u5_l1_1", "w_u5_l1_6"]},
+            {"ja": "ごふん まって ください。", "reading": "ごふん まって ください", "en": "Please wait five minutes.", "word_ids": ["w_u5_l1_5"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "いち、に、さん。", "reading": "いち、に、さん", "en": "One, two, three."},
+            {"speaker": "B", "ja": "よん、ご。", "reading": "よん、ご", "en": "Four, five."},
+            {"speaker": "A", "ja": "じゅうまで いえますか。", "reading": "じゅうまで いえますか", "en": "Can you say up to ten?"},
+            {"speaker": "B", "ja": "はい、いえます。", "reading": "はい、いえます", "en": "Yes, I can."}
+          ]
+        },
+        {
+          "id": "u5_l2",
+          "kind": "lesson",
+          "title": "Preise und Yen",
+          "words": [
+            {"id": "w_u5_l2_1", "writing": "えん", "reading": "えん", "meaning": "yen"},
+            {"id": "w_u5_l2_2", "writing": "いくら", "reading": "いくら", "meaning": "how much"},
+            {"id": "w_u5_l2_3", "writing": "たかい", "reading": "たかい", "meaning": "expensive"},
+            {"id": "w_u5_l2_4", "writing": "やすい", "reading": "やすい", "meaning": "cheap"},
+            {"id": "w_u5_l2_5", "writing": "ひゃく", "reading": "ひゃく", "meaning": "hundred"},
+            {"id": "w_u5_l2_6", "writing": "せん", "reading": "せん", "meaning": "thousand"}
+          ],
+          "grammar": [
+            {"title": "Preis fragen", "explanation": "これは いくらですか bedeutet „Wie viel kostet das?“. Die Antwort endet oft auf えんです."}
+          ],
+          "sentences": [
+            {"ja": "これは いくらですか。", "reading": "これは いくらですか", "en": "How much is this?", "word_ids": ["w_u5_l2_2"]},
+            {"ja": "ひゃくえんです。", "reading": "ひゃくえんです", "en": "It is 100 yen.", "word_ids": ["w_u5_l2_5", "w_u5_l2_1"]},
+            {"ja": "せんえんです。", "reading": "せんえんです", "en": "It is 1,000 yen.", "word_ids": ["w_u5_l2_6", "w_u5_l2_1"]},
+            {"ja": "たかいです。", "reading": "たかいです", "en": "It is expensive.", "word_ids": ["w_u5_l2_3"]},
+            {"ja": "やすいです。", "reading": "やすいです", "en": "It is cheap.", "word_ids": ["w_u5_l2_4"]},
+            {"ja": "この ほんは ごひゃくえんです。", "reading": "この ほんは ごひゃくえんです", "en": "This book is 500 yen.", "word_ids": ["w_u5_l2_1"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "これは いくらですか。", "reading": "これは いくらですか", "en": "How much is this?"},
+            {"speaker": "B", "ja": "ひゃくえんです。", "reading": "ひゃくえんです", "en": "It is 100 yen."},
+            {"speaker": "A", "ja": "やすいですね。", "reading": "やすいですね", "en": "It is cheap."},
+            {"speaker": "B", "ja": "はい、やすいです。", "reading": "はい、やすいです", "en": "Yes, it is cheap."}
+          ]
+        },
+        {
+          "id": "u5_l3",
+          "kind": "lesson",
+          "title": "Zählen",
+          "words": [
+            {"id": "w_u5_l3_1", "writing": "ひとつ", "reading": "ひとつ", "meaning": "one item"},
+            {"id": "w_u5_l3_2", "writing": "ふたつ", "reading": "ふたつ", "meaning": "two items"},
+            {"id": "w_u5_l3_3", "writing": "みっつ", "reading": "みっつ", "meaning": "three items"},
+            {"id": "w_u5_l3_4", "writing": "にん", "reading": "にん", "meaning": "counter for people"},
+            {"id": "w_u5_l3_5", "writing": "まい", "reading": "まい", "meaning": "counter for flat things"},
+            {"id": "w_u5_l3_6", "writing": "ほん", "reading": "ほん", "meaning": "counter for long things"}
+          ],
+          "grammar": [
+            {"title": "Zählwörter", "explanation": "Japanisch zählt je nach Form: ひとつ für Dinge, にん für Personen, まい für flache Dinge, ほん für lange Dinge."}
+          ],
+          "sentences": [
+            {"ja": "りんごを ひとつ ください。", "reading": "りんごを ひとつ ください", "en": "One apple, please.", "word_ids": ["w_u5_l3_1"]},
+            {"ja": "みかんを ふたつ ください。", "reading": "みかんを ふたつ ください", "en": "Two oranges, please.", "word_ids": ["w_u5_l3_2"]},
+            {"ja": "みっつ ください。", "reading": "みっつ ください", "en": "Three, please.", "word_ids": ["w_u5_l3_3"]},
+            {"ja": "ふたりです。", "reading": "ふたりです", "en": "Two people.", "word_ids": ["w_u5_l3_4"]},
+            {"ja": "かみを さんまい ください。", "reading": "かみを さんまい ください", "en": "Three sheets of paper, please.", "word_ids": ["w_u5_l3_5"]},
+            {"ja": "ビールを にほん ください。", "reading": "ビールを にほん ください", "en": "Two bottles of beer, please.", "word_ids": ["w_u5_l3_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "りんごを ください。", "reading": "りんごを ください", "en": "An apple, please."},
+            {"speaker": "B", "ja": "いくつですか。", "reading": "いくつですか", "en": "How many?"},
+            {"speaker": "A", "ja": "ひとつ ください。", "reading": "ひとつ ください", "en": "One, please."},
+            {"speaker": "B", "ja": "はい、どうぞ。", "reading": "はい、どうぞ", "en": "Here you go."}
+          ]
+        },
+        {
+          "id": "u5_l4",
+          "kind": "lesson",
+          "title": "Einkaufen",
+          "words": [
+            {"id": "w_u5_l4_1", "writing": "これ", "reading": "これ", "meaning": "this"},
+            {"id": "w_u5_l4_2", "writing": "それ", "reading": "それ", "meaning": "that"},
+            {"id": "w_u5_l4_3", "writing": "ください", "reading": "ください", "meaning": "please give me"},
+            {"id": "w_u5_l4_4", "writing": "カード", "reading": "カード", "meaning": "card"},
+            {"id": "w_u5_l4_5", "writing": "げんきん", "reading": "げんきん", "meaning": "cash"},
+            {"id": "w_u5_l4_6", "writing": "レシート", "reading": "レシート", "meaning": "receipt"}
+          ],
+          "grammar": [
+            {"title": "Im Laden", "explanation": "これを ください heißt „Das hier, bitte“. Mit カードで oder げんきんで nennt man die Zahlungsart."}
+          ],
+          "sentences": [
+            {"ja": "これを ください。", "reading": "これを ください", "en": "This, please.", "word_ids": ["w_u5_l4_1", "w_u5_l4_3"]},
+            {"ja": "それは いくらですか。", "reading": "それは いくらですか", "en": "How much is that?", "word_ids": ["w_u5_l4_2"]},
+            {"ja": "カードで おねがいします。", "reading": "カードで おねがいします", "en": "By card, please.", "word_ids": ["w_u5_l4_4"]},
+            {"ja": "げんきんで おねがいします。", "reading": "げんきんで おねがいします", "en": "In cash, please.", "word_ids": ["w_u5_l4_5"]},
+            {"ja": "レシートを ください。", "reading": "レシートを ください", "en": "A receipt, please.", "word_ids": ["w_u5_l4_6", "w_u5_l4_3"]},
+            {"ja": "これを ふたつ ください。", "reading": "これを ふたつ ください", "en": "Two of these, please.", "word_ids": ["w_u5_l4_1", "w_u5_l4_3"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "これを ください。", "reading": "これを ください", "en": "This, please."},
+            {"speaker": "B", "ja": "はい。カードですか。", "reading": "はい。カードですか", "en": "Yes. Card?"},
+            {"speaker": "A", "ja": "いいえ、げんきんで おねがいします。", "reading": "いいえ、げんきんで おねがいします", "en": "No, cash, please."},
+            {"speaker": "B", "ja": "はい、レシートです。", "reading": "はい、レシートです", "en": "Here is your receipt."}
+          ]
+        },
+        {
+          "id": "u5_r1",
+          "kind": "review",
+          "title": "Wiederholung: Zahlen und Preise",
+          "review_of": ["u5_l1", "u5_l2", "u5_l3", "u5_l4"]
+        }
+      ]
+    },
+    {
+      "id": "u6",
+      "order": 6,
+      "title": "Essen und Bestellen",
+      "subtitle": "Im Restaurant und im Laden",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u6_l1",
+          "kind": "lesson",
+          "title": "Grundnahrungsmittel",
+          "words": [
+            {"id": "w_u6_l1_1", "writing": "ごはん", "reading": "ごはん", "meaning": "rice / meal"},
+            {"id": "w_u6_l1_2", "writing": "パン", "reading": "パン", "meaning": "bread"},
+            {"id": "w_u6_l1_3", "writing": "さかな", "reading": "さかな", "meaning": "fish"},
+            {"id": "w_u6_l1_4", "writing": "にく", "reading": "にく", "meaning": "meat"},
+            {"id": "w_u6_l1_5", "writing": "やさい", "reading": "やさい", "meaning": "vegetables"},
+            {"id": "w_u6_l1_6", "writing": "くだもの", "reading": "くだもの", "meaning": "fruit"}
+          ],
+          "grammar": [
+            {"title": "ごはん", "explanation": "ごはん bedeutet gekochten Reis, aber auch einfach „Mahlzeit“."}
+          ],
+          "sentences": [
+            {"ja": "ごはんを たべます。", "reading": "ごはんを たべます", "en": "I eat rice.", "word_ids": ["w_u6_l1_1"]},
+            {"ja": "パンを たべます。", "reading": "パンを たべます", "en": "I eat bread.", "word_ids": ["w_u6_l1_2"]},
+            {"ja": "さかなが すきです。", "reading": "さかなが すきです", "en": "I like fish.", "word_ids": ["w_u6_l1_3"]},
+            {"ja": "にくを たべません。", "reading": "にくを たべません", "en": "I do not eat meat.", "word_ids": ["w_u6_l1_4"]},
+            {"ja": "やさいを ください。", "reading": "やさいを ください", "en": "Vegetables, please.", "word_ids": ["w_u6_l1_5"]},
+            {"ja": "くだものも すきです。", "reading": "くだものも すきです", "en": "I like fruit too.", "word_ids": ["w_u6_l1_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "なにを たべますか。", "reading": "なにを たべますか", "en": "What will you eat?"},
+            {"speaker": "B", "ja": "ごはんと さかなを たべます。", "reading": "ごはんと さかなを たべます", "en": "I will eat rice and fish."},
+            {"speaker": "A", "ja": "やさいは?", "reading": "やさいは", "en": "And vegetables?"},
+            {"speaker": "B", "ja": "やさいも たべます。", "reading": "やさいも たべます", "en": "I eat vegetables too."}
+          ]
+        },
+        {
+          "id": "u6_l2",
+          "kind": "lesson",
+          "title": "Getränke",
+          "words": [
+            {"id": "w_u6_l2_1", "writing": "みず", "reading": "みず", "meaning": "water"},
+            {"id": "w_u6_l2_2", "writing": "おちゃ", "reading": "おちゃ", "meaning": "tea"},
+            {"id": "w_u6_l2_3", "writing": "コーヒー", "reading": "コーヒー", "meaning": "coffee"},
+            {"id": "w_u6_l2_4", "writing": "ジュース", "reading": "ジュース", "meaning": "juice"},
+            {"id": "w_u6_l2_5", "writing": "ぎゅうにゅう", "reading": "ぎゅうにゅう", "meaning": "milk"},
+            {"id": "w_u6_l2_6", "writing": "ビール", "reading": "ビール", "meaning": "beer"}
+          ],
+          "grammar": [
+            {"title": "Trinken", "explanation": "～を のみます bedeutet „… trinken“. ください bestellt etwas höflich."}
+          ],
+          "sentences": [
+            {"ja": "みずを のみます。", "reading": "みずを のみます", "en": "I drink water.", "word_ids": ["w_u6_l2_1"]},
+            {"ja": "おちゃを のみます。", "reading": "おちゃを のみます", "en": "I drink tea.", "word_ids": ["w_u6_l2_2"]},
+            {"ja": "コーヒーを ください。", "reading": "コーヒーを ください", "en": "Coffee, please.", "word_ids": ["w_u6_l2_3"]},
+            {"ja": "ジュースは ありますか。", "reading": "ジュースは ありますか", "en": "Do you have juice?", "word_ids": ["w_u6_l2_4"]},
+            {"ja": "ぎゅうにゅうを のみません。", "reading": "ぎゅうにゅうを のみません", "en": "I do not drink milk.", "word_ids": ["w_u6_l2_5"]},
+            {"ja": "ビールを ひとつ ください。", "reading": "ビールを ひとつ ください", "en": "One beer, please.", "word_ids": ["w_u6_l2_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "なにを のみますか。", "reading": "なにを のみますか", "en": "What will you drink?"},
+            {"speaker": "B", "ja": "おちゃを ください。", "reading": "おちゃを ください", "en": "Tea, please."},
+            {"speaker": "A", "ja": "コーヒーは?", "reading": "コーヒーは", "en": "Coffee?"},
+            {"speaker": "B", "ja": "いいえ、おちゃで いいです。", "reading": "いいえ、おちゃで いいです", "en": "No, tea is fine."}
+          ]
+        },
+        {
+          "id": "u6_l3",
+          "kind": "lesson",
+          "title": "Im Restaurant",
+          "words": [
+            {"id": "w_u6_l3_1", "writing": "メニュー", "reading": "メニュー", "meaning": "menu"},
+            {"id": "w_u6_l3_2", "writing": "ちゅうもん", "reading": "ちゅうもん", "meaning": "order"},
+            {"id": "w_u6_l3_3", "writing": "おすすめ", "reading": "おすすめ", "meaning": "recommendation"},
+            {"id": "w_u6_l3_4", "writing": "おいしい", "reading": "おいしい", "meaning": "delicious"},
+            {"id": "w_u6_l3_5", "writing": "まつ", "reading": "まつ", "meaning": "to wait"},
+            {"id": "w_u6_l3_6", "writing": "おかんじょう", "reading": "おかんじょう", "meaning": "bill / check"}
+          ],
+          "grammar": [
+            {"title": "Bestellen", "explanation": "おすすめは なんですか fragt nach der Empfehlung. これを ちゅうもんします heißt „Ich bestelle das“."}
+          ],
+          "sentences": [
+            {"ja": "メニューを ください。", "reading": "メニューを ください", "en": "The menu, please.", "word_ids": ["w_u6_l3_1"]},
+            {"ja": "おすすめは なんですか。", "reading": "おすすめは なんですか", "en": "What do you recommend?", "word_ids": ["w_u6_l3_3"]},
+            {"ja": "これを ちゅうもんします。", "reading": "これを ちゅうもんします", "en": "I order this.", "word_ids": ["w_u6_l3_2"]},
+            {"ja": "おいしいです。", "reading": "おいしいです", "en": "It is delicious.", "word_ids": ["w_u6_l3_4"]},
+            {"ja": "すこし まって ください。", "reading": "すこし まって ください", "en": "Please wait a little.", "word_ids": ["w_u6_l3_5"]},
+            {"ja": "おかんじょうを ください。", "reading": "おかんじょうを ください", "en": "The bill, please.", "word_ids": ["w_u6_l3_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "おすすめは なんですか。", "reading": "おすすめは なんですか", "en": "What do you recommend?"},
+            {"speaker": "B", "ja": "さかなです。", "reading": "さかなです", "en": "The fish."},
+            {"speaker": "A", "ja": "じゃあ、それを ください。", "reading": "じゃあ、それを ください", "en": "Then I'll have that."},
+            {"speaker": "B", "ja": "はい、すこし まって ください。", "reading": "はい、すこし まって ください", "en": "Yes, please wait a moment."}
+          ]
+        },
+        {
+          "id": "u6_l4",
+          "kind": "lesson",
+          "title": "Wünsche beim Essen",
+          "words": [
+            {"id": "w_u6_l4_1", "writing": "からい", "reading": "からい", "meaning": "spicy"},
+            {"id": "w_u6_l4_2", "writing": "あまい", "reading": "あまい", "meaning": "sweet"},
+            {"id": "w_u6_l4_3", "writing": "アレルギー", "reading": "アレルギー", "meaning": "allergy"},
+            {"id": "w_u6_l4_4", "writing": "だいじょうぶ", "reading": "だいじょうぶ", "meaning": "okay / no problem"},
+            {"id": "w_u6_l4_5", "writing": "べつべつ", "reading": "べつべつ", "meaning": "separately"},
+            {"id": "w_u6_l4_6", "writing": "おなか", "reading": "おなか", "meaning": "stomach"}
+          ],
+          "grammar": [
+            {"title": "Allergien", "explanation": "アレルギーが あります sagt „Ich habe eine Allergie“. だいじょうぶですか fragt, ob etwas in Ordnung ist."}
+          ],
+          "sentences": [
+            {"ja": "からいものが すきです。", "reading": "からいものが すきです", "en": "I like spicy food.", "word_ids": ["w_u6_l4_1"]},
+            {"ja": "あまいものが すきです。", "reading": "あまいものが すきです", "en": "I like sweet things.", "word_ids": ["w_u6_l4_2"]},
+            {"ja": "アレルギーが あります。", "reading": "アレルギーが あります", "en": "I have an allergy.", "word_ids": ["w_u6_l4_3"]},
+            {"ja": "だいじょうぶですか。", "reading": "だいじょうぶですか", "en": "Is that okay?", "word_ids": ["w_u6_l4_4"]},
+            {"ja": "べつべつに おねがいします。", "reading": "べつべつに おねがいします", "en": "Separately, please.", "word_ids": ["w_u6_l4_5"]},
+            {"ja": "おなかが いっぱいです。", "reading": "おなかが いっぱいです", "en": "I am full.", "word_ids": ["w_u6_l4_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "からいものは だいじょうぶですか。", "reading": "からいものは だいじょうぶですか", "en": "Is spicy food okay?"},
+            {"speaker": "B", "ja": "はい、だいじょうぶです。", "reading": "はい、だいじょうぶです", "en": "Yes, that's fine."},
+            {"speaker": "A", "ja": "アレルギーは?", "reading": "アレルギーは", "en": "Any allergies?"},
+            {"speaker": "B", "ja": "いいえ、ありません。", "reading": "いいえ、ありません", "en": "No, none."}
+          ]
+        },
+        {
+          "id": "u6_r1",
+          "kind": "review",
+          "title": "Wiederholung: Essen",
+          "review_of": ["u6_l1", "u6_l2", "u6_l3", "u6_l4"]
+        }
+      ]
+    },
+    {
+      "id": "u7",
+      "order": 7,
+      "title": "Alltag und Verben",
+      "subtitle": "Tagesablauf und Gewohnheiten",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u7_l1",
+          "kind": "lesson",
+          "title": "Grundverben",
+          "words": [
+            {"id": "w_u7_l1_1", "writing": "いく", "reading": "いく", "meaning": "to go"},
+            {"id": "w_u7_l1_2", "writing": "くる", "reading": "くる", "meaning": "to come"},
+            {"id": "w_u7_l1_3", "writing": "かえる", "reading": "かえる", "meaning": "to return"},
+            {"id": "w_u7_l1_4", "writing": "たべる", "reading": "たべる", "meaning": "to eat"},
+            {"id": "w_u7_l1_5", "writing": "のむ", "reading": "のむ", "meaning": "to drink"},
+            {"id": "w_u7_l1_6", "writing": "ねる", "reading": "ねる", "meaning": "to sleep"}
+          ],
+          "grammar": [
+            {"title": "Verben", "explanation": "Japanische Verben enden im Wörterbuch auf -u. Die höfliche Form endet auf -ます: いく → いきます."}
+          ],
+          "sentences": [
+            {"ja": "がっこうに いきます。", "reading": "がっこうに いきます", "en": "I go to school.", "word_ids": ["w_u7_l1_1"]},
+            {"ja": "うちに かえります。", "reading": "うちに かえります", "en": "I return home.", "word_ids": ["w_u7_l1_3"]},
+            {"ja": "ごはんを たべます。", "reading": "ごはんを たべます", "en": "I eat a meal.", "word_ids": ["w_u7_l1_4"]},
+            {"ja": "みずを のみます。", "reading": "みずを のみます", "en": "I drink water.", "word_ids": ["w_u7_l1_5"]},
+            {"ja": "よる ねます。", "reading": "よる ねます", "en": "I sleep at night.", "word_ids": ["w_u7_l1_6"]},
+            {"ja": "ともだちが きます。", "reading": "ともだちが きます", "en": "A friend comes.", "word_ids": ["w_u7_l1_2"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "どこに いきますか。", "reading": "どこに いきますか", "en": "Where are you going?"},
+            {"speaker": "B", "ja": "がっこうに いきます。", "reading": "がっこうに いきます", "en": "I am going to school."},
+            {"speaker": "A", "ja": "わたしも いきます。", "reading": "わたしも いきます", "en": "I am going too."},
+            {"speaker": "B", "ja": "じゃあ、いっしょに。", "reading": "じゃあ、いっしょに", "en": "Then let's go together."}
+          ]
+        },
+        {
+          "id": "u7_l2",
+          "kind": "lesson",
+          "title": "Tagesablauf",
+          "words": [
+            {"id": "w_u7_l2_1", "writing": "おきる", "reading": "おきる", "meaning": "to wake up"},
+            {"id": "w_u7_l2_2", "writing": "はたらく", "reading": "はたらく", "meaning": "to work"},
+            {"id": "w_u7_l2_3", "writing": "べんきょうする", "reading": "べんきょうする", "meaning": "to study"},
+            {"id": "w_u7_l2_4", "writing": "よむ", "reading": "よむ", "meaning": "to read"},
+            {"id": "w_u7_l2_5", "writing": "みる", "reading": "みる", "meaning": "to watch"},
+            {"id": "w_u7_l2_6", "writing": "きく", "reading": "きく", "meaning": "to listen"}
+          ],
+          "grammar": [
+            {"title": "Tagesablauf", "explanation": "Verben stehen am Satzende. Zeitangaben wie あさ stehen meist am Anfang."}
+          ],
+          "sentences": [
+            {"ja": "あさ おきます。", "reading": "あさ おきます", "en": "I wake up in the morning.", "word_ids": ["w_u7_l2_1"]},
+            {"ja": "はたらきます。", "reading": "はたらきます", "en": "I work.", "word_ids": ["w_u7_l2_2"]},
+            {"ja": "べんきょうします。", "reading": "べんきょうします", "en": "I study.", "word_ids": ["w_u7_l2_3"]},
+            {"ja": "ほんを よみます。", "reading": "ほんを よみます", "en": "I read a book.", "word_ids": ["w_u7_l2_4"]},
+            {"ja": "えいがを みます。", "reading": "えいがを みます", "en": "I watch a movie.", "word_ids": ["w_u7_l2_5"]},
+            {"ja": "おんがくを ききます。", "reading": "おんがくを ききます", "en": "I listen to music.", "word_ids": ["w_u7_l2_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "あさ なにを しますか。", "reading": "あさ なにを しますか", "en": "What do you do in the morning?"},
+            {"speaker": "B", "ja": "おきて、べんきょうします。", "reading": "おきて、べんきょうします", "en": "I wake up and study."},
+            {"speaker": "A", "ja": "わたしは はたらきます。", "reading": "わたしは はたらきます", "en": "I work."},
+            {"speaker": "B", "ja": "おつかれさまです。", "reading": "おつかれさまです", "en": "Thanks for your hard work."}
+          ]
+        },
+        {
+          "id": "u7_l3",
+          "kind": "lesson",
+          "title": "Tageszeiten",
+          "words": [
+            {"id": "w_u7_l3_1", "writing": "あさ", "reading": "あさ", "meaning": "morning"},
+            {"id": "w_u7_l3_2", "writing": "ひる", "reading": "ひる", "meaning": "noon / daytime"},
+            {"id": "w_u7_l3_3", "writing": "よる", "reading": "よる", "meaning": "night"},
+            {"id": "w_u7_l3_4", "writing": "きょう", "reading": "きょう", "meaning": "today"},
+            {"id": "w_u7_l3_5", "writing": "あした", "reading": "あした", "meaning": "tomorrow"},
+            {"id": "w_u7_l3_6", "writing": "きのう", "reading": "きのう", "meaning": "yesterday"}
+          ],
+          "grammar": [
+            {"title": "Zeitwörter", "explanation": "Zeitwörter wie きょう oder あした brauchen keine Partikel und stehen oft vor dem Verb."}
+          ],
+          "sentences": [
+            {"ja": "あさ おきます。", "reading": "あさ おきます", "en": "I wake up in the morning.", "word_ids": ["w_u7_l3_1"]},
+            {"ja": "ひる たべます。", "reading": "ひる たべます", "en": "I eat at noon.", "word_ids": ["w_u7_l3_2"]},
+            {"ja": "よる ねます。", "reading": "よる ねます", "en": "I sleep at night.", "word_ids": ["w_u7_l3_3"]},
+            {"ja": "きょうは やすみです。", "reading": "きょうは やすみです", "en": "Today is a day off.", "word_ids": ["w_u7_l3_4"]},
+            {"ja": "あした いきます。", "reading": "あした いきます", "en": "I will go tomorrow.", "word_ids": ["w_u7_l3_5"]},
+            {"ja": "きのう きました。", "reading": "きのう きました", "en": "I came yesterday.", "word_ids": ["w_u7_l3_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "きょうは なにを しますか。", "reading": "きょうは なにを しますか", "en": "What will you do today?"},
+            {"speaker": "B", "ja": "べんきょうします。", "reading": "べんきょうします", "en": "I will study."},
+            {"speaker": "A", "ja": "あしたは?", "reading": "あしたは", "en": "And tomorrow?"},
+            {"speaker": "B", "ja": "あしたは やすみます。", "reading": "あしたは やすみます", "en": "Tomorrow I will rest."}
+          ]
+        },
+        {
+          "id": "u7_l4",
+          "kind": "lesson",
+          "title": "Häufigkeit",
+          "words": [
+            {"id": "w_u7_l4_1", "writing": "いつも", "reading": "いつも", "meaning": "always"},
+            {"id": "w_u7_l4_2", "writing": "よく", "reading": "よく", "meaning": "often"},
+            {"id": "w_u7_l4_3", "writing": "ときどき", "reading": "ときどき", "meaning": "sometimes"},
+            {"id": "w_u7_l4_4", "writing": "あまり", "reading": "あまり", "meaning": "not much"},
+            {"id": "w_u7_l4_5", "writing": "まいにち", "reading": "まいにち", "meaning": "every day"},
+            {"id": "w_u7_l4_6", "writing": "ぜんぜん", "reading": "ぜんぜん", "meaning": "not at all"}
+          ],
+          "grammar": [
+            {"title": "Häufigkeit", "explanation": "あまり und ぜんぜん stehen mit einer Verneinung: あまり たべません = ich esse nicht viel."}
+          ],
+          "sentences": [
+            {"ja": "いつも べんきょうします。", "reading": "いつも べんきょうします", "en": "I always study.", "word_ids": ["w_u7_l4_1"]},
+            {"ja": "よく えいがを みます。", "reading": "よく えいがを みます", "en": "I often watch movies.", "word_ids": ["w_u7_l4_2"]},
+            {"ja": "ときどき おんがくを ききます。", "reading": "ときどき おんがくを ききます", "en": "I sometimes listen to music.", "word_ids": ["w_u7_l4_3"]},
+            {"ja": "あまり たべません。", "reading": "あまり たべません", "en": "I do not eat much.", "word_ids": ["w_u7_l4_4"]},
+            {"ja": "まいにち にほんごを べんきょうします。", "reading": "まいにち にほんごを べんきょうします", "en": "I study Japanese every day.", "word_ids": ["w_u7_l4_5"]},
+            {"ja": "ぜんぜん のみません。", "reading": "ぜんぜん のみません", "en": "I do not drink at all.", "word_ids": ["w_u7_l4_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "まいにち べんきょうしますか。", "reading": "まいにち べんきょうしますか", "en": "Do you study every day?"},
+            {"speaker": "B", "ja": "はい、いつも べんきょうします。", "reading": "はい、いつも べんきょうします", "en": "Yes, I always study."},
+            {"speaker": "A", "ja": "えいがは?", "reading": "えいがは", "en": "And movies?"},
+            {"speaker": "B", "ja": "ときどき みます。", "reading": "ときどき みます", "en": "I sometimes watch them."}
+          ]
+        },
+        {
+          "id": "u7_r1",
+          "kind": "review",
+          "title": "Wiederholung: Alltag",
+          "review_of": ["u7_l1", "u7_l2", "u7_l3", "u7_l4"]
+        }
+      ]
+    },
+    {
+      "id": "u8",
+      "order": 8,
+      "title": "Orte und Wege",
+      "subtitle": "Unterwegs in der Stadt",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u8_l1",
+          "kind": "lesson",
+          "title": "Orte",
+          "words": [
+            {"id": "w_u8_l1_1", "writing": "えき", "reading": "えき", "meaning": "station"},
+            {"id": "w_u8_l1_2", "writing": "がっこう", "reading": "がっこう", "meaning": "school"},
+            {"id": "w_u8_l1_3", "writing": "いえ", "reading": "いえ", "meaning": "house / home"},
+            {"id": "w_u8_l1_4", "writing": "みせ", "reading": "みせ", "meaning": "shop"},
+            {"id": "w_u8_l1_5", "writing": "こうえん", "reading": "こうえん", "meaning": "park"},
+            {"id": "w_u8_l1_6", "writing": "びょういん", "reading": "びょういん", "meaning": "hospital"}
+          ],
+          "grammar": [
+            {"title": "Orte", "explanation": "～は どこですか fragt nach dem Ort: えきは どこですか = Wo ist der Bahnhof?"}
+          ],
+          "sentences": [
+            {"ja": "えきは どこですか。", "reading": "えきは どこですか", "en": "Where is the station?", "word_ids": ["w_u8_l1_1"]},
+            {"ja": "がっこうに いきます。", "reading": "がっこうに いきます", "en": "I go to school.", "word_ids": ["w_u8_l1_2"]},
+            {"ja": "いえに かえります。", "reading": "いえに かえります", "en": "I return home.", "word_ids": ["w_u8_l1_3"]},
+            {"ja": "みせで かいます。", "reading": "みせで かいます", "en": "I buy it at the shop.", "word_ids": ["w_u8_l1_4"]},
+            {"ja": "こうえんを さんぽします。", "reading": "こうえんを さんぽします", "en": "I walk in the park.", "word_ids": ["w_u8_l1_5"]},
+            {"ja": "びょういんは あそこです。", "reading": "びょういんは あそこです", "en": "The hospital is over there.", "word_ids": ["w_u8_l1_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "えきは どこですか。", "reading": "えきは どこですか", "en": "Where is the station?"},
+            {"speaker": "B", "ja": "あそこです。", "reading": "あそこです", "en": "It is over there."},
+            {"speaker": "A", "ja": "ありがとうございます。", "reading": "ありがとうございます", "en": "Thank you very much."},
+            {"speaker": "B", "ja": "どういたしまして。", "reading": "どういたしまして", "en": "You're welcome."}
+          ]
+        },
+        {
+          "id": "u8_l2",
+          "kind": "lesson",
+          "title": "Richtungen",
+          "words": [
+            {"id": "w_u8_l2_1", "writing": "みぎ", "reading": "みぎ", "meaning": "right"},
+            {"id": "w_u8_l2_2", "writing": "ひだり", "reading": "ひだり", "meaning": "left"},
+            {"id": "w_u8_l2_3", "writing": "まっすぐ", "reading": "まっすぐ", "meaning": "straight"},
+            {"id": "w_u8_l2_4", "writing": "かど", "reading": "かど", "meaning": "corner"},
+            {"id": "w_u8_l2_5", "writing": "ちかい", "reading": "ちかい", "meaning": "near"},
+            {"id": "w_u8_l2_6", "writing": "とおい", "reading": "とおい", "meaning": "far"}
+          ],
+          "grammar": [
+            {"title": "Richtung", "explanation": "みぎに まがります heißt „nach rechts abbiegen“. まっすぐ いきます heißt „geradeaus gehen“."}
+          ],
+          "sentences": [
+            {"ja": "みぎに まがります。", "reading": "みぎに まがります", "en": "Turn right.", "word_ids": ["w_u8_l2_1"]},
+            {"ja": "ひだりに まがります。", "reading": "ひだりに まがります", "en": "Turn left.", "word_ids": ["w_u8_l2_2"]},
+            {"ja": "まっすぐ いきます。", "reading": "まっすぐ いきます", "en": "Go straight.", "word_ids": ["w_u8_l2_3"]},
+            {"ja": "かどを みぎです。", "reading": "かどを みぎです", "en": "Right at the corner.", "word_ids": ["w_u8_l2_4", "w_u8_l2_1"]},
+            {"ja": "ちかいです。", "reading": "ちかいです", "en": "It is near.", "word_ids": ["w_u8_l2_5"]},
+            {"ja": "とおいです。", "reading": "とおいです", "en": "It is far.", "word_ids": ["w_u8_l2_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "えきは ちかいですか。", "reading": "えきは ちかいですか", "en": "Is the station near?"},
+            {"speaker": "B", "ja": "いいえ、とおいです。", "reading": "いいえ、とおいです", "en": "No, it is far."},
+            {"speaker": "A", "ja": "どう いきますか。", "reading": "どう いきますか", "en": "How do I get there?"},
+            {"speaker": "B", "ja": "まっすぐ いって、みぎです。", "reading": "まっすぐ いって、みぎです", "en": "Go straight, then right."}
+          ]
+        },
+        {
+          "id": "u8_l3",
+          "kind": "lesson",
+          "title": "Verkehrsmittel",
+          "words": [
+            {"id": "w_u8_l3_1", "writing": "でんしゃ", "reading": "でんしゃ", "meaning": "train"},
+            {"id": "w_u8_l3_2", "writing": "バス", "reading": "バス", "meaning": "bus"},
+            {"id": "w_u8_l3_3", "writing": "くるま", "reading": "くるま", "meaning": "car"},
+            {"id": "w_u8_l3_4", "writing": "じてんしゃ", "reading": "じてんしゃ", "meaning": "bicycle"},
+            {"id": "w_u8_l3_5", "writing": "あるく", "reading": "あるく", "meaning": "to walk"},
+            {"id": "w_u8_l3_6", "writing": "きっぷ", "reading": "きっぷ", "meaning": "ticket"}
+          ],
+          "grammar": [
+            {"title": "Mit dem Verkehrsmittel", "explanation": "～で いきます bedeutet „mit … fahren/gehen“: でんしゃで いきます = mit dem Zug fahren."}
+          ],
+          "sentences": [
+            {"ja": "でんしゃで いきます。", "reading": "でんしゃで いきます", "en": "I go by train.", "word_ids": ["w_u8_l3_1"]},
+            {"ja": "バスで いきます。", "reading": "バスで いきます", "en": "I go by bus.", "word_ids": ["w_u8_l3_2"]},
+            {"ja": "くるまで いきます。", "reading": "くるまで いきます", "en": "I go by car.", "word_ids": ["w_u8_l3_3"]},
+            {"ja": "じてんしゃで いきます。", "reading": "じてんしゃで いきます", "en": "I go by bicycle.", "word_ids": ["w_u8_l3_4"]},
+            {"ja": "あるいて いきます。", "reading": "あるいて いきます", "en": "I go on foot.", "word_ids": ["w_u8_l3_5"]},
+            {"ja": "きっぷを かいます。", "reading": "きっぷを かいます", "en": "I buy a ticket.", "word_ids": ["w_u8_l3_6"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "えきまで どう いきますか。", "reading": "えきまで どう いきますか", "en": "How do you get to the station?"},
+            {"speaker": "B", "ja": "バスで いきます。", "reading": "バスで いきます", "en": "I go by bus."},
+            {"speaker": "A", "ja": "きっぷは?", "reading": "きっぷは", "en": "And the ticket?"},
+            {"speaker": "B", "ja": "えきで かいます。", "reading": "えきで かいます", "en": "I buy it at the station."}
+          ]
+        },
+        {
+          "id": "u8_l4",
+          "kind": "lesson",
+          "title": "Nach dem Weg fragen",
+          "words": [
+            {"id": "w_u8_l4_1", "writing": "どこ", "reading": "どこ", "meaning": "where"},
+            {"id": "w_u8_l4_2", "writing": "みち", "reading": "みち", "meaning": "road / way"},
+            {"id": "w_u8_l4_3", "writing": "ちず", "reading": "ちず", "meaning": "map"},
+            {"id": "w_u8_l4_4", "writing": "とまる", "reading": "とまる", "meaning": "to stop"},
+            {"id": "w_u8_l4_5", "writing": "のりば", "reading": "のりば", "meaning": "platform / stop"},
+            {"id": "w_u8_l4_6", "writing": "まよう", "reading": "まよう", "meaning": "to get lost"}
+          ],
+          "grammar": [
+            {"title": "Weg erfragen", "explanation": "～へ いく みちは どこですか fragt nach dem Weg zu einem Ziel."}
+          ],
+          "sentences": [
+            {"ja": "えきへ いく みちは どこですか。", "reading": "えきへ いく みちは どこですか", "en": "Where is the way to the station?", "word_ids": ["w_u8_l4_2", "w_u8_l4_1"]},
+            {"ja": "ちずを みせて ください。", "reading": "ちずを みせて ください", "en": "Please show me the map.", "word_ids": ["w_u8_l4_3"]},
+            {"ja": "ここで とまって ください。", "reading": "ここで とまって ください", "en": "Please stop here.", "word_ids": ["w_u8_l4_4"]},
+            {"ja": "のりばは どこですか。", "reading": "のりばは どこですか", "en": "Where is the platform?", "word_ids": ["w_u8_l4_5", "w_u8_l4_1"]},
+            {"ja": "まよいました。", "reading": "まよいました", "en": "I got lost.", "word_ids": ["w_u8_l4_6"]},
+            {"ja": "みちを おしえて ください。", "reading": "みちを おしえて ください", "en": "Please tell me the way.", "word_ids": ["w_u8_l4_2"]}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "すみません、えきは どこですか。", "reading": "すみません、えきは どこですか", "en": "Excuse me, where is the station?"},
+            {"speaker": "B", "ja": "この みちを まっすぐです。", "reading": "この みちを まっすぐです", "en": "Go straight along this road."},
+            {"speaker": "A", "ja": "ありがとうございます。", "reading": "ありがとうございます", "en": "Thank you very much."},
+            {"speaker": "B", "ja": "どういたしまして。", "reading": "どういたしまして", "en": "You're welcome."}
+          ]
+        },
+        {
+          "id": "u8_r1",
+          "kind": "review",
+          "title": "Wiederholung: Orte und Wege",
+          "review_of": ["u8_l1", "u8_l2", "u8_l3", "u8_l4"]
+        }
+      ]
+    }
+  ]
+}

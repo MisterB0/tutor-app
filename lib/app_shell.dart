@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MissingPluginException;
 
+import 'ai/ai_json.dart';
 import 'ai/local_model_runtime.dart';
 import 'ai/model_catalog.dart';
 import 'chat/chat_attachment.dart';
@@ -1087,11 +1087,8 @@ ${profileLines.join('\n')}
     });
   }
 
-  bool _hasUsableActivity(Map<String, dynamic>? payload, String? toolName) {
-    if (payload == null) return false;
-    final items = payload[toolName == 'Flashcards' ? 'cards' : 'questions'];
-    return items is List && items.whereType<Map<String, dynamic>>().isNotEmpty;
-  }
+  bool _hasUsableActivity(Map<String, dynamic>? payload, String? toolName) =>
+      hasUsableActivity(payload, toolName);
 
   static const _defaultSystemPrompt =
       '''You are Tutor, a patient and practical Japanese language tutor. Adapt explanations to the learner's apparent level and keep the conversation encouraging, clear, and useful.
@@ -1317,7 +1314,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
           // Small models sometimes return broken JSON. Ask once more.
           try {
             final repaired = await _collectResponse(
-              '${_promptForTool(prompt, toolName)}\n\nYour previous reply was not valid JSON. Reply again with ONLY the JSON object.',
+              '${_promptForTool(prompt, toolName)}$jsonRepairSuffix',
             );
             payload = _decodeActivity(repaired);
           } catch (_) {
@@ -1507,20 +1504,8 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
     return prompt;
   }
 
-  Map<String, dynamic>? _decodeActivity(String response) {
-    try {
-      final clean = response
-          .replaceAll(RegExp(r'^```(?:json)?\s*|\s*```$', multiLine: true), '')
-          .trim();
-      final start = clean.indexOf('{');
-      final end = clean.lastIndexOf('}');
-      if (start < 0 || end <= start) return null;
-      return jsonDecode(clean.substring(start, end + 1))
-          as Map<String, dynamic>;
-    } catch (_) {
-      return null;
-    }
-  }
+  Map<String, dynamic>? _decodeActivity(String response) =>
+      decodeJsonObject(response);
 
   String _fallbackActivityTitle(String prompt) => prompt
       .trim()
