@@ -92,7 +92,7 @@ Schrittweise, nach jedem Schritt testen:
 - [x] Übersetzungen der neuen Kana-Texte in allen 10 Zielsprachen (Englisch ist der Schlüssel)
 - [x] Abschlussseite nach jeder Lektion mit Statistiken (Zeichen, Striche, Zeit, Reihen-Fortschritt) und direktem Einstieg in Üben/Schreiben
 - [x] Tests: `test/kana_test.dart` (Daten, Freischaltung, Quiz, Bewertung, Strichdaten, Widgets, `KanaScreen` in allen Themes) und `test/stroke_matcher_test.dart`; `flutter analyze` 0 Issues, 186 Tests grün
-- [~] Manuelle Prüfung auf dem Gerät: alle 3 Themes hell/dunkel, Schreiben mit dem Finger, Reihen-Freischaltung
+- [x] Manuelle Prüfung auf dem Gerät bestanden: alle 3 Themes hell/dunkel, Schreiben mit dem Finger, Reihen-Freischaltung
 - [ ] V2: Dakuten/Handakuten, Kombinationen (きゃ), Furigana, Handschrift-Erkennung
 
 ## Offene Entscheidungen
