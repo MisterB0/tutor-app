@@ -9,8 +9,9 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../chat/chat_message.dart';
 import '../chat/streaming_text_controller.dart';
 import '../l10n/app_localizations.dart';
+import '../path/path_settings.dart';
 import '../theme/app_theme.dart';
-import '../widgets/figma_asset.dart';
+import '../widgets/app_top_bar.dart';
 import '../widgets/streaming_markdown_text.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -22,6 +23,8 @@ class ChatScreen extends StatefulWidget {
     required this.onOpenStudySet,
     required this.messages,
     this.composerHeight = 66,
+    this.homeMode = HomeMode.chat,
+    this.onSelectMode,
     super.key,
   });
 
@@ -34,6 +37,10 @@ class ChatScreen extends StatefulWidget {
 
   /// Height of the prompt composer, so the message list can keep clear of it.
   final double composerHeight;
+
+  /// Current home mode, shown by the top bar switch.
+  final HomeMode homeMode;
+  final ValueChanged<HomeMode>? onSelectMode;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -155,7 +162,9 @@ class _ChatScreenState extends State<ChatScreen> {
           top: 8,
           width: 368,
           height: 38,
-          child: _ChatHeader(
+          child: AppTopBar(
+            mode: widget.homeMode,
+            onModeChanged: widget.onSelectMode,
             onOpenMenu: widget.onOpenMenu,
             onOpenStreak: widget.onOpenStreak,
             streakCount: widget.streakCount,
@@ -521,97 +530,6 @@ class _ActivityRow extends StatelessWidget {
             ),
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _ChatHeader extends StatelessWidget {
-  const _ChatHeader({
-    required this.onOpenMenu,
-    required this.onOpenStreak,
-    required this.streakCount,
-  });
-
-  final VoidCallback onOpenMenu;
-  final VoidCallback onOpenStreak;
-  final int? streakCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.scheme;
-    return Stack(
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.secondary,
-            borderRadius: const BorderRadius.all(Radius.circular(45)),
-          ),
-          child: const SizedBox.expand(),
-        ),
-        Positioned(
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: 48,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onOpenMenu,
-            child: Center(
-              child: FigmaAsset(
-                'assets/icons/menu.svg',
-                width: 24,
-                height: 24,
-                color: scheme.onSecondary,
-              ),
-            ),
-          ),
-        ),
-        if (streakCount != null)
-          Positioned(
-            right: 0,
-            top: 0,
-            width: 79,
-            height: 38,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onOpenStreak,
-              child: Semantics(
-                button: true,
-                label: context.l10n.t('Open streak, {count} days', {
-                  'count': streakCount,
-                }),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: scheme.primary,
-                    borderRadius: const BorderRadius.all(Radius.circular(45)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(
-                        '$streakCount',
-                        style: TextStyle(
-                          color: scheme.onPrimary,
-                          fontSize: 20,
-                          height: 1.2,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(width: 3),
-                      FigmaAsset(
-                        'assets/icons/fire_fill.svg',
-                        width: 24,
-                        height: 24,
-                        color: scheme.onPrimary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }

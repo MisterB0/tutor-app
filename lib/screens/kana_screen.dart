@@ -25,12 +25,20 @@ class KanaScreen extends StatefulWidget {
     required this.store,
     required this.onBack,
     required this.onRecordActivity,
+    this.initialRowId,
+    this.initialScript,
     super.key,
   });
 
   final LocalLearningStore store;
   final VoidCallback onBack;
   final VoidCallback onRecordActivity;
+
+  /// Opens the trainer at this row, used by kana nodes on the story path.
+  final String? initialRowId;
+
+  /// `hiragana` or `katakana`; ignored when [initialRowId] is null.
+  final String? initialScript;
 
   @override
   State<KanaScreen> createState() => _KanaScreenState();
@@ -88,6 +96,9 @@ class _KanaScreenState extends State<KanaScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialScript == 'katakana') {
+      _selectedScript = KanaScript.katakana;
+    }
     _loadProgress();
   }
 
@@ -114,6 +125,26 @@ class _KanaScreenState extends State<KanaScreen> {
       _dueRecognizeCount = dueRecognize;
       _dueWriteCount = dueWrite;
       _loading = false;
+    });
+    _scheduleInitialRow();
+  }
+
+  bool _initialRowHandled = false;
+
+  /// Kana path nodes open the trainer on a specific row. Starts the row lesson
+  /// once the progress and unlock state are loaded, and only when the row is
+  /// actually unlocked.
+  void _scheduleInitialRow() {
+    if (_initialRowHandled) return;
+    final rowId = widget.initialRowId;
+    if (rowId == null) return;
+    _initialRowHandled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final row = KanaData.rows.where((row) => row.id == rowId).firstOrNull;
+      if (row == null) return;
+      if (!_unlockStatus.unlockedRowIds.contains(row.id)) return;
+      _startLesson(row);
     });
   }
 

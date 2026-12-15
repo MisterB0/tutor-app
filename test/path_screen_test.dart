@@ -1,0 +1,227 @@
+import 'dart:io';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:tutor_app/path/curriculum.dart';
+import 'package:tutor_app/path/path_models.dart';
+import 'package:tutor_app/path/path_progress.dart';
+import 'package:tutor_app/path/path_settings.dart';
+import 'package:tutor_app/screens/path_screen.dart';
+import 'package:tutor_app/theme/app_theme.dart';
+import 'package:tutor_app/widgets/mode_toggle.dart';
+import 'package:tutor_app/widgets/path_node.dart';
+
+PathCurriculum _curriculum() =>
+    Curriculum.parse(File(Curriculum.assetPath).readAsStringSync());
+
+Widget _wrap(Widget child, {AppThemeId theme = AppThemeId.sakura}) {
+  return MaterialApp(
+    theme: AppThemes.build(theme, Brightness.light),
+    home: Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: Scaffold(body: child),
+      ),
+    ),
+  );
+}
+
+PathScreen _screen(
+  PathCurriculum curriculum,
+  PathSnapshot snapshot, {
+  ValueChanged<HomeMode>? onModeChanged,
+  void Function(PathNode node)? onStartKana,
+  void Function(PathNode node)? onStartLesson,
+  bool personalizationOff = false,
+}) {
+  return PathScreen(
+    curriculum: curriculum,
+    snapshot: snapshot,
+    mode: HomeMode.path,
+    onModeChanged: onModeChanged ?? (_) {},
+    onOpenMenu: () {},
+    onOpenStreak: () {},
+    onStartKana: onStartKana ?? (_) {},
+    onStartLesson: onStartLesson,
+    streakCount: 3,
+    showPersonalizationOff: personalizationOff,
+  );
+}
+
+void main() {
+  late PathCurriculum curriculum;
+
+  setUpAll(() {
+    curriculum = _curriculum();
+  });
+
+  testWidgets('shows unit headers, the current node and its start bubble', (
+    tester,
+  ) async {
+    final snapshot = PathProgress.build(
+      curriculum: curriculum,
+      progress: const {},
+    );
+    await tester.pumpWidget(_wrap(_screen(curriculum, snapshot)));
+    await tester.pump();
+
+    expect(find.text('Your path'), findsOneWidget);
+    expect(find.text('Hiragana'), findsOneWidget);
+    expect(find.text('UNIT 1'), findsOneWidget);
+    expect(find.text('Start'), findsOneWidget);
+    expect(find.text('0/50'), findsOneWidget);
+    expect(find.text('0 of 50 steps complete'), findsOneWidget);
+    expect(find.byType(PathNodeButton), findsWidgets);
+  });
+
+  testWidgets('finished lessons show stars and open the next node', (
+    tester,
+  ) async {
+    final progress = <String, PathLessonProgress>{
+      for (final node in curriculum.nodes.where((node) => node.unitId == 'u1'))
+        node.id: PathLessonProgress(lessonId: node.id, status: 'done'),
+      'u2_l1': const PathLessonProgress(
+        lessonId: 'u2_l1',
+        status: 'done',
+        stars: 2,
+      ),
+    };
+    final snapshot = PathProgress.build(
+      curriculum: curriculum,
+      progress: progress,
+    );
+    await tester.pumpWidget(_wrap(_screen(curriculum, snapshot)));
+    await tester.pump();
+
+    expect(find.bySemanticsLabel('Hallo und Tschüss, done, 2 stars'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Danke und Entschuldigung, current'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('Wie geht es dir?, locked'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('tapping a locked node explains how to unlock it', (
+    tester,
+  ) async {
+    final snapshot = PathProgress.build(
+      curriculum: curriculum,
+      progress: const {},
+    );
+    await tester.pumpWidget(_wrap(_screen(curriculum, snapshot)));
+    await tester.pump();
+
+    final locked = find.bySemanticsLabel('Im Alltag, locked');
+    await tester.ensureVisible(locked);
+    await tester.pump();
+    await tester.tap(locked);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Locked'), findsOneWidget);
+    expect(find.text('Finish the previous lesson first.'), findsOneWidget);
+    expect(find.text('Got it'), findsOneWidget);
+  });
+
+  testWidgets('current kana node opens the Kana trainer', (tester) async {
+    PathNode? opened;
+    final snapshot = PathProgress.build(
+      curriculum: curriculum,
+      progress: const {},
+    );
+    await tester.pumpWidget(
+      _wrap(_screen(curriculum, snapshot, onStartKana: (node) => opened = node)),
+    );
+    await tester.pump();
+
+    await tester.tap(
+      find.bySemanticsLabel('A-Reihe, current, 0 percent mastered'),
+    );
+    await tester.pump();
+
+    expect(opened?.id, 'u1_kana_a');
+    expect(opened?.kanaRowId, 'a');
+    expect(opened?.kanaScript, 'hiragana');
+  });
+
+  testWidgets('lesson preview lists words and starts the lesson', (
+    tester,
+  ) async {
+    final progress = <String, PathLessonProgress>{
+      for (final node in curriculum.nodes.where((node) => node.unitId == 'u1'))
+        node.id: PathLessonProgress(lessonId: node.id, status: 'done'),
+    };
+    final snapshot = PathProgress.build(
+      curriculum: curriculum,
+      progress: progress,
+    );
+    PathNode? started;
+    await tester.pumpWidget(
+      _wrap(
+        _screen(
+          curriculum,
+          snapshot,
+          onStartLesson: (node) => started = node,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.bySemanticsLabel('Hallo und Tschüss, current'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Words'), findsOneWidget);
+    expect(find.text('Grammar'), findsOneWidget);
+    expect(find.text('Start lesson'), findsOneWidget);
+
+    await tester.tap(find.text('Start lesson'));
+    await tester.pump();
+    expect(started?.id, 'u2_l1');
+  });
+
+  testWidgets('personalization chip is subtle and only shown when off', (
+    tester,
+  ) async {
+    final snapshot = PathProgress.build(
+      curriculum: curriculum,
+      progress: const {},
+    );
+    await tester.pumpWidget(
+      _wrap(_screen(curriculum, snapshot, personalizationOff: true)),
+    );
+    await tester.pump();
+    expect(find.text('Personalization is off'), findsOneWidget);
+
+    await tester.pumpWidget(_wrap(_screen(curriculum, snapshot)));
+    await tester.pump();
+    expect(find.text('Personalization is off'), findsNothing);
+  });
+
+  testWidgets('mode toggle reports the selected mode', (tester) async {
+    final selected = <HomeMode>[];
+    await tester.pumpWidget(
+      _wrap(
+        Center(
+          child: ModeToggle(
+            mode: HomeMode.chat,
+            onChanged: selected.add,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Path'));
+    await tester.pump();
+    expect(selected, [HomeMode.path]);
+
+    await tester.tap(find.text('Chat'));
+    await tester.pump();
+    expect(selected, [HomeMode.path, HomeMode.chat]);
+  });
+}

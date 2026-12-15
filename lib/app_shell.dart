@@ -15,11 +15,16 @@ import 'data/local_learning_store.dart';
 import 'data/network_status.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_controller.dart';
+import 'path/curriculum.dart';
+import 'path/path_models.dart';
+import 'path/path_progress.dart';
+import 'path/path_settings.dart';
 import 'screens/dictionary_library_screen.dart';
 import 'screens/kana_screen.dart';
 import 'screens/chat_screen.dart';
 import 'screens/menu_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/path_screen.dart';
 import 'screens/study_library_screen.dart';
 import 'screens/settings_overlay.dart';
 import 'screens/streak_screen.dart';
@@ -70,6 +75,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   bool _showStreak = false;
   String? _activeTool;
   bool _modelOpen = false;
+  HomeMode _homeMode = HomeMode.chat;
+  PathPreferences _pathPreferences = const PathPreferences();
+  PathCurriculum? _pathCurriculum;
+  PathSnapshot? _pathSnapshot;
+  String? _pathKanaRowId;
+  String? _pathKanaScript;
+  bool _returnToPathAfterTool = false;
   bool _externalApi = false;
   bool _streakEnabled = true;
   bool _wifiEnabled = true;
@@ -149,6 +161,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'learner_level',
         'learner_grammar_focus',
         'learner_recurring_mistakes',
+        'home_mode',
+        'path_start_unit',
+        'path_interests',
+        'path_placement_done',
       ]);
       StartupTrace.mark('settings');
       final savedPrompt = settings['system_prompt'];
@@ -168,10 +184,24 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       );
       final streakCount = await store.currentStreak();
       StartupTrace.mark('streak');
+      final pathPreferences = PathPreferences.fromSettings(settings);
+      final pathCurriculum = await _loadPathCurriculum();
+      final pathSnapshot = pathCurriculum == null
+          ? null
+          : PathProgress.build(
+              curriculum: pathCurriculum,
+              progress: await store.getPathLessons(),
+              kanaProgress: await store.getKanaProgress(),
+            );
+      StartupTrace.mark('path');
       if (!mounted) return;
       setState(() {
         _store = store;
         _learnerProfile = loadedProfile;
+        _homeMode = pathPreferences.homeMode;
+        _pathPreferences = pathPreferences;
+        _pathCurriculum = pathCurriculum;
+        _pathSnapshot = pathSnapshot;
         _showOnboarding = !onboardingCompleted;
         if (savedModel != null &&
             ModelCatalog.all.any((model) => model.id == savedModel)) {
@@ -216,6 +246,84 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     }
   }
 
+  Future<PathCurriculum?> _loadPathCurriculum() async {
+    try {
+      return await Curriculum.load();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Rebuilds the path from stored progress. Called after a kana row or a
+  /// lesson finishes, and when the path mode is opened.
+  Future<void> _refreshPath() async {
+    final store = _store;
+    final curriculum = _pathCurriculum;
+    if (store == null || curriculum == null) return;
+    final lessons = await store.getPathLessons();
+    final kanaProgress = await store.getKanaProgress();
+    if (!mounted) return;
+    setState(() {
+      _pathSnapshot = PathProgress.build(
+        curriculum: curriculum,
+        progress: lessons,
+        kanaProgress: kanaProgress,
+      );
+    });
+  }
+
+  Future<void> _setHomeMode(HomeMode mode) async {
+    if (mode == _homeMode) return;
+    Haptics.select();
+    setState(() {
+      _homeMode = mode;
+      _pathPreferences = _pathPreferences.copyWith(homeMode: mode);
+      _navDirection = mode == HomeMode.path ? 1 : -1;
+      _showMenu = false;
+      _activeTool = null;
+      _pendingStudySetId = null;
+      _modelOpen = false;
+    });
+    await _store?.setSetting(
+      'home_mode',
+      mode == HomeMode.path ? 'path' : 'chat',
+    );
+    if (mode == HomeMode.path) {
+      await _refreshPath();
+    } else {
+      _maybeShowModelSetupPrompt();
+    }
+  }
+
+  /// Opens the Kana trainer on the row behind a path node and returns to the
+  /// path afterwards instead of the menu.
+  void _startPathKana(PathNode node) {
+    Haptics.select();
+    setState(() {
+      _navDirection = 1;
+      _showMenu = false;
+      _activeTool = 'Kana';
+      _pathKanaRowId = node.kanaRowId;
+      _pathKanaScript = node.kanaScript;
+      _returnToPathAfterTool = true;
+      _pendingStudySetId = null;
+    });
+  }
+
+  /// The path's "Personalization is off" chip leads to the existing model
+  /// picker, which lives on the chat page.
+  void _openModelPickerFromPath() {
+    if (!mounted) return;
+    Haptics.tap();
+    setState(() {
+      _homeMode = HomeMode.chat;
+      _pathPreferences = _pathPreferences.copyWith(homeMode: HomeMode.chat);
+      _navDirection = -1;
+      _modelOpen = true;
+    });
+    unawaited(_store?.setSetting('home_mode', 'chat'));
+  }
+
   Future<void> _loadPastChatsSoon() async {
     await Future<void>.delayed(const Duration(seconds: 1));
     if (!mounted) return;
@@ -248,6 +356,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     if (!_modelsChecked || _installedModelIds.isNotEmpty) return;
     if (_showOnboarding || _showMenu || _showSettings || _showStreak) return;
     if (_activeTool != null) return;
+    if (_homeMode == HomeMode.path) return;
     _modelPromptScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _modelPromptScheduled = false;
@@ -255,6 +364,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       if (!_modelsChecked || _installedModelIds.isNotEmpty) return;
       if (_showOnboarding || _showMenu || _showSettings || _showStreak) return;
       if (_activeTool != null) return;
+      if (_homeMode == HomeMode.path) return;
       _modelPromptShown = true;
       unawaited(
         showModelSetupDialog(context, onInstall: _openModelPickerFromPrompt),
@@ -417,6 +527,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _showMenu = false;
       _activeTool = tool;
       _pendingStudySetId = null;
+      _returnToPathAfterTool = false;
+      _pathKanaRowId = null;
+      _pathKanaScript = null;
     });
   }
 
@@ -852,6 +965,20 @@ ${profileLines.join('\n')}
   /// Leaves a study tool and returns to the menu, refreshing its due badge.
   void _closeStudyTool() {
     Haptics.select();
+    if (_returnToPathAfterTool) {
+      _returnToPathAfterTool = false;
+      setState(() {
+        _navDirection = -1;
+        _activeTool = null;
+        _pathKanaRowId = null;
+        _pathKanaScript = null;
+        _pendingStudySetId = null;
+        _showMenu = false;
+      });
+      unawaited(_refreshDueFlashcards());
+      unawaited(_refreshPath());
+      return;
+    }
     setState(() {
       _navDirection = -1;
       _activeTool = null;
@@ -1617,10 +1744,14 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                     )
                                   : _activeTool == 'Kana'
                                   ? KanaScreen(
-                                      key: const ValueKey('kana-screen'),
+                                      key: ValueKey(
+                                        'kana-screen-$_pathKanaRowId-$_pathKanaScript',
+                                      ),
                                       store: _store!,
                                       onBack: _closeStudyTool,
                                       onRecordActivity: _recordLearningActivity,
+                                      initialRowId: _pathKanaRowId,
+                                      initialScript: _pathKanaScript,
                                     )
                                   : StudyLibraryScreen(
                                       key: ValueKey(
@@ -1630,6 +1761,31 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                       store: _store!,
                                       initialSetId: _pendingStudySetId,
                                       onBack: _closeStudyTool,
+                                    )
+                            : _homeMode == HomeMode.path
+                            ? _pathCurriculum == null || _pathSnapshot == null
+                                  ? Center(
+                                      child: CircularProgressIndicator(
+                                        color: scheme.primary,
+                                      ),
+                                    )
+                                  : PathScreen(
+                                      key: const ValueKey('path'),
+                                      curriculum: _pathCurriculum!,
+                                      snapshot: _pathSnapshot!,
+                                      mode: _homeMode,
+                                      onModeChanged: (mode) =>
+                                          unawaited(_setHomeMode(mode)),
+                                      onOpenMenu: _openMenu,
+                                      onOpenStreak: _openStreak,
+                                      onStartKana: _startPathKana,
+                                      streakCount: _streakEnabled
+                                          ? _streakCount
+                                          : null,
+                                      showPersonalizationOff:
+                                          _installedModelIds.isEmpty,
+                                      onOpenModelPicker:
+                                          _openModelPickerFromPath,
                                     )
                             : ChatScreen(
                                 key: const ValueKey('chat'),
@@ -1641,12 +1797,17 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                 onOpenStreak: _openStreak,
                                 onOpenStudySet: _openStudySet,
                                 composerHeight: composerHeight,
+                                homeMode: _homeMode,
+                                onSelectMode: (mode) =>
+                                    unawaited(_setHomeMode(mode)),
                                 messages: List<ChatMessage>.unmodifiable(
                                   _messages,
                                 ),
                               ),
                       ),
-                      if (!_showOnboarding && _activeTool == null)
+                      if (!_showOnboarding &&
+                          _activeTool == null &&
+                          _homeMode == HomeMode.chat)
                         IgnorePointer(
                           ignoring: _showStreak,
                           child: AnimatedOpacity(
