@@ -9,6 +9,7 @@ import '../path/path_settings.dart';
 import '../theme/app_theme.dart';
 import '../util/haptics.dart';
 import '../widgets/app_top_bar.dart';
+import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 import '../widgets/path_track.dart';
 
@@ -24,6 +25,7 @@ class PathScreen extends StatefulWidget {
     required this.onOpenStreak,
     required this.onStartKana,
     this.onStartLesson,
+    this.onSkipToUnit,
     this.streakCount,
     this.showPersonalizationOff = false,
     this.onOpenModelPicker,
@@ -41,6 +43,7 @@ class PathScreen extends StatefulWidget {
   /// Null while the lesson player is not available yet: the preview sheet then
   /// only lists the lesson content.
   final void Function(PathNode node)? onStartLesson;
+  final ValueChanged<PathUnit>? onSkipToUnit;
   final int? streakCount;
 
   /// Shown as a subtle chip when no local model is installed.
@@ -293,19 +296,12 @@ class _PathScreenState extends State<PathScreen> {
                               Navigator.of(sheetContext).pop();
                               start(node);
                             },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: scheme.primary,
-                        foregroundColor: scheme.onPrimary,
-                        minimumSize: const Size.fromHeight(52),
-                        shape: const StadiumBorder(),
-                        textStyle: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                      style: expressivePrimaryButton(sheetContext),
                       child: Text(
                         start == null
                             ? sheetContext.l10n.t('Close')
+                            : widget.snapshot.snapshotFor(node.id)?.isDone == true
+                            ? sheetContext.l10n.t('Practice Lesson')
                             : sheetContext.l10n.t('Start lesson'),
                       ),
                     ),
@@ -420,7 +416,7 @@ class _PathScreenState extends State<PathScreen> {
               for (final unit in snapshot.units) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
-                  child: _UnitHeader(snapshot: unit),
+                  child: _UnitHeader(snapshot: unit, curriculum: widget.curriculum, onSkipToUnit: widget.onSkipToUnit),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -615,87 +611,204 @@ class _PathIntro extends StatelessWidget {
 }
 
 class _UnitHeader extends StatelessWidget {
-  const _UnitHeader({required this.snapshot});
+  const _UnitHeader({required this.snapshot, this.curriculum, this.onSkipToUnit});
 
   final PathUnitSnapshot snapshot;
+  final PathCurriculum? curriculum;
+  final ValueChanged<PathUnit>? onSkipToUnit;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
     final x = ExpressiveColors.of(context);
     final unit = snapshot.unit;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: x.tile,
-        borderRadius: const BorderRadius.all(Radius.circular(22)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        child: Row(
-          children: [
-            ProgressRing(
-              value: snapshot.progress,
-              size: 48,
-              strokeWidth: 6,
-              color: scheme.primary,
-              trackColor: scheme.outlineVariant.withValues(alpha: 0.35),
-              child: Text(
-                '${snapshot.completed}/${snapshot.total}',
-                style: TextStyle(
-                  color: x.ink,
-                  fontSize: 10.5,
-                  height: 1,
-                  fontWeight: FontWeight.w800,
+    return GestureDetector(
+      onTap: () async {
+        Haptics.tap();
+        final unitWords = curriculum != null
+            ? [
+                for (final node in unit.nodes)
+                  ...curriculum!.wordsFor(node),
+              ]
+            : <PathWord>[];
+        final confirmed = await showModalBottomSheet<bool>(
+          context: context,
+          backgroundColor: Colors.transparent,
+          isScrollControlled: true,
+          builder: (sheetContext) {
+            final sheetScheme = sheetContext.scheme;
+            final sheetX = ExpressiveColors.of(sheetContext);
+            return Container(
+              margin: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
+              constraints: const BoxConstraints(maxHeight: 520),
+              decoration: BoxDecoration(
+                color: sheetScheme.surfaceContainerHigh,
+                borderRadius: const BorderRadius.all(Radius.circular(28)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 14),
+                          decoration: BoxDecoration(
+                            color: sheetScheme.outlineVariant,
+                            borderRadius: const BorderRadius.all(Radius.circular(2)),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        sheetContext.l10n.t('Unit {number}: {title}', {'number': unit.order, 'title': unit.title}),
+                        style: TextStyle(color: sheetX.ink, fontSize: 22, fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        unit.subtitle,
+                        style: TextStyle(color: sheetScheme.onSurfaceVariant, fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ExpressiveStatTile(
+                              icon: Icons.check_circle_rounded,
+                              value: snapshot.completed,
+                              label: sheetContext.l10n.t('Completed nodes'),
+                              background: sheetX.tile,
+                              foreground: sheetX.ink,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ExpressiveStatTile(
+                              icon: Icons.star_rounded,
+                              value: snapshot.total,
+                              label: sheetContext.l10n.t('Total nodes'),
+                              background: sheetX.tileAlt,
+                              foreground: sheetX.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (unitWords.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          sheetContext.l10n.t('Unit Vocabulary ({count})', {'count': unitWords.length}),
+                          style: TextStyle(color: sheetScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 8),
+                        for (final word in unitWords)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            child: Row(
+                              children: [
+                                Text(word.writing, style: TextStyle(color: sheetX.ink, fontSize: 15, fontWeight: FontWeight.w700)),
+                                const SizedBox(width: 10),
+                                Text(word.reading, style: TextStyle(color: sheetScheme.onSurfaceVariant, fontSize: 12)),
+                                const Spacer(),
+                                Text(word.meaning, style: TextStyle(color: sheetScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
+                              ],
+                            ),
+                          ),
+                      ],
+                      const SizedBox(height: 24),
+                      if (!snapshot.isComplete && onSkipToUnit != null)
+                        FilledButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(true),
+                          style: expressivePrimaryButton(sheetContext),
+                          child: Text(sheetContext.l10n.t('Jump to Unit')),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.l10n
-                        .t('Unit {number}', {'number': unit.order})
-                        .toUpperCase(),
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 10,
-                      height: 1.2,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.1,
-                    ),
+            );
+          },
+        );
+        if (confirmed == true && onSkipToUnit != null) {
+          onSkipToUnit!(unit);
+        }
+      },
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: x.tile,
+          borderRadius: const BorderRadius.all(Radius.circular(22)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Row(
+            children: [
+              ProgressRing(
+                value: snapshot.progress,
+                size: 48,
+                strokeWidth: 6,
+                color: scheme.primary,
+                trackColor: scheme.outlineVariant.withValues(alpha: 0.35),
+                child: Text(
+                  '${snapshot.completed}/${snapshot.total}',
+                  style: TextStyle(
+                    color: x.ink,
+                    fontSize: 10.5,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    unit.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: x.ink,
-                      fontSize: 17,
-                      height: 1.2,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    unit.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 11.5,
-                      height: 1.2,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-            if (snapshot.isComplete)
-              Icon(Icons.check_circle_rounded, color: scheme.primary, size: 22),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n
+                          .t('Unit {number}', {'number': unit.order})
+                          .toUpperCase(),
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 10,
+                        height: 1.2,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      unit.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: x.ink,
+                        fontSize: 17,
+                        height: 1.2,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      unit.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 11.5,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (snapshot.isComplete)
+                Icon(Icons.check_circle_rounded, color: scheme.primary, size: 22),
+            ],
+          ),
         ),
       ),
     );

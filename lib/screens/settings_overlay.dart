@@ -39,12 +39,18 @@ class SettingsOverlay extends StatefulWidget {
     this.onHapticsChanged,
     this.onLanguageSelected,
     this.onResetUserData,
+    this.onResetPath,
+    this.pathModelId,
+    this.onChoosePathModel,
     this.learnerProfile = const LearnerProfileNotes(),
     this.onSaveLearnerProfile,
     super.key,
   });
   final LearnerProfileNotes learnerProfile;
   final ValueChanged<LearnerProfileNotes>? onSaveLearnerProfile;
+  final Future<void> Function()? onResetPath;
+  final String? pathModelId;
+  final ValueChanged<String?>? onChoosePathModel;
   final double designHeight;
   final bool externalApiEnabled;
   final bool streakEnabled;
@@ -102,6 +108,49 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
     );
     if (saved != null && saved.trim().length >= 20) {
       widget.onSaveSystemPrompt(saved);
+    }
+  }
+
+  Future<void> _choosePathModel() async {
+    final models = widget.installedModels;
+    final selected = await showModalBottomSheet<String?>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final scheme = sheetContext.scheme;
+        final x = ExpressiveColors.of(sheetContext);
+        return Container(
+          margin: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                sheetContext.l10n.t('Select Story Mode Model'),
+                style: TextStyle(color: x.ink, fontSize: 20, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                title: Text(sheetContext.l10n.t('Default / Auto'), style: TextStyle(fontWeight: FontWeight.w700, color: x.ink)),
+                onTap: () => Navigator.of(sheetContext).pop(null),
+              ),
+              for (final m in models)
+                ListTile(
+                  title: Text(m.id, style: TextStyle(fontWeight: FontWeight.w700, color: x.ink)),
+                  onTap: () => Navigator.of(sheetContext).pop(m.id),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (widget.onChoosePathModel != null && selected != widget.pathModelId) {
+      widget.onChoosePathModel!(selected);
     }
   }
 
@@ -308,6 +357,10 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             onEditSystemPrompt: _editSystemPrompt,
             onManageModels: _manageModels,
             installedModelCount: widget.installedModels.length,
+            onResetPath: widget.onResetPath,
+            pathModelId: widget.pathModelId,
+            onChoosePathModel: _choosePathModel,
+            onMessage: widget.onMessage,
           ),
         ),
       ],
@@ -466,6 +519,10 @@ class _FrostedPanel extends StatelessWidget {
     required this.onEditSystemPrompt,
     required this.onManageModels,
     required this.installedModelCount,
+    this.onResetPath,
+    this.pathModelId,
+    this.onChoosePathModel,
+    required this.onMessage,
   });
 
   final LearnerProfileNotes learnerProfile;
@@ -478,6 +535,10 @@ class _FrostedPanel extends StatelessWidget {
   final bool systemPromptCustomized;
   final int installedModelCount;
   final double resetProgress;
+  final Future<void> Function()? onResetPath;
+  final String? pathModelId;
+  final VoidCallback? onChoosePathModel;
+  final ValueChanged<String> onMessage;
   final ValueChanged<bool> onExternalApiChanged;
   final ValueChanged<bool> onStreakChanged;
   final ValueChanged<bool> onWifiChanged;
@@ -571,7 +632,7 @@ class _FrostedPanel extends StatelessWidget {
                       minHeight: constraints.maxHeight,
                     ),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment: MainAxisAlignment.start,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Column(
@@ -609,6 +670,7 @@ class _FrostedPanel extends StatelessWidget {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 16),
                         _SettingsRow(
                           label: l10n.t('Language'),
                           trailing: SizedBox(
@@ -622,6 +684,7 @@ class _FrostedPanel extends StatelessWidget {
                             ),
                           ),
                         ),
+                        const SizedBox(height: 16),
                         _SettingsRow(
                           label: l10n.t('Enable Streak Tracking'),
                           trailing: AnimatedToggle(
@@ -629,6 +692,7 @@ class _FrostedPanel extends StatelessWidget {
                             onChanged: onStreakChanged,
                           ),
                         ),
+                        const SizedBox(height: 16),
                         _SettingsRow(
                           label: l10n.t('Download over Wi-Fi only'),
                           trailing: AnimatedToggle(
@@ -636,6 +700,7 @@ class _FrostedPanel extends StatelessWidget {
                             onChanged: onWifiChanged,
                           ),
                         ),
+                        const SizedBox(height: 16),
                         _SettingsRow(
                           label: l10n.t('Haptic Feedback'),
                           trailing: AnimatedToggle(
@@ -643,6 +708,19 @@ class _FrostedPanel extends StatelessWidget {
                             onChanged: onHapticsChanged ?? (_) {},
                           ),
                         ),
+                        const SizedBox(height: 16),
+                        _SettingsRow(
+                          label: l10n.t('Story Mode Model'),
+                          trailing: SizedBox(
+                            width: 150,
+                            height: 28,
+                            child: _ActionPill(
+                              label: pathModelId ?? l10n.t('Default / Auto'),
+                              onTap: onChoosePathModel ?? () {},
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                         _SettingsRow(
                           label: l10n.t('Restart Onboarding'),
                           trailing: SizedBox(
@@ -651,6 +729,26 @@ class _FrostedPanel extends StatelessWidget {
                             child: _ActionPill(
                               label: l10n.t('Restart Now'),
                               onTap: onRestart,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _SettingsRow(
+                          label: l10n.t('Reset Learning Path'),
+                          trailing: SizedBox(
+                            width: 150,
+                            height: 28,
+                            child: _ActionPill(
+                              label: l10n.t('Reset Path'),
+                              onTap: () async {
+                                final reset = onResetPath;
+                                if (reset != null) {
+                                  await reset();
+                                  onMessage(l10n.t('Learning path reset successfully.'));
+                                } else {
+                                  onMessage(l10n.t('Learning path reset is not connected.'));
+                                }
+                              },
                             ),
                           ),
                         ),

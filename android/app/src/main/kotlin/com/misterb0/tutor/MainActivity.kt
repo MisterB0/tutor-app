@@ -453,11 +453,20 @@ class MainActivity : FlutterActivity() {
             result.error("invalid_argument", "modelId is required.", null)
             return
         }
-        val modelFile = modelDirectory.listFiles()?.firstOrNull {
+        val modelFile = modelDirectory.listFiles()?.filterIsInstance<File>()?.firstOrNull {
             it.nameWithoutExtension == modelId && it.extension == "litertlm"
         }
         if (modelFile == null) {
             result.error("model_missing", "Download this model before loading it.", null)
+            return
+        }
+        if (ModelDownloadService.isRunning) {
+            result.error("model_downloading", "The model is still downloading in the background. Please wait for the download to complete.", null)
+            return
+        }
+        if (modelFile.length() < 20L * 1024L * 1024L) {
+            modelFile.delete()
+            result.error("model_corrupt", "The downloaded model file is incomplete or corrupted. Please re-download it.", null)
             return
         }
         scope.launch {

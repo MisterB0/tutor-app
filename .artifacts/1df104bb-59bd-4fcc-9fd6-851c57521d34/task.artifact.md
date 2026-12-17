@@ -1,0 +1,4 @@
+- [/] Phase 1: Unit Replay & Practice Mode
+- [ ] Phase 2: Weak-Word Training ("Schwachstellen-Training")
+- [ ] Phase 3: Unit Progress Statistics Dialog
+- [ ] Phase 4: AI Generation Status Indicator

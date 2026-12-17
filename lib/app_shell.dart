@@ -21,6 +21,9 @@ import 'path/path_progress.dart';
 import 'path/path_settings.dart';
 import 'screens/dictionary_library_screen.dart';
 import 'screens/kana_screen.dart';
+import 'screens/lesson_screen.dart';
+import 'screens/placement_screen.dart';
+import 'path/placement.dart';
 import 'screens/chat_screen.dart';
 import 'screens/menu_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -81,6 +84,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   PathSnapshot? _pathSnapshot;
   String? _pathKanaRowId;
   String? _pathKanaScript;
+  String? _pathModelId;
   bool _returnToPathAfterTool = false;
   bool _externalApi = false;
   bool _streakEnabled = true;
@@ -165,10 +169,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'path_start_unit',
         'path_interests',
         'path_placement_done',
+        'path_model_id',
       ]);
       StartupTrace.mark('settings');
       final savedPrompt = settings['system_prompt'];
       final savedModel = settings['selected_model'];
+      final pathModelVal = settings['path_model_id']?.trim();
+      _pathModelId = pathModelVal == null || pathModelVal.isEmpty ? null : pathModelVal;
       final onboardingCompleted = settings['onboarding_completed'] == 'true';
       final streakEnabled = settings['streak_enabled'] != 'false';
       final wifiEnabled = settings['wifi_only_downloads'] != 'false';
@@ -290,9 +297,81 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     );
     if (mode == HomeMode.path) {
       await _refreshPath();
+      if (!_pathPreferences.placementDone) {
+        setState(() {
+          _activeTool = 'Placement';
+        });
+      }
     } else {
       _maybeShowModelSetupPrompt();
     }
+  }
+
+  PathNode? _activeLessonNode;
+
+  void _startPathLesson(PathNode node) {
+    Haptics.select();
+    setState(() {
+      _navDirection = 1;
+      _showMenu = false;
+      _activeTool = 'Lesson';
+      _activeLessonNode = node;
+      _returnToPathAfterTool = true;
+    });
+  }
+
+  Future<void> _finishPlacement(PlacementResult result) async {
+    Haptics.success();
+    final updatedPreferences = _pathPreferences.copyWith(
+      startUnitId: result.startUnit.id,
+      interests: result.interests,
+      placementDone: true,
+    );
+    _pathPreferences = updatedPreferences;
+    await _store?.setSetting('path_start_unit', result.startUnit.id);
+    await _store?.setSetting('path_interests', result.interests.join(','));
+    await _store?.setSetting('path_placement_done', '1');
+    await _store?.setSetting('learner_level', result.level.storageValue);
+
+    final skippedIds = PathProgress.nodesBeforeUnit(_pathCurriculum!, result.startUnit.id);
+    await _store?.markPathNodesDone(skippedIds);
+
+    await _refreshPath();
+    setState(() {
+      _activeTool = null;
+    });
+  }
+
+  Future<void> _resetPathMode() async {
+    Haptics.success();
+    await _store?.resetPathMode();
+    setState(() {
+      _pathPreferences = _pathPreferences.copyWith(
+        startUnitId: null,
+        interests: const [],
+        placementDone: false,
+      );
+      _showSettings = false;
+      _activeTool = 'Placement';
+    });
+    await _refreshPath();
+  }
+
+  Future<void> _skipToUnit(PathUnit unit) async {
+    Haptics.success();
+    final skippedIds = PathProgress.nodesBeforeUnit(_pathCurriculum!, unit.id);
+    await _store?.markPathNodesDone(skippedIds);
+    await _store?.setSetting('path_start_unit', unit.id);
+    await _store?.setSetting('path_placement_done', '1');
+    _pathPreferences = _pathPreferences.copyWith(startUnitId: unit.id, placementDone: true);
+    await _refreshPath();
+    setState(() {});
+  }
+
+  Future<void> _setPathModel(String? modelId) async {
+    Haptics.select();
+    setState(() => _pathModelId = modelId);
+    await _store?.setSetting('path_model_id', modelId ?? '');
   }
 
   /// Opens the Kana trainer on the row behind a path node and returns to the
@@ -1674,6 +1753,57 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
     setState(() => _modelOpen = !_modelOpen);
   }
 
+  Widget _buildActiveTool(BuildContext context, ColorScheme scheme) {
+    if (_store == null) {
+      return Center(
+        child: CircularProgressIndicator(color: scheme.primary),
+      );
+    }
+    if (_activeTool == 'Dictionary') {
+      return DictionaryLibraryScreen(
+        key: const ValueKey('dictionary-library'),
+        store: _store!,
+        onBack: _closeStudyTool,
+        onOpenDeck: _openFlashcardsSet,
+      );
+    }
+    if (_activeTool == 'Kana') {
+      return KanaScreen(
+        key: ValueKey('kana-screen-$_pathKanaRowId-$_pathKanaScript'),
+        store: _store!,
+        onBack: _closeStudyTool,
+        onRecordActivity: _recordLearningActivity,
+        initialRowId: _pathKanaRowId,
+        initialScript: _pathKanaScript,
+      );
+    }
+    if (_activeTool == 'Lesson' && _activeLessonNode != null && _pathCurriculum != null) {
+      return LessonScreen(
+        key: ValueKey('lesson-${_activeLessonNode!.id}'),
+        node: _activeLessonNode!,
+        curriculum: _pathCurriculum!,
+        store: _store!,
+        onBack: _closeStudyTool,
+        onRecordActivity: _recordLearningActivity,
+      );
+    }
+    if (_activeTool == 'Placement' && _pathCurriculum != null) {
+      return PlacementScreen(
+        key: const ValueKey('placement'),
+        curriculum: _pathCurriculum!,
+        onCompleted: _finishPlacement,
+        onBack: _closeStudyTool,
+      );
+    }
+    return StudyLibraryScreen(
+      key: ValueKey('study-$_activeTool-$_pendingStudySetId'),
+      tool: _activeTool!,
+      store: _store!,
+      initialSetId: _pendingStudySetId,
+      onBack: _closeStudyTool,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
@@ -1729,39 +1859,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                 onSelect: _onMenuAction,
                               )
                             : _activeTool != null
-                            ? _store == null
-                                  ? Center(
-                                      child: CircularProgressIndicator(
-                                        color: scheme.primary,
-                                      ),
-                                    )
-                                  : _activeTool == 'Dictionary'
-                                  ? DictionaryLibraryScreen(
-                                      key: const ValueKey('dictionary-library'),
-                                      store: _store!,
-                                      onBack: _closeStudyTool,
-                                      onOpenDeck: _openFlashcardsSet,
-                                    )
-                                  : _activeTool == 'Kana'
-                                  ? KanaScreen(
-                                      key: ValueKey(
-                                        'kana-screen-$_pathKanaRowId-$_pathKanaScript',
-                                      ),
-                                      store: _store!,
-                                      onBack: _closeStudyTool,
-                                      onRecordActivity: _recordLearningActivity,
-                                      initialRowId: _pathKanaRowId,
-                                      initialScript: _pathKanaScript,
-                                    )
-                                  : StudyLibraryScreen(
-                                      key: ValueKey(
-                                        'study-$_activeTool-$_pendingStudySetId',
-                                      ),
-                                      tool: _activeTool!,
-                                      store: _store!,
-                                      initialSetId: _pendingStudySetId,
-                                      onBack: _closeStudyTool,
-                                    )
+                            ? _buildActiveTool(context, scheme)
                             : _homeMode == HomeMode.path
                             ? _pathCurriculum == null || _pathSnapshot == null
                                   ? Center(
@@ -1779,6 +1877,8 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                       onOpenMenu: _openMenu,
                                       onOpenStreak: _openStreak,
                                       onStartKana: _startPathKana,
+                                      onStartLesson: _startPathLesson,
+                                      onSkipToUnit: _skipToUnit,
                                       streakCount: _streakEnabled
                                           ? _streakCount
                                           : null,
@@ -1807,7 +1907,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                       ),
                       if (!_showOnboarding &&
                           _activeTool == null &&
-                          _homeMode == HomeMode.chat)
+                          (_homeMode == HomeMode.chat || _homeMode == HomeMode.path))
                         IgnorePointer(
                           ignoring: _showStreak,
                           child: AnimatedOpacity(
@@ -1930,6 +2030,9 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                               onDeleteModel: _deleteModel,
                               onRestartOnboarding: _restartOnboarding,
                               onResetUserData: _resetUserData,
+                              onResetPath: _resetPathMode,
+                              pathModelId: _pathModelId,
+                              onChoosePathModel: _setPathModel,
                             ),
                           ),
                         ),

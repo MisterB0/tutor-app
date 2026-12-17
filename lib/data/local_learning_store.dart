@@ -831,6 +831,18 @@ class LocalLearningStore {
     });
   }
 
+  Future<void> resetPathMode() async {
+    await _db.transaction((txn) async {
+      await txn.delete('path_sessions');
+      await txn.delete('path_jobs');
+      await txn.delete('path_word_stats');
+      await txn.delete('path_lessons');
+    });
+    await setSetting('path_start_unit', '');
+    await setSetting('path_interests', '');
+    await setSetting('path_placement_done', '0');
+  }
+
   Future<String> saveFlashcardSet({
     required String? conversationId,
     required String title,
