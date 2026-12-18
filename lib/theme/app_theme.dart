@@ -78,6 +78,14 @@ class ExpressiveColors extends ThemeExtension<ExpressiveColors> {
   final Color onPractice;
   final Color practiceContainer;
 
+  /// Semantic aliases for success/error feedback:
+  Color get success => know;
+  Color get onSuccess => onKnow;
+  Color get successContainer => knowContainer;
+  Color get error => practice;
+  Color get onError => onPractice;
+  Color get errorContainer => practiceContainer;
+
   static ExpressiveColors of(BuildContext context) =>
       Theme.of(context).extension<ExpressiveColors>() ??
       AppThemes.expressiveFor(AppThemeId.sakura, Brightness.light);
