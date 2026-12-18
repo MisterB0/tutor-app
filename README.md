@@ -16,26 +16,16 @@ No account and no cloud AI. Once the model is downloaded, you can learn offline.
 | Gemma 4 E2B | about 2.5 GB | more devices |
 | Gemma 4 E4B | about 3.6 GB | best answers, needs a stronger phone |
 
-<!--
-## Screenshots
-Add your images to docs/screenshots/ and remove this comment.
-
-<p>
-  <img src="docs/screenshots/chat.png" width="24%" alt="Chat">
-  <img src="docs/screenshots/flashcards.png" width="24%" alt="Flashcards">
-  <img src="docs/screenshots/quiz.png" width="24%" alt="Quiz">
-  <img src="docs/screenshots/streak.png" width="24%" alt="Streak">
-</p>
--->
-
 ## Features
 
+- **Story Mode (Guided Learning Path):** a 2-mode app (Chat | Path) with an S-curve path of 8 structured units and 30+ lessons (Hiragana, Greetings, Self-Introduction, Katakana, Numbers, Food/Ordering, Everyday Verbs, Places). Operates 100% offline with a fixed curriculum and uses on-device Gemma to personalize sentences when available. Includes 7 exercise types (Word cards, Match pairs, Multiple choice, Audio listen, Sentence building tiles, Cloze fill-in-the-blank, Dialogue practice), Romaji toggle, unit statistics, unit jumping, practice mode, mistake tracking, and automatic SM-2 flashcard deck generation per unit.
 - **AI tutor chat:** ask about words, grammar and everyday phrases. You can attach images, and search or export past chats. Long chats are compacted automatically: older turns become a short memory summary marked by a "Compacted Chat" divider, so the tutor keeps the context without overflowing the on-device model.
+- **Placement & Onboarding:** experience-tailored placement setup (beginner, kana, basics, advanced) with optional level assessment quiz and interest selection.
 - **Flashcards:** spaced repetition (SM-2 style), so cards come back when you need them.
-- **Kana trainer:** all 46 hiragana and 46 katakana in 10 rows, in the app's Material 3 Expressive style with animated stroke order, lessons, 4-option recognition and listening drills, and a writing session that rates each traced character through SM-2. Each lesson ends on a stats page with characters, strokes, time and row mastery. Rows unlock at 80% mastery, and both recognising and writing a character are scheduled with SM-2. No model or internet needed.
-- **Quizzes:** practice and review your mistakes.
+- **Kana trainer:** all 46 hiragana and 46 katakana in 10 rows, in the app's Material 3 Expressive style with animated stroke order, lessons, 4-option recognition and listening drills, and a writing session that rates each traced character through SM-2.
+- **Quizzes:** practice and review your mistakes with Material 3 Expressive animations.
 - **Dictionary:** offline Japanese-English dictionary (JMdict, downloaded once). Search with kanji, kana, romaji or English, listen to native Japanese pronunciation (TTS), and add words to a deck.
-- **Learner profile:** save your goal, level, grammar focus and common mistakes. The tutor uses these notes to tailor its answers and can update them dynamically via tools.
+- **Learner profile:** save your goal, level, grammar focus and common mistakes. The tutor uses these notes to tailor its answers.
 - **Streaks:** calendar, statistics and a personal goal.
 - **Themes:** Sakura, Olive and Sea, each in light and dark.
 - **Interface languages:** English, German, Spanish, French, Italian, Portuguese, Russian, Japanese, Korean, Simplified and Traditional Chinese.
@@ -51,18 +41,18 @@ The AI runs on your device, and your chats, cards and progress are stored locall
 - [x] Offline Japanese Text-To-Speech (TTS) pronunciation in dictionary
 - [x] Token-based context compression for long chats with a persistent memory summary
 - [x] Offline kana trainer (hiragana & katakana) with stroke-order animations, tracing and SM-2
+- [x] Learning Path customized to the User's Skill and Knowledge (Story Mode)
+- [x] Dual Mode Switcher (Chat Mode | Path Mode) with full offline support and optional AI personalization
 - [ ] More languages
-- [ ] Learning Path customized to the Users Skill and Knowledge
-- [ ] 2 Modes: Chat Mode (Already implemented) and Path Mode (Fully custom generated Learning Path)
 
 ## Tech stack
 
 - [Flutter](https://flutter.dev) / Dart
-- [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) for on-device inference, the same runtime family used by [Google AI Edge Gallery](https://github.com/google-ai-edge/gallery)
+- [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) for on-device inference
 - Gemma 4 models from the [LiteRT community on Hugging Face](https://huggingface.co/litert-community)
 - SQLite (`sqflite`) for local data
 - Kotlin platform channels between Flutter and Android
-- Designed using principles from https://m3.material.io
+- Designed using principles from Material 3 Expressive (m3.material.io)
 
 ## Build from source
 
@@ -80,7 +70,3 @@ See [PROJECT_GUIDE.md](PROJECT_GUIDE.md) for what each file does.
 ## License and attribution
 
 The code is licensed under the [Apache License 2.0](LICENSE).
-
-The dictionary uses JMdict New Generation data, copyright the Electronic Dictionary Research and Development Group (EDRDG), under CC BY-SA 4.0. EDRDG does not endorse this app. See the [JMdict source](https://www.edrdg.org/wiki/JMdict_Next_Generation.html) and [EDRDG license](https://www.edrdg.org/edrdg/licence.html).
-
-The kana stroke-order data in `assets/kana/strokes.json` is derived from [KanjiVG](https://kanjivg.tagaini.net/), copyright Ulrich Apel, under CC BY-SA 3.0.
