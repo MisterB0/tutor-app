@@ -5,15 +5,21 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../data/local_learning_store.dart';
+import '../kana/romaji.dart';
 import '../l10n/app_localizations.dart';
 import '../path/curriculum.dart';
 import '../path/lesson_builder.dart';
 import '../path/path_models.dart';
 import '../path/path_progress.dart';
+import '../path/path_settings.dart';
 import '../theme/app_theme.dart';
+import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
+import '../widgets/feedback_bar.dart';
+import '../widgets/practice_frame.dart';
+import '../widgets/result_view.dart';
 
 class LessonScreen extends StatefulWidget {
   const LessonScreen({
@@ -36,7 +42,7 @@ class LessonScreen extends StatefulWidget {
 }
 
 class _LessonScreenState extends State<LessonScreen> {
-  late final List<PathExercise> _exercises = LessonBuilder.build(
+  late List<PathExercise> _exercises = LessonBuilder.build(
     node: widget.node,
     words: widget.curriculum.wordsFor(widget.node),
     sentences: widget.curriculum.sentencesFor(widget.node),
@@ -45,14 +51,22 @@ class _LessonScreenState extends State<LessonScreen> {
     listeningAvailable: true,
   );
 
+  final List<PathExercise> _repeatQueue = [];
+  late final DateTime _startTime = DateTime.now();
+  Duration _elapsedTime = Duration.zero;
+
   int _currentIndex = 0;
-  int _mistakes = 0;
+  int _firstAttemptMistakes = 0;
+  int _totalMistakes = 0;
   bool _completed = false;
   int _stars = 3;
   bool _showRomaji = true;
 
   int? _selectedChoiceIndex;
+  bool _answered = false;
   bool _answeredCorrectly = false;
+  bool _isRepeatRun = false;
+
   final List<String> _selectedSentenceTiles = [];
   late List<String> _availableSentenceTiles = [];
 
@@ -63,115 +77,93 @@ class _LessonScreenState extends State<LessonScreen> {
   @override
   void initState() {
     super.initState();
+    _loadPreferences();
     _initExerciseState();
+  }
+
+  Future<void> _loadPreferences() async {
+    final prefs = await widget.store.loadPathPreferences();
+    if (mounted) {
+      setState(() => _showRomaji = prefs.showRomaji);
+    }
+  }
+
+  Future<void> _toggleRomaji() async {
+    Haptics.tap();
+    final newSetting = !_showRomaji;
+    setState(() => _showRomaji = newSetting);
+    final prefs = await widget.store.loadPathPreferences();
+    await widget.store.savePathPreferences(prefs.copyWith(showRomaji: newSetting));
   }
 
   void _initExerciseState() {
     _selectedChoiceIndex = null;
+    _answered = false;
     _answeredCorrectly = false;
     _selectedSentenceTiles.clear();
     _matchSelectedLeftWordId = null;
     _matchedPairWordIds.clear();
-    if (_exercises.isNotEmpty && _currentIndex < _exercises.length) {
-      final ex = _exercises[_currentIndex];
-      if (ex is PathSentenceExercise) {
-        _availableSentenceTiles = List.of(ex.tiles);
-      }
+
+    final ex = _currentExercise;
+    if (ex != null && ex is PathSentenceExercise) {
+      _availableSentenceTiles = List.of(ex.tiles);
     }
   }
 
-  String _toRomaji(String text) {
-    const map = {
-      'おはよう': 'ohayou',
-      'こんにちは': 'konnichiwa',
-      'こんばんは': 'konbanwa',
-      'おやすみなさい': 'oyasuminasai',
-      'さようなら': 'sayounara',
-      'またね': 'matane',
-      'ありがとう': 'arigatou',
-      'どういたしまして': 'douitashimashite',
-      'すみません': 'sumimasen',
-      'ごめんなさい': 'gomennasai',
-      'はい': 'hai',
-      'いいえ': 'iie',
-      'おげんきですか': 'ogenkidesu ka',
-      'げんきです': 'genkidesu',
-      'ひさしぶり': 'hisashiburi',
-      'はじめまして': 'hajimemashite',
-      'おねがいします': 'onegaishimasu',
-      'どうぞ': 'douzo',
-      'おつかれさまです': 'otsukaresamadesu',
-      'いらっしゃいませ': 'irasshaimase',
-      'ただいま': 'tadaima',
-      'おかえりなさい': 'okaerinasai',
-      'いただきます': 'itadakimasu',
-      'ごちそうさまでした': 'gochisousamadeshita',
-      'わたし': 'watashi',
-      'あなた': 'anata',
-      'なまえ': 'namae',
-      'がくせい': 'gakusei',
-      'せんせい': 'sensei',
-      'ともだち': 'tomodachi',
-      'にほん': 'nihon',
-      'くに': 'kuni',
-      'から': 'kara',
-      'きました': 'kimashita',
-      'こちら': 'kochira',
-      'さん': 'san',
-      'さい': 'sai',
-      'しゅみ': 'shumi',
-      'おんがく': 'ongaku',
-      'えいが': 'eiga',
-      'よむ': 'yomu',
-      'きく': 'kiku',
-      'にほんご': 'nihongo',
-      'えいご': 'eigo',
-      'はなします': 'hanashimasu',
-      'すこし': 'sukoshi',
-      'べんきょう': 'benkyou',
-      'まいにち': 'mainichi',
-    };
-    final cleaned = text.replaceAll(RegExp(r'[。、！？!?.,]'), '').trim();
-    if (map.containsKey(cleaned)) return map[cleaned]!;
-
-    const charMap = {
-      'あ': 'a', 'い': 'i', 'う': 'u', 'え': 'e', 'お': 'o',
-      'か': 'ka', 'き': 'ki', 'く': 'ku', 'け': 'ke', 'こ': 'ko',
-      'さ': 'sa', 'し': 'shi', 'す': 'su', 'せ': 'se', 'そ': 'so',
-      'た': 'ta', 'ち': 'chi', 'つ': 'tsu', 'て': 'te', 'と': 'to',
-      'な': 'na', 'に': 'ni', 'ぬ': 'nu', 'ね': 'ne', 'の': 'no',
-      'は': 'ha', 'ひ': 'hi', 'ふ': 'fu', 'へ': 'he', 'ほ': 'ho',
-      'ま': 'ma', 'み': 'mi', 'む': 'mu', 'め': 'me', 'も': 'mo',
-      'や': 'ya', 'ゆ': 'yu', 'よ': 'yo',
-      'ら': 'ra', 'り': 'ri', 'る': 'ru', 'れ': 're', 'ろ': 'ro',
-      'わ': 'wa', 'を': 'wo', 'ん': 'n',
-      'が': 'ga', 'ぎ': 'gi', 'ぐ': 'gu', 'げ': 'ge', 'ご': 'go',
-      'ざ': 'za', 'じ': 'ji', 'ず': 'zu', 'ぜ': 'ze', 'ぞ': 'zo',
-      'だ': 'da', 'ぢ': 'ji', 'づ': 'zu', 'で': 'de', 'ど': 'do',
-      'ば': 'ba', 'び': 'bi', 'ぶ': 'bu', 'べ': 'be', 'ぼ': 'bo',
-      'ぱ': 'pa', 'ぴ': 'pi', 'ぷ': 'pu', 'ぺ': 'pe', 'ぽ': 'po',
-      'っ': '', ' ': ' ',
-    };
-
-    final buffer = StringBuffer();
-    for (final rune in cleaned.runes) {
-      final char = String.fromCharCode(rune);
-      buffer.write(charMap[char] ?? char);
+  PathExercise? get _currentExercise {
+    if (_exercises.isEmpty) return null;
+    if (_currentIndex < _exercises.length) {
+      return _exercises[_currentIndex];
     }
-    return buffer.toString();
+    return null;
+  }
+
+  double get _progress {
+    if (_exercises.isEmpty) return 1.0;
+    final total = _exercises.length;
+    return (_currentIndex / total).clamp(0.0, 1.0);
+  }
+
+  Future<void> _handleCloseRequested() async {
+    final canPopWithoutConfirm = _completed || (_currentIndex == 0 && !_answered);
+    if (canPopWithoutConfirm) {
+      widget.onBack();
+      return;
+    }
+
+    final shouldLeave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: const RoundedRectangleBorder(borderRadius: ExpressiveMetrics.borderRadiusL),
+        title: Text(context.l10n.t('Leave lesson?')),
+        content: Text(context.l10n.t('Your progress in this lesson will be lost.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(context.l10n.t('Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(context.l10n.t('Leave')),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldLeave == true && mounted) {
+      widget.onBack();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.scheme;
-
     if (_completed) {
       return _buildCompletionScreen(context);
     }
 
     if (_exercises.isEmpty) {
       return Scaffold(
-        backgroundColor: scheme.surface,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: AppBar(title: Text(widget.node.title)),
         body: Center(
           child: Text(context.l10n.t('No exercises available for this lesson.')),
@@ -179,91 +171,129 @@ class _LessonScreenState extends State<LessonScreen> {
       );
     }
 
-    final exercise = _exercises[_currentIndex];
+    final exercise = _currentExercise;
+    if (exercise == null) {
+      return const SizedBox.shrink();
+    }
 
-    return Scaffold(
-      backgroundColor: scheme.surface,
-      appBar: AppBar(
-        backgroundColor: scheme.surface,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: widget.onBack,
-        ),
-        title: Row(
-          children: [
-            Expanded(
-              child: LinearProgressIndicator(
-                value: (_currentIndex + 1) / _exercises.length,
-                backgroundColor: scheme.surfaceContainerHighest,
-                color: scheme.primary,
-                borderRadius: BorderRadius.circular(4),
-              ),
+    final canPopWithoutConfirm = _completed || (_currentIndex == 0 && !_answered);
+
+    return PopScope(
+      canPop: canPopWithoutConfirm,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        unawaited(_handleCloseRequested());
+      },
+      child: PracticeFrame(
+        progress: _progress,
+        onClose: () => unawaited(_handleCloseRequested()),
+        title: widget.node.title,
+        stepKey: ValueKey('step_$_currentIndex'),
+      headerChips: [
+        InkWell(
+          onTap: _toggleRomaji,
+          borderRadius: ExpressiveMetrics.borderRadiusS,
+          child: Container(
+            constraints: const BoxConstraints(
+              minWidth: ExpressiveMetrics.minTouchTarget,
+              minHeight: ExpressiveMetrics.minTouchTarget,
             ),
-            const SizedBox(width: 12),
-            InkWell(
-              onTap: () {
-                Haptics.tap();
-                setState(() => _showRomaji = !_showRomaji);
-              },
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: _showRomaji ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _showRomaji ? Icons.translate_rounded : Icons.g_translate_outlined,
+                  size: 18,
+                  color: _showRomaji
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
-                child: Text(
+                const SizedBox(width: 4),
+                Text(
                   'Romaji',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: _showRomaji ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+                    color: _showRomaji
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.node.title,
-                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: _buildExerciseContent(context, exercise),
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _canProceed(exercise) ? () => _onNext() : null,
-                style: expressivePrimaryButton(context),
-                child: Text(
-                  _currentIndex == _exercises.length - 1
-                      ? context.l10n.t('Finish')
-                      : context.l10n.t('Continue'),
-                ),
-              ),
-            ],
           ),
         ),
+      ],
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
+        child: _buildExerciseContent(context, exercise),
       ),
-    );
-  }
+      bottomBar: _buildBottomBar(context, exercise),
+    ),
+  );
+}
 
-  bool _canProceed(PathExercise exercise) {
-    if (!exercise.graded) return true;
-    if (_answeredCorrectly) return true;
-    if (exercise is PathWordCardsExercise || exercise is PathDialogueExercise) return true;
-    return false;
+  Widget? _buildBottomBar(BuildContext context, PathExercise exercise) {
+    if (!exercise.graded || exercise is PathWordCardsExercise || exercise is PathDialogueExercise) {
+      return Container(
+        padding: EdgeInsets.only(
+          left: ExpressiveMetrics.spacingL,
+          right: ExpressiveMetrics.spacingL,
+          top: ExpressiveMetrics.spacingM,
+          bottom: MediaQuery.of(context).padding.bottom + ExpressiveMetrics.spacingM,
+        ),
+        child: SizedBox(
+          height: ExpressiveMetrics.minTouchTarget,
+          child: FilledButton(
+            onPressed: () => _onNext(),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              shape: const RoundedRectangleBorder(
+                borderRadius: ExpressiveMetrics.borderRadiusM,
+              ),
+            ),
+            child: Text(
+              _currentIndex == _exercises.length - 1
+                  ? context.l10n.t('Finish')
+                  : context.l10n.t('Continue'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (!_answered) {
+      return null;
+    }
+
+    String? correctTitle;
+    String? correctSubtitle;
+
+    if (!_answeredCorrectly) {
+      if (exercise is PathChoiceExercise) {
+        correctTitle = 'Richtige Antwort: ${exercise.options[exercise.answerIndex]}';
+      } else if (exercise is PathListenExercise) {
+        correctTitle = 'Richtige Antwort: ${exercise.word.writing} (${exercise.word.meaning})';
+      } else if (exercise is PathSentenceExercise) {
+        correctTitle = 'Richtige Antwort: ${exercise.answer.join(" ")}';
+      } else if (exercise is PathClozeExercise) {
+        correctTitle = 'Richtige Antwort: ${exercise.options[exercise.answerIndex]}';
+      }
+    }
+
+    return FeedbackBar(
+      isCorrect: _answeredCorrectly,
+      correctAnswerTitle: correctTitle,
+      correctAnswerSubtitle: correctSubtitle,
+      buttonText: _currentIndex == _exercises.length - 1
+          ? context.l10n.t('Finish')
+          : context.l10n.t('Continue'),
+      onContinue: _onNext,
+    );
   }
 
   Widget _buildOptionTile({
@@ -272,46 +302,77 @@ class _LessonScreenState extends State<LessonScreen> {
     required int index,
     required int answerIndex,
     required VoidCallback onTap,
+    String? overrideRomaji,
   }) {
-    final reading = _showRomaji ? _toRomaji(text) : null;
+    final x = ExpressiveColors.of(context);
+    final reading = _showRomaji ? Romaji.toRomaji(text, overrideRomaji: overrideRomaji) : null;
     final isSelected = _selectedChoiceIndex == index;
     final isCorrect = index == answerIndex;
-    final color = isSelected
-        ? (isCorrect ? Colors.green.shade100 : Colors.red.shade100)
-        : context.scheme.surfaceContainerHigh;
+
+    Color bgColor = x.tile;
+    Color fgColor = x.ink;
+    Widget? icon;
+
+    if (_answered) {
+      if (isSelected) {
+        if (isCorrect) {
+          bgColor = x.successContainer;
+          fgColor = x.success;
+          icon = Icon(Icons.check_circle_rounded, color: x.success, size: 24);
+        } else {
+          bgColor = x.errorContainer;
+          fgColor = x.error;
+          icon = Icon(Icons.cancel_rounded, color: x.error, size: 24);
+        }
+      } else if (isCorrect) {
+        bgColor = x.successContainer.withValues(alpha: 0.5);
+        fgColor = x.success;
+        icon = Icon(Icons.check_circle_outline_rounded, color: x.success, size: 24);
+      }
+    }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingM),
       child: SizedBox(
         width: double.infinity,
         child: ExpressiveTile(
-          color: color,
-          radius: BorderRadius.circular(18),
+          color: bgColor,
+          radius: ExpressiveMetrics.borderRadiusM,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           onTap: onTap,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: Row(
             children: [
-              Text(
-                text,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: context.scheme.onSurface,
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      text,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: fgColor,
+                      ),
+                    ),
+                    if (reading != null && reading.isNotEmpty && reading != text) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        reading,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: fgColor.withValues(alpha: 0.8),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (reading != null && reading.isNotEmpty && reading != text) ...[
-                const SizedBox(height: 2),
-                Text(
-                  reading,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: context.scheme.onSurfaceVariant,
-                  ),
-                ),
+              if (icon != null) ...[
+                const SizedBox(width: ExpressiveMetrics.spacingS),
+                icon,
               ],
             ],
           ),
@@ -321,39 +382,62 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   Widget _buildExerciseContent(BuildContext context, PathExercise exercise) {
+    final x = ExpressiveColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
+
     switch (exercise) {
       case PathWordCardsExercise(:final words):
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.l10n.t('New Vocabulary'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 16),
+            Text(
+              context.l10n.t('New Vocabulary'),
+              style: ExpressiveMetrics.titleLarge(context),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingL),
             for (final word in words)
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingM),
                 child: SizedBox(
                   width: double.infinity,
                   child: ExpressiveTile(
-                    color: context.scheme.surfaceContainerHigh,
-                    radius: BorderRadius.circular(16),
+                    color: x.tile,
+                    radius: ExpressiveMetrics.borderRadiusM,
                     onTap: () => unawaited(JapaneseTts.instance.speak(word.writing)),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.all(ExpressiveMetrics.spacingM),
                       child: Row(
                         children: [
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(word.writing, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                                Text(
+                                  word.writing,
+                                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                                ),
                                 if (_showRomaji)
-                                  Text(_toRomaji(word.writing), style: TextStyle(color: context.scheme.onSurfaceVariant, fontSize: 13, fontWeight: FontWeight.w600)),
+                                  Text(
+                                    Romaji.toRomaji(word.writing, overrideRomaji: word.reading),
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
-                          Text(word.meaning, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                          const SizedBox(width: 8),
-                          const Icon(Icons.volume_up),
+                          Text(
+                            word.meaning,
+                            style: TextStyle(
+                              color: x.ink,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: ExpressiveMetrics.spacingS),
+                          Icon(Icons.volume_up_rounded, color: scheme.primary),
                         ],
                       ),
                     ),
@@ -365,15 +449,19 @@ class _LessonScreenState extends State<LessonScreen> {
       case PathMatchExercise(:final pairs):
         final unmatchedPairs = pairs.where((p) => !_matchedPairWordIds.contains(p.wordId)).toList();
         final isFinished = unmatchedPairs.isEmpty;
-        if (isFinished && !_answeredCorrectly) {
+        if (isFinished && !_answered) {
+          _answered = true;
           _answeredCorrectly = true;
         }
         final shuffledRight = List.of(pairs)..shuffle(math.Random(_currentIndex));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.l10n.t('Match the pairs'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 16),
+            Text(
+              context.l10n.t('Match the pairs'),
+              style: ExpressiveMetrics.titleMedium(context),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingL),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -384,15 +472,15 @@ class _LessonScreenState extends State<LessonScreen> {
                       for (final pair in pairs)
                         if (!_matchedPairWordIds.contains(pair.wordId))
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingS),
                             child: SizedBox(
                               height: 76,
                               width: double.infinity,
                               child: ExpressiveTile(
                                 color: _matchSelectedLeftWordId == pair.wordId
-                                    ? context.scheme.primaryContainer
-                                    : context.scheme.surfaceContainerHigh,
-                                radius: BorderRadius.circular(16),
+                                    ? scheme.primaryContainer
+                                    : x.tile,
+                                radius: ExpressiveMetrics.borderRadiusM,
                                 onTap: () {
                                   Haptics.tap();
                                   setState(() => _matchSelectedLeftWordId = pair.wordId);
@@ -401,9 +489,25 @@ class _LessonScreenState extends State<LessonScreen> {
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(pair.left, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                                      Text(
+                                        pair.left,
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w800,
+                                          color: _matchSelectedLeftWordId == pair.wordId
+                                              ? scheme.onPrimaryContainer
+                                              : x.ink,
+                                        ),
+                                      ),
                                       if (_showRomaji)
-                                        Text(_toRomaji(pair.left), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.scheme.onSurfaceVariant)),
+                                        Text(
+                                          Romaji.toRomaji(pair.left),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
                                     ],
                                   ),
                                 ),
@@ -413,7 +517,7 @@ class _LessonScreenState extends State<LessonScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: ExpressiveMetrics.spacingM),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -421,26 +525,31 @@ class _LessonScreenState extends State<LessonScreen> {
                       for (final pair in shuffledRight)
                         if (!_matchedPairWordIds.contains(pair.wordId))
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingS),
                             child: SizedBox(
                               height: 76,
                               width: double.infinity,
                               child: ExpressiveTile(
-                                color: context.scheme.surfaceContainerHigh,
-                                radius: BorderRadius.circular(16),
+                                color: x.tile,
+                                radius: ExpressiveMetrics.borderRadiusM,
                                 onTap: () {
                                   if (_matchSelectedLeftWordId == null) return;
                                   Haptics.tap();
                                   setState(() {
                                     if (_matchSelectedLeftWordId == pair.wordId) {
                                       _matchedPairWordIds.add(pair.wordId);
+                                      unawaited(widget.store.recordPathWordResult(wordId: pair.wordId, correct: true));
                                       _matchSelectedLeftWordId = null;
                                       if (_matchedPairWordIds.length == pairs.length) {
+                                        _answered = true;
                                         _answeredCorrectly = true;
                                       }
                                     } else {
                                       Haptics.warning();
-                                      _mistakes++;
+                                      if (_matchSelectedLeftWordId != null) {
+                                        unawaited(widget.store.recordPathWordResult(wordId: _matchSelectedLeftWordId!, correct: false));
+                                      }
+                                      _recordMistake();
                                       _matchSelectedLeftWordId = null;
                                     }
                                   });
@@ -453,7 +562,11 @@ class _LessonScreenState extends State<LessonScreen> {
                                       textAlign: TextAlign.center,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: x.ink,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -471,37 +584,57 @@ class _LessonScreenState extends State<LessonScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.l10n.t('Select the correct meaning'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 24),
+            Text(
+              context.l10n.t('Select the correct meaning'),
+              style: ExpressiveMetrics.titleMedium(context),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingXL),
             Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(prompt, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
+                  Text(
+                    prompt,
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      color: x.ink,
+                    ),
+                  ),
                   if (_showRomaji) ...[
                     const SizedBox(height: 6),
-                    Text(_toRomaji(prompt), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.scheme.onSurfaceVariant)),
+                    Text(
+                      Romaji.toRomaji(prompt),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ],
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: ExpressiveMetrics.spacingXXL),
             for (var i = 0; i < options.length; i++)
               _buildOptionTile(
                 context: context,
                 text: options[i],
                 index: i,
                 answerIndex: answerIndex,
-                onTap: _answeredCorrectly
+                onTap: _answered
                     ? () {}
                     : () {
-                        Haptics.tap();
+                        final isCorrect = i == answerIndex;
+                        _recordAnswerResult(exercise, isCorrect);
                         setState(() {
                           _selectedChoiceIndex = i;
-                          if (i == answerIndex) {
+                          _answered = true;
+                          if (isCorrect) {
                             _answeredCorrectly = true;
                           } else {
-                            _mistakes++;
+                            _answeredCorrectly = false;
+                            _recordMistake();
                           }
                         });
                       },
@@ -512,36 +645,42 @@ class _LessonScreenState extends State<LessonScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.l10n.t('Listen and choose'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 32),
+            Text(
+              context.l10n.t('Listen and choose'),
+              style: ExpressiveMetrics.titleMedium(context),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingXXL),
             Center(
               child: IconButton.filled(
                 onPressed: () => unawaited(JapaneseTts.instance.speak(word.writing)),
-                icon: const Icon(Icons.volume_up, size: 48),
+                icon: const Icon(Icons.volume_up_rounded, size: 48),
                 style: IconButton.styleFrom(
                   fixedSize: const Size(96, 96),
-                  backgroundColor: context.scheme.primary,
-                  foregroundColor: context.scheme.onPrimary,
+                  backgroundColor: scheme.primary,
+                  foregroundColor: scheme.onPrimary,
                 ),
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: ExpressiveMetrics.spacingXXL),
             for (var i = 0; i < options.length; i++)
               _buildOptionTile(
                 context: context,
                 text: options[i],
                 index: i,
                 answerIndex: answerIndex,
-                onTap: _answeredCorrectly
+                onTap: _answered
                     ? () {}
                     : () {
-                        Haptics.tap();
+                        final isCorrect = i == answerIndex;
+                        _recordAnswerResult(exercise, isCorrect);
                         setState(() {
                           _selectedChoiceIndex = i;
-                          if (i == answerIndex) {
+                          _answered = true;
+                          if (isCorrect) {
                             _answeredCorrectly = true;
                           } else {
-                            _mistakes++;
+                            _answeredCorrectly = false;
+                            _recordMistake();
                           }
                         });
                       },
@@ -552,61 +691,83 @@ class _LessonScreenState extends State<LessonScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.l10n.t('Build the sentence'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Text(sentence.en, style: TextStyle(color: context.scheme.onSurfaceVariant, fontSize: 16)),
+            Text(
+              context.l10n.t('Build the sentence'),
+              style: ExpressiveMetrics.titleMedium(context),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingS),
+            Text(
+              sentence.en,
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 16),
+            ),
             if (_showRomaji) ...[
               const SizedBox(height: 4),
-              Text(_toRomaji(sentence.ja), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.scheme.onSurface)),
+              Text(
+                Romaji.toRomaji(sentence.ja),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: x.ink,
+                ),
+              ),
             ],
-            const SizedBox(height: 32),
+            const SizedBox(height: ExpressiveMetrics.spacingXXL),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
               constraints: const BoxConstraints(minHeight: 80),
               decoration: BoxDecoration(
-                border: Border.all(color: context.scheme.outlineVariant),
-                borderRadius: BorderRadius.circular(16),
+                color: x.tile,
+                border: Border.all(color: scheme.outlineVariant),
+                borderRadius: ExpressiveMetrics.borderRadiusM,
               ),
               child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: ExpressiveMetrics.spacingS,
+                runSpacing: ExpressiveMetrics.spacingS,
                 children: [
                   for (final tile in _selectedSentenceTiles)
                     ActionChip(
                       label: Text(tile),
-                      onPressed: () {
-                        Haptics.tap();
-                        setState(() {
-                          _selectedSentenceTiles.remove(tile);
-                          _availableSentenceTiles.add(tile);
-                        });
-                      },
+                      onPressed: _answered
+                          ? null
+                          : () {
+                              Haptics.tap();
+                              setState(() {
+                                _selectedSentenceTiles.remove(tile);
+                                _availableSentenceTiles.add(tile);
+                              });
+                            },
                     ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: ExpressiveMetrics.spacingXL),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: ExpressiveMetrics.spacingS,
+              runSpacing: ExpressiveMetrics.spacingS,
               children: [
                 for (final tile in _availableSentenceTiles)
                   ActionChip(
                     label: Text(tile),
-                    onPressed: () {
-                      Haptics.tap();
-                      setState(() {
-                        _availableSentenceTiles.remove(tile);
-                        _selectedSentenceTiles.add(tile);
-                        if (_selectedSentenceTiles.length == answer.length) {
-                          if (_selectedSentenceTiles.join(' ') == answer.join(' ')) {
-                            _answeredCorrectly = true;
-                          } else {
-                            _mistakes++;
-                          }
-                        }
-                      });
-                    },
+                    onPressed: _answered
+                        ? null
+                        : () {
+                            Haptics.tap();
+                            setState(() {
+                              _availableSentenceTiles.remove(tile);
+                              _selectedSentenceTiles.add(tile);
+                              if (_selectedSentenceTiles.length == answer.length) {
+                                final isCorrect = _selectedSentenceTiles.join(' ') == answer.join(' ');
+                                _recordAnswerResult(exercise, isCorrect);
+                                _answered = true;
+                                if (isCorrect) {
+                                  _answeredCorrectly = true;
+                                } else {
+                                  _answeredCorrectly = false;
+                                  _recordMistake();
+                                }
+                              }
+                            });
+                          },
                   ),
               ],
             ),
@@ -616,38 +777,61 @@ class _LessonScreenState extends State<LessonScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.l10n.t('Fill in the blank'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Text(sentence.en, style: TextStyle(color: context.scheme.onSurfaceVariant, fontSize: 16)),
-            const SizedBox(height: 32),
+            Text(
+              context.l10n.t('Fill in the blank'),
+              style: ExpressiveMetrics.titleMedium(context),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingS),
+            Text(
+              sentence.en,
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 16),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingXXL),
             Center(
               child: Column(
                 children: [
-                  Text(display, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                  Text(
+                    display,
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      color: x.ink,
+                    ),
+                  ),
                   if (_showRomaji) ...[
                     const SizedBox(height: 4),
-                    Text(_toRomaji(sentence.ja), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.scheme.onSurfaceVariant)),
+                    Text(
+                      Romaji.toRomaji(sentence.ja),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ],
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: ExpressiveMetrics.spacingXXL),
             for (var i = 0; i < options.length; i++)
               _buildOptionTile(
                 context: context,
                 text: options[i],
                 index: i,
                 answerIndex: answerIndex,
-                onTap: _answeredCorrectly
+                onTap: _answered
                     ? () {}
                     : () {
-                        Haptics.tap();
+                        final isCorrect = i == answerIndex;
+                        _recordAnswerResult(exercise, isCorrect);
                         setState(() {
                           _selectedChoiceIndex = i;
-                          if (i == answerIndex) {
+                          _answered = true;
+                          if (isCorrect) {
                             _answeredCorrectly = true;
                           } else {
-                            _mistakes++;
+                            _answeredCorrectly = false;
+                            _recordMistake();
                           }
                         });
                       },
@@ -658,28 +842,51 @@ class _LessonScreenState extends State<LessonScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.l10n.t('Dialogue Practice'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 16),
+            Text(
+              context.l10n.t('Dialogue Practice'),
+              style: ExpressiveMetrics.titleMedium(context),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingL),
             for (final line in lines)
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingM),
                 child: SizedBox(
                   width: double.infinity,
                   child: ExpressiveTile(
-                    color: context.scheme.surfaceContainerHigh,
-                    radius: BorderRadius.circular(16),
+                    color: x.tile,
+                    radius: ExpressiveMetrics.borderRadiusM,
                     onTap: () => unawaited(JapaneseTts.instance.speak(line.ja)),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.all(ExpressiveMetrics.spacingM),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${line.speaker}: ${line.ja}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                          Text(
+                            '${line.speaker}: ${line.ja}',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: x.ink,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           if (_showRomaji)
-                            Text(_toRomaji(line.ja), style: TextStyle(color: context.scheme.onSurfaceVariant, fontSize: 13, fontWeight: FontWeight.w600)),
+                            Text(
+                              Romaji.toRomaji(line.ja),
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           const SizedBox(height: 2),
-                          Text(line.en, style: TextStyle(color: context.scheme.onSurfaceVariant, fontSize: 14)),
+                          Text(
+                            line.en,
+                            style: TextStyle(
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 14,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -691,10 +898,35 @@ class _LessonScreenState extends State<LessonScreen> {
     }
   }
 
+  void _recordAnswerResult(PathExercise exercise, bool isCorrect) {
+    for (final wordId in exercise.wordIds) {
+      unawaited(widget.store.recordPathWordResult(wordId: wordId, correct: isCorrect));
+    }
+  }
+
+  void _recordMistake() {
+    _totalMistakes++;
+    if (!_isRepeatRun) {
+      _firstAttemptMistakes++;
+      final ex = _currentExercise;
+      if (ex != null && ex.graded) {
+        _repeatQueue.add(ex);
+      }
+    }
+  }
+
   void _onNext() {
     Haptics.tap();
     if (_currentIndex < _exercises.length - 1) {
       setState(() {
+        _currentIndex++;
+        _initExerciseState();
+      });
+    } else if (_repeatQueue.isNotEmpty) {
+      setState(() {
+        _isRepeatRun = true;
+        _exercises.addAll(_repeatQueue);
+        _repeatQueue.clear();
         _currentIndex++;
         _initExerciseState();
       });
@@ -704,15 +936,19 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   Future<void> _completeLesson() async {
-    _stars = PathProgress.starsForMistakes(_mistakes);
+    final flashcardTitle = context.l10n.t('Path: {title}', {'title': widget.node.title});
+    _elapsedTime = DateTime.now().difference(_startTime);
+    _stars = PathProgress.starsForMistakes(_firstAttemptMistakes);
+
     await widget.store.completePathLesson(
       lessonId: widget.node.id,
       stars: _stars,
     );
+
     final words = widget.curriculum.wordsFor(widget.node);
     if (words.isNotEmpty) {
       await widget.store.savePathFlashcardSet(
-        title: 'Pfad: ${widget.node.title}',
+        title: flashcardTitle,
         cards: [
           for (final word in words)
             {
@@ -722,6 +958,7 @@ class _LessonScreenState extends State<LessonScreen> {
         ],
       );
     }
+
     widget.onRecordActivity();
     if (mounted) {
       setState(() => _completed = true);
@@ -729,41 +966,59 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   Widget _buildCompletionScreen(BuildContext context) {
-    final scheme = context.scheme;
+    final wordsCount = widget.curriculum.wordsFor(widget.node).length;
+    final minutes = _elapsedTime.inMinutes;
+    final seconds = _elapsedTime.inSeconds % 60;
+    final timeFormatted = '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+
     return Scaffold(
-      backgroundColor: scheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.emoji_events, size: 80, color: Colors.amber),
-              const SizedBox(height: 24),
-              Text(
-                context.l10n.t('Lesson Completed!'),
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+        child: ResultView(
+          title: context.l10n.t('Lesson Complete'),
+          subtitle: widget.node.title,
+          stars: _stars,
+          metrics: [
+            ResultMetric(
+              icon: Icons.timer_outlined,
+              value: timeFormatted,
+              label: context.l10n.t('Time'),
+            ),
+            ResultMetric(
+              icon: Icons.close_rounded,
+              value: '$_totalMistakes',
+              label: context.l10n.t('Wrong'),
+            ),
+            if (wordsCount > 0)
+              ResultMetric(
+                icon: Icons.menu_book_rounded,
+                value: '$wordsCount',
+                label: context.l10n.t('Words'),
               ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < 3; i++)
-                    Icon(
-                      i < _stars ? Icons.star : Icons.star_border,
-                      size: 40,
-                      color: Colors.amber,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 48),
-              FilledButton(
-                onPressed: widget.onBack,
-                style: expressivePrimaryButton(context),
-                child: Text(context.l10n.t('Continue')),
-              ),
-            ],
-          ),
+          ],
+          primaryActionLabel: context.l10n.t('Continue'),
+          onPrimaryAction: widget.onBack,
+          secondaryActionLabel: context.l10n.t('Repeat Lesson'),
+          onSecondaryAction: () {
+            setState(() {
+              _currentIndex = 0;
+              _firstAttemptMistakes = 0;
+              _totalMistakes = 0;
+              _stars = 3;
+              _completed = false;
+              _isRepeatRun = false;
+              _repeatQueue.clear();
+              _exercises = LessonBuilder.build(
+                node: widget.node,
+                words: widget.curriculum.wordsFor(widget.node),
+                sentences: widget.curriculum.sentencesFor(widget.node),
+                dialogue: widget.curriculum.dialogueFor(widget.node),
+                knownWords: widget.curriculum.knownWordsBefore(widget.node),
+                listeningAvailable: true,
+              );
+              _initExerciseState();
+            });
+          },
         ),
       ),
     );

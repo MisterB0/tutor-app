@@ -14,6 +14,7 @@ class PathPreferences {
     this.startUnitId,
     this.interests = const [],
     this.placementDone = false,
+    this.showRomaji = true,
   });
 
   final HomeMode homeMode;
@@ -22,17 +23,20 @@ class PathPreferences {
   final String? startUnitId;
   final List<String> interests;
   final bool placementDone;
+  final bool showRomaji;
 
   PathPreferences copyWith({
     HomeMode? homeMode,
     String? startUnitId,
     List<String>? interests,
     bool? placementDone,
+    bool? showRomaji,
   }) => PathPreferences(
     homeMode: homeMode ?? this.homeMode,
     startUnitId: startUnitId ?? this.startUnitId,
     interests: interests ?? this.interests,
     placementDone: placementDone ?? this.placementDone,
+    showRomaji: showRomaji ?? this.showRomaji,
   );
 
   static PathPreferences fromSettings(Map<String, String> settings) {
@@ -48,6 +52,7 @@ class PathPreferences {
       startUnitId: startUnit == null || startUnit.isEmpty ? null : startUnit,
       interests: interests,
       placementDone: settings['path_placement_done'] == '1',
+      showRomaji: settings['path_show_romaji'] != '0',
     );
   }
 
@@ -56,6 +61,7 @@ class PathPreferences {
     'path_start_unit': startUnitId ?? '',
     'path_interests': interests.join(','),
     'path_placement_done': placementDone ? '1' : '0',
+    'path_show_romaji': showRomaji ? '1' : '0',
   };
 
   static const List<String> settingKeys = [
@@ -63,6 +69,7 @@ class PathPreferences {
     'path_start_unit',
     'path_interests',
     'path_placement_done',
+    'path_show_romaji',
   ];
 }
 
