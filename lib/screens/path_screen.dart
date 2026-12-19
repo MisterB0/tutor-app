@@ -427,6 +427,20 @@ class _PathScreenState extends State<PathScreen> {
                   ),
                 ),
               ],
+              if (snapshot.units.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Text(
+                      context.l10n.t('No learning path available.'),
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
               if (snapshot.isComplete)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(22, 26, 22, 0),
@@ -465,9 +479,9 @@ class _PathScreenState extends State<PathScreen> {
           ),
         ),
         Positioned(
-          left: 17,
+          left: 16,
+          right: 16,
           top: 8,
-          width: 368,
           height: 38,
           child: AppTopBar(
             mode: widget.mode,

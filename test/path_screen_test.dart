@@ -118,6 +118,7 @@ void main() {
 
     final locked = find.bySemanticsLabel('Im Alltag, locked');
     await tester.ensureVisible(locked);
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, 100));
     await tester.pump();
     await tester.tap(locked);
     await tester.pump();

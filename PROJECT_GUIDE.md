@@ -146,6 +146,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | --- | --- | --- |
 | `lib/study/spaced_repetition.dart` | SM-2-style scheduler: `ReviewRating` (Again/Hard/Good/Easy) and scheduling logic. | Pure Dart, unit-tested. |
 | `lib/kana/kana_data.dart` | All 46 hiragana and 46 katakana in 10 rows with romaji lookup. | Pure Dart. |
+| `lib/kana/romaji.dart` | Hepburn Romaji converter for Hiragana and Katakana with digraphs, sokuon (っ/ッ), prolonged sound mark (ー), syllabic 'n' (ん/ン), and sentence override support. | Pure Dart, unit-tested against `curriculum.json`. |
 | `lib/kana/kana_session.dart` | Kana unlocking, 4-option quiz generation, and tracing SM-2 rating mapping. | Pure Dart, unit-tested. |
 | `lib/kana/kana_strokes.dart` | Converts SVG path strings into Flutter `Path` objects via `path_parsing`. | `rootBundle`, `path_parsing`. |
 | `lib/kana/stroke_matcher.dart` | Resamples and matches user-drawn stroke with template path. | `dart:ui` `PathMetric`. |
@@ -156,7 +157,8 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
-| `lib/theme/app_theme.dart` | Defines `AppThemeId` (Sakura, Olive, Sea), `AppAppearance` (System/Light/Dark), `ExpressiveColors` theme extension, and `ThemeController`. | Material 3 `ColorScheme`, `ThemeExtension`. |
+| `lib/theme/app_theme.dart` | Defines `AppThemeId` (Sakura, Olive, Sea), `AppAppearance` (System/Light/Dark), `ExpressiveColors` theme extension with semantic color aliases (`success`, `error`), and `ThemeController`. | Material 3 `ColorScheme`, `ThemeExtension`. |
+| `lib/theme/expressive_metrics.dart` | Central radii (`radiusS`..`radiusPill`), spacings (`spacingXS`..`spacingXXL`), minimum touch target (48 dp), and standard typography styles for Expressive M3 components. | Pure Dart. |
 
 ---
 
@@ -165,10 +167,10 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
 | `lib/screens/path_screen.dart` | Guided learning path view: S-curve path track with unit header cards, nodes (locked/current/done/kana), unit statistics sheet with vocabulary list, practice weak words banner, and jump-to-unit modal. | `ListView`, `PathTrack`, `PathNodeWidget`, `WavyProgressIndicator`. |
-| `lib/screens/lesson_screen.dart` | Interactive lesson player: 7 exercise types with uniform equal-width tiles, Romaji toggle (displaying Romaji under all Japanese characters), mistake tracking, TTS audio, practice mode, star rating, and automatic SM-2 flashcard set creation. | Material 3 Expressive, `JapaneseTts`, `LessonBuilder`. |
-| `lib/screens/placement_screen.dart` | Path onboarding screen: level selection with experience-tailored steps (skips quiz for beginners), interests multi-select, back-button step navigation, and placement quiz. | Material 3 Expressive, `StaggeredEntrance`, `Placement`. |
+| `lib/screens/lesson_screen.dart` | Interactive lesson player: 7 exercise types using `PracticeFrame`, `FeedbackBar`, `ResultView`, `Romaji.toRomaji`, error stats tracking (`recordPathWordResult`), failed exercise repetition, star rating, and automatic SM-2 flashcard set creation. | Material 3 Expressive, `JapaneseTts`, `LessonBuilder`. |
+| `lib/screens/placement_screen.dart` | Path onboarding screen: level selection with experience-tailored steps (skips quiz for beginners), interests multi-select, back-button step navigation, and placement quiz powered by `PracticeFrame` and `FeedbackBar`. | Material 3 Expressive, `StaggeredEntrance`, `Placement`. |
 | `lib/screens/chat_screen.dart` | Main chat view: header with menu/streak buttons, message list, streaming assistant bubble, attachments, and markdown rendering. | `ListView`, `flutter_markdown_plus`. |
-| `lib/screens/menu_screen.dart` | Slide-out menu: mode toggle (Chat | Path), new chat, past chats, dictionary, kana trainer, flashcards, quizzes, settings, streak. | Material widgets, `FigmaAsset`. |
+| `lib/screens/menu_screen.dart` | Slide-out menu: mode toggle (Chat \| Path), new chat, past chats, dictionary, kana trainer, flashcards, quizzes, settings, streak. | Material widgets, `FigmaAsset`. |
 | `lib/screens/settings_overlay.dart` | Full scrollable settings panel: appearance mode, Sakura/Olive/Sea theme tiles, language picker, Story Mode model selector, haptics toggle, Wi-Fi-only downloads, system prompt dialog, Reset Path button, version footer (`1.4.2 Dev`). | Custom frosted panel, `SingleChildScrollView`. |
 | `lib/screens/kana_screen.dart` | Kana trainer: stroke-order playback, recognition quiz, tracing session, SM-2 rating. | `StrokeCanvasPreview`, `StrokeCanvasWriter`. |
 | `lib/screens/onboarding_screen.dart` | Intro slides and model benchmark/recommendation page. | `PageView`, `LocalModelRuntime`. |
@@ -184,6 +186,11 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
+| `lib/widgets/practice_frame.dart` | Common layout frame for practice exercises (Lessons, Placement) with wavy progress indicator, header chips (Romaji toggle), step transitions, and bottom slot. | Material 3 Expressive, `WavyProgressIndicator`. |
+| `lib/widgets/feedback_bar.dart` | Bottom feedback banner shown after answering a question in a practice step with semantic colors, haptics (`Haptics.tap`/`warning`), and continue button. | Material 3 Expressive. |
+| `lib/widgets/result_view.dart` | Unified result screen component for completed lessons and placement tests with staggered entrance, stars/percentage score, metrics grid, and primary/secondary actions. | Material 3 Expressive, `StaggeredEntrance`, `ExpressiveStatTile`. |
+| `lib/widgets/mode_toggle.dart` | Responsive two-segment switch between Chat and Path modes fitting 320 dp screens and up to 2.0x font scaling. | Material 3 Expressive. |
+| `lib/widgets/app_top_bar.dart` | Responsive top bar with menu on left, mode toggle in middle, and streak on right with 48x48 min touch targets. | Material 3 Expressive. |
 | `lib/widgets/figma_asset.dart` | Renders bundled SVGs at fixed size. | `flutter_svg`. |
 | `lib/widgets/page_morph.dart` | Animated page transition: slide + scale + fade. | `AnimationController`. |
 | `lib/widgets/bottom_morph.dart` | Bottom composer pill bar with Settings button morph. Available in both Chat and Path modes. | `AnimatedContainer`, `ModelPicker`. |
@@ -197,9 +204,17 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 ---
 
-## 14. Tests (`test/`)
+## 14. Documentation (`docs/`)
 
-The test suite has **221 tests** covering unit logic, widgets, theme rendering, and path mechanics.
+| File | Purpose |
+| --- | --- |
+| `docs/polish-audit.md` | Detailed UI & architecture audit of all 10 screens, metrics, and raw color usages. |
+
+---
+
+## 15. Tests (`test/`)
+
+The test suite has **278 tests** covering unit logic, widgets, theme rendering, contrast ratios, Romaji conversion, and path mechanics.
 
 ```sh
 flutter test

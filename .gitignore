@@ -15,3 +15,7 @@ ios/Pods/
 *.jks
 *.keystore
 android/key.properties
+.idea/
+*.iml
+.artifacts/
+task.artifact.md

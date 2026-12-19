@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../path/path_settings.dart';
 import '../theme/app_theme.dart';
+import '../theme/expressive_metrics.dart';
 
 /// Compact two-segment switch between the free chat and the guided path.
 ///
-/// The control lives inside the 38 px top bar, so it is deliberately smaller
-/// than [ConnectedGroupButton]. Selection morphs the shared pill instead of
-/// swapping two separate buttons.
+/// Designed to fit gracefully on narrow displays (320 dp) and under large text
+/// scaling (up to 2.0x) without clipping or overflowing.
 class ModeToggle extends StatelessWidget {
   const ModeToggle({required this.mode, required this.onChanged, super.key});
 
@@ -20,13 +20,14 @@ class ModeToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.scheme;
     final reduceMotion = MediaQuery.of(context).disableAnimations;
+
     return Semantics(
       container: true,
       label: context.l10n.t('Learning mode'),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: scheme.surface.withValues(alpha: 0.6),
-          borderRadius: const BorderRadius.all(Radius.circular(16)),
+          borderRadius: ExpressiveMetrics.borderRadiusM,
         ),
         child: Padding(
           padding: const EdgeInsets.all(3),
@@ -35,12 +36,14 @@ class ModeToggle extends StatelessWidget {
             children: [
               _Segment(
                 label: context.l10n.t('Chat'),
+                icon: Icons.chat_bubble_outline_rounded,
                 selected: mode == HomeMode.chat,
                 reduceMotion: reduceMotion,
                 onTap: () => onChanged(HomeMode.chat),
               ),
               _Segment(
                 label: context.l10n.t('Path'),
+                icon: Icons.route_rounded,
                 selected: mode == HomeMode.path,
                 reduceMotion: reduceMotion,
                 onTap: () => onChanged(HomeMode.path),
@@ -56,12 +59,14 @@ class ModeToggle extends StatelessWidget {
 class _Segment extends StatelessWidget {
   const _Segment({
     required this.label,
+    required this.icon,
     required this.selected,
     required this.reduceMotion,
     required this.onTap,
   });
 
   final String label;
+  final IconData icon;
   final bool selected;
   final bool reduceMotion;
   final VoidCallback onTap;
@@ -69,6 +74,7 @@ class _Segment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
+
     return Semantics(
       button: true,
       selected: selected,
@@ -77,27 +83,35 @@ class _Segment extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
-          height: 24,
-          padding: const EdgeInsets.symmetric(horizontal: 11),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? scheme.primary : Colors.transparent,
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: ExpressiveMetrics.minTouchTarget,
+            minHeight: 32,
           ),
-          child: Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              color: selected ? scheme.onPrimary : scheme.onSecondary,
-              fontSize: 12,
-              height: 1,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.1,
+          child: AnimatedContainer(
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? scheme.primary : Colors.transparent,
+              borderRadius: ExpressiveMetrics.borderRadiusS,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  color: selected ? scheme.onPrimary : scheme.onSecondary,
+                  fontSize: 12,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.1,
+                ),
+              ),
             ),
           ),
         ),

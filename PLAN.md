@@ -97,3 +97,12 @@ Schrittweise, nach jedem Schritt testen:
 
 ## Offene Entscheidungen
 - Der External-API-Schalter ist weiterhin nur eine Voreinstellung; die WLAN-Sperre ist jetzt aktiv.
+
+## Phase 8 – Story Mode Politur und Verbindung (feature/story-mode-polish)
+- [x] Phase 0 – Bestandsaufnahme: `docs/polish-audit.md` mit Screen-Matrix, Metriken und `Colors.*`-Fundstellen.
+- [x] Phase 1 – Gemeinsames Fundament: `ExpressiveColors` semantische Aliase (`success`, `error`), `ExpressiveMetrics` (`lib/theme/expressive_metrics.dart`), `PracticeFrame`, `FeedbackBar`, `ResultView`, Kontrast-Tests (>= 4.5:1) und Widget-Tests für alle 6 Themes und Text-Skalierung 1.0 & 2.0 (`test/phase1_foundation_test.dart`).
+- [x] Phase 2 – Lektion und Einstufung neu verdrahten: `lesson_screen.dart` und `placement_screen.dart` auf `PracticeFrame`, `FeedbackBar`, `ResultView` umgestellt; rohe Farben entfernt; fehlerhafte Aufgaben werden am Ende der Lektion wiederholt; Sterne-Berechnung nach Erstversuch; Flashcard-Set-Titel lokalisiert.
+- [x] Phase 3 – Romaji korrekt: Hepburn-Konverter in `lib/kana/romaji.dart`, Unterstützung für Digraphen, っ/ッ, ー, ん (n'), globale `showRomaji`-Einstellung in `PathPreferences`; Unit-Tests (`test/romaji_test.dart`) inkl. Validierung aller Wörter & Sätze aus `curriculum.json`.
+- [x] Phase 4 – Verbindungen: Wortfehler-Statistik `recordPathWordResult` bei jeder Antwort aufgerufen (`test/path_word_stats_test.dart`); Top-Bar responsive für 320 dp und 2.0x Schriftgröße mit 48x48 min Touch-Targets (`test/top_bar_test.dart`); Android-Back-Dialog bei in-flight Lektions-Fortschritt; leere & Fehlerzustände abgesichert.
+- [x] Phase 5 – Aufräumen & Doku: `.gitignore` aktualisiert, `PROJECT_GUIDE.md`, `README.md` & `PLAN.md` aktualisiert.
+
