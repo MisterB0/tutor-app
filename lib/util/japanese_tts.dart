@@ -8,6 +8,21 @@ class JapaneseTts {
 
   static const MethodChannel _channel = MethodChannel('app.tutor/tts');
 
+  /// Returns `true` when [text] contains kana, kanji, or other Japanese script.
+  ///
+  /// Used to avoid sending plain English/romaji options to the Japanese voice.
+  static bool containsJapanese(String text) {
+    for (final rune in text.runes) {
+      if ((rune >= 0x3041 && rune <= 0x3096) ||
+          (rune >= 0x30A1 && rune <= 0x30F6) ||
+          (rune >= 0x3400 && rune <= 0x9FFF) ||
+          (rune >= 0xF900 && rune <= 0xFAFF)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Speaks the given Japanese [text] (kanji, kana, or Japanese word/phrase).
   ///
   /// Returns `true` if speech playback started successfully.

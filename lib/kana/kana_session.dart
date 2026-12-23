@@ -6,8 +6,11 @@ import 'kana_data.dart';
 
 /// Spaced-repetition modes stored in `kana_progress.mode`.
 abstract final class KanaModes {
-  /// Recognising a character (multiple choice / listening).
+  /// Recognising a character (multiple choice).
   static const String recognize = 'recognize';
+
+  /// Picking a character after hearing its sound.
+  static const String listening = 'listening';
 
   /// Reproducing a character by drawing it.
   static const String write = 'write';

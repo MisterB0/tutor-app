@@ -9,21 +9,63 @@ import 'dart:convert';
 
 /// Returns the first complete JSON object found in [response], or null.
 ///
-/// Markdown fences are stripped, then everything before the first `{` and after
-/// the last `}` is ignored. Behaviour matches the chat's original decoder.
+/// Markdown fences are stripped, then the first balanced `{...}` object
+/// (respecting strings and escaped quotes) is decoded. If that candidate is
+/// not valid JSON, later `{` positions are tried so braces in surrounding
+/// prose do not hide the real object.
 Map<String, dynamic>? decodeJsonObject(String response) {
   try {
     final clean = response
         .replaceAll(RegExp(r'^```(?:json)?\s*|\s*```$', multiLine: true), '')
         .trim();
-    final start = clean.indexOf('{');
-    final end = clean.lastIndexOf('}');
-    if (start < 0 || end <= start) return null;
-    final decoded = jsonDecode(clean.substring(start, end + 1));
-    return decoded is Map<String, dynamic> ? decoded : null;
+    var searchFrom = 0;
+    while (searchFrom < clean.length) {
+      final start = clean.indexOf('{', searchFrom);
+      if (start < 0) return null;
+      final candidate = _firstBalancedObject(clean, start);
+      if (candidate != null) {
+        try {
+          final decoded = jsonDecode(candidate);
+          if (decoded is Map<String, dynamic>) return decoded;
+        } catch (_) {
+          // Try the next opening brace.
+        }
+      }
+      searchFrom = start + 1;
+    }
+    return null;
   } catch (_) {
     return null;
   }
+}
+
+String? _firstBalancedObject(String source, int start) {
+  var depth = 0;
+  var inString = false;
+  var escaped = false;
+  for (var i = start; i < source.length; i++) {
+    final unit = source.codeUnitAt(i);
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (unit == 0x5C) {
+        escaped = true;
+      } else if (unit == 0x22) {
+        inString = false;
+      }
+      continue;
+    }
+    if (unit == 0x22) {
+      inString = true;
+    } else if (unit == 0x7B) {
+      depth++;
+    } else if (unit == 0x7D) {
+      depth--;
+      if (depth == 0) return source.substring(start, i + 1);
+      if (depth < 0) return null;
+    }
+  }
+  return null;
 }
 
 /// True when [payload] contains at least one usable card or question.

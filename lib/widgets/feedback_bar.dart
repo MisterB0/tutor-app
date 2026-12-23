@@ -1,22 +1,23 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
 
 /// Bottom feedback banner shown after answering a question in a practice step.
 ///
-/// Has a fixed, stable layout height to prevent UI jumps, uses semantic colors
-/// from [ExpressiveColors], triggers appropriate haptic feedback, and provides
-/// a prominent continue button.
+/// Uses semantic colors from [ExpressiveColors], triggers appropriate haptic
+/// feedback, and provides a prominent continue button. Falls back to localized
+/// status text when no explicit [correctAnswerTitle] or [buttonText] is given.
 class FeedbackBar extends StatefulWidget {
   const FeedbackBar({
     required this.isCorrect,
     required this.onContinue,
     this.correctAnswerTitle,
     this.correctAnswerSubtitle,
-    this.buttonText = 'Weiter',
+    this.buttonText,
     super.key,
   });
 
@@ -24,7 +25,9 @@ class FeedbackBar extends StatefulWidget {
   final VoidCallback onContinue;
   final String? correctAnswerTitle;
   final String? correctAnswerSubtitle;
-  final String buttonText;
+
+  /// Defaults to the localized "Continue" label when null.
+  final String? buttonText;
 
   @override
   State<FeedbackBar> createState() => _FeedbackBarState();
@@ -56,11 +59,16 @@ class _FeedbackBarState extends State<FeedbackBar> {
   @override
   Widget build(BuildContext context) {
     final x = ExpressiveColors.of(context);
+    final l10n = context.l10n;
     final isCorrect = widget.isCorrect;
 
     final bgColor = isCorrect ? x.successContainer : x.errorContainer;
     final fgColor = isCorrect ? x.success : x.error;
     final onBtnColor = isCorrect ? x.onSuccess : x.onError;
+    final title = isCorrect
+        ? l10n.t('Correct!')
+        : (widget.correctAnswerTitle ?? l10n.t('Not quite'));
+    final buttonText = widget.buttonText ?? l10n.t('Continue');
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
@@ -102,22 +110,22 @@ class _FeedbackBarState extends State<FeedbackBar> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isCorrect
-                          ? 'Richtig!'
-                          : (widget.correctAnswerTitle ?? 'Falsche Antwort'),
+                      title,
                       style: TextStyle(
                         color: fgColor,
                         fontSize: 18,
+                        height: 1.25,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     if (!isCorrect && widget.correctAnswerSubtitle != null) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: ExpressiveMetrics.spacingXS / 2),
                       Text(
                         widget.correctAnswerSubtitle!,
                         style: TextStyle(
                           color: fgColor.withValues(alpha: 0.9),
                           fontSize: 14,
+                          height: 1.3,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -128,8 +136,10 @@ class _FeedbackBarState extends State<FeedbackBar> {
             ],
           ),
           const SizedBox(height: ExpressiveMetrics.spacingM),
-          SizedBox(
-            height: ExpressiveMetrics.minTouchTarget,
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: ExpressiveMetrics.minTouchTarget,
+            ),
             child: FilledButton(
               onPressed: () {
                 Haptics.tap();
@@ -138,13 +148,17 @@ class _FeedbackBarState extends State<FeedbackBar> {
               style: FilledButton.styleFrom(
                 backgroundColor: fgColor,
                 foregroundColor: onBtnColor,
+                minimumSize: const Size.fromHeight(
+                  ExpressiveMetrics.minTouchTarget,
+                ),
                 shape: const RoundedRectangleBorder(
                   borderRadius: ExpressiveMetrics.borderRadiusM,
                 ),
                 elevation: 0,
               ),
               child: Text(
-                widget.buttonText,
+                buttonText,
+                textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,

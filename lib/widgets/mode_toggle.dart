@@ -27,7 +27,7 @@ class ModeToggle extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: scheme.surface.withValues(alpha: 0.6),
-          borderRadius: ExpressiveMetrics.borderRadiusM,
+          borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusPill + 3),
         ),
         child: Padding(
           padding: const EdgeInsets.all(3),
@@ -86,18 +86,18 @@ class _Segment extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minWidth: ExpressiveMetrics.minTouchTarget,
-            minHeight: 32,
+            minHeight: 36,
           ),
           child: AnimatedContainer(
             duration: reduceMotion
                 ? Duration.zero
                 : const Duration(milliseconds: 240),
             curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: selected ? scheme.primary : Colors.transparent,
-              borderRadius: ExpressiveMetrics.borderRadiusS,
+              borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusPill),
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -106,7 +106,7 @@ class _Segment extends StatelessWidget {
                 maxLines: 1,
                 style: TextStyle(
                   color: selected ? scheme.onPrimary : scheme.onSecondary,
-                  fontSize: 12,
+                  fontSize: 13,
                   height: 1.1,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.1,

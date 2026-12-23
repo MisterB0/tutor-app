@@ -7,6 +7,7 @@ import 'package:tutor_app/data/local_learning_store.dart';
 import '../ai/model_catalog.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../theme/expressive_metrics.dart';
 import '../util/app_info.dart';
 import '../util/haptics.dart';
 import '../widgets/figma_asset.dart';
@@ -323,13 +324,13 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
           left: 17,
           top: 8,
           width: 368,
-          height: 38,
+          height: 56,
           child: _SettingsHeader(onClose: widget.onClose),
         ),
         Positioned(
           left: 20,
           right: 20,
-          top: 61,
+          top: 72,
           bottom: 79,
           child: _FrostedPanel(
             learnerProfile: widget.learnerProfile,
@@ -443,45 +444,44 @@ class _SettingsHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.scheme;
     return Container(
+      height: 56,
       decoration: BoxDecoration(
         color: scheme.secondary,
-        borderRadius: const BorderRadius.all(Radius.circular(45)),
+        borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusPill),
       ),
       child: Stack(
         children: [
-          Positioned(
-            left: 10,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: Text(
-                context.l10n.t('Settings'),
-                style: TextStyle(
-                  color: scheme.onSecondary,
-                  fontSize: 20,
-                  height: 1.2,
-                  fontWeight: FontWeight.w500,
-                ),
+          Center(
+            child: Text(
+              context.l10n.t('Settings'),
+              style: TextStyle(
+                color: scheme.onSecondary,
+                fontSize: 20,
+                height: 1.2,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
           Positioned(
-            right: 6,
-            top: 5,
-            width: 24,
-            height: 24,
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: 56,
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () {
                 Haptics.tap();
                 onClose();
               },
-              child: Transform.rotate(
-                angle: 0.7853981634,
-                child: FigmaAsset(
-                  'assets/icons/add_round.svg',
-                  width: 24,
-                  height: 24,
-                  color: scheme.onSecondary,
+              child: Center(
+                child: Transform.rotate(
+                  angle: 0.7853981634,
+                  child: FigmaAsset(
+                    'assets/icons/add_round.svg',
+                    width: 24,
+                    height: 24,
+                    color: scheme.onSecondary,
+                  ),
                 ),
               ),
             ),
@@ -563,51 +563,47 @@ class _FrostedPanel extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(22.5),
+      borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusXL),
       child: Container(
         height: height,
         decoration: BoxDecoration(
-          // An opaque surface instead of a BackdropFilter. The blur had to be
-          // recomputed for every frame of the panel's entrance, which made
-          // opening Settings stutter on low-end phones. Being fully opaque also
-          // stops the menu labels from ghosting through the panel.
           color: scheme.surfaceContainerHigh,
           border: Border.all(color: scheme.outlineVariant, width: 0.8),
-          borderRadius: BorderRadius.circular(22.5),
+          borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusXL),
         ),
         child: Stack(
           clipBehavior: Clip.hardEdge,
           children: [
             Positioned(
-              left: 14,
-              top: 10,
-              child: _SettingsLabel(l10n.t('Use External AI API')),
-            ),
-            Positioned(
-              right: 11,
-              top: 10,
-              child: AnimatedToggle(
-                value: externalApiEnabled,
-                offIcon: true,
-                onChanged: onExternalApiChanged,
+              left: ExpressiveMetrics.pageHorizontal,
+              right: ExpressiveMetrics.pageHorizontal,
+              top: ExpressiveMetrics.spacingM,
+              child: Row(
+                children: [
+                  Expanded(child: _SettingsLabel(l10n.t('Use External AI API'))),
+                  const SizedBox(width: ExpressiveMetrics.spacingM),
+                  AnimatedToggle(
+                    value: externalApiEnabled,
+                    offIcon: true,
+                    onChanged: onExternalApiChanged,
+                  ),
+                ],
               ),
             ),
             if (externalApiEnabled) ...[
               Positioned(
-                left: 14,
-                right: 14,
-                top: 39,
-                height: 36,
+                left: ExpressiveMetrics.pageHorizontal,
+                right: ExpressiveMetrics.pageHorizontal,
+                top: ExpressiveMetrics.spacingL + ExpressiveMetrics.spacingM,
                 child: _ApiField(
                   label: l10n.t('API URL'),
                   hint: 'https://api.example.com/v1',
                 ),
               ),
               Positioned(
-                left: 14,
-                right: 14,
-                top: 79,
-                height: 36,
+                left: ExpressiveMetrics.pageHorizontal,
+                right: ExpressiveMetrics.pageHorizontal,
+                top: ExpressiveMetrics.spacingL + ExpressiveMetrics.spacingM + 56,
                 child: _ApiField(
                   label: l10n.t('API Key'),
                   hint: l10n.t('Enter your API key'),
@@ -621,10 +617,10 @@ class _FrostedPanel extends StatelessWidget {
             AnimatedPositioned(
               duration: const Duration(milliseconds: 300),
               curve: Curves.easeInOutCubic,
-              left: 14,
-              right: 14,
+              left: ExpressiveMetrics.pageHorizontal,
+              right: ExpressiveMetrics.pageHorizontal,
               top: 44 + moved,
-              bottom: 12,
+              bottom: ExpressiveMetrics.spacingM,
               child: LayoutBuilder(
                 builder: (context, constraints) => SingleChildScrollView(
                   child: ConstrainedBox(
@@ -640,8 +636,10 @@ class _FrostedPanel extends StatelessWidget {
                           children: [
                             Row(
                               children: [
-                                _SettingsLabel(l10n.t('Themes')),
-                                const Spacer(),
+                                Expanded(
+                                  child: _SettingsLabel(l10n.t('Themes')),
+                                ),
+                                const SizedBox(width: ExpressiveMetrics.spacingM),
                                 _AppearanceSelector(
                                   value: appearance,
                                   onChanged: onAppearanceTap,
@@ -652,20 +650,24 @@ class _FrostedPanel extends StatelessWidget {
                             const SizedBox(height: 12),
                             SizedBox(
                               height: 115,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  for (final id in AppThemeId.values) ...[
-                                    if (id != AppThemeId.values.first)
-                                      const SizedBox(width: 16),
-                                    _ThemeTile(
-                                      id: id,
-                                      brightness: brightness,
-                                      selected: selectedTheme == id,
-                                      onTap: () => onThemeTap(id),
-                                    ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    for (final id in AppThemeId.values) ...[
+                                      if (id != AppThemeId.values.first)
+                                        const SizedBox(width: 12),
+                                      _ThemeTile(
+                                        id: id,
+                                        brightness: brightness,
+                                        selected: selectedTheme == id,
+                                        onTap: () => onThemeTap(id),
+                                      ),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
                             ),
                           ],
@@ -674,8 +676,8 @@ class _FrostedPanel extends StatelessWidget {
                         _SettingsRow(
                           label: l10n.t('Language'),
                           trailing: SizedBox(
-                            width: 150,
-                            height: 28,
+                            width: 156,
+                            height: 48,
                             child: _ActionPill(
                               label: selectedLanguage == AppLanguage.system
                                   ? l10n.t('System default')
@@ -712,8 +714,8 @@ class _FrostedPanel extends StatelessWidget {
                         _SettingsRow(
                           label: l10n.t('Story Mode Model'),
                           trailing: SizedBox(
-                            width: 150,
-                            height: 28,
+                            width: 156,
+                            height: 48,
                             child: _ActionPill(
                               label: pathModelId ?? l10n.t('Default / Auto'),
                               onTap: onChoosePathModel ?? () {},
@@ -724,8 +726,8 @@ class _FrostedPanel extends StatelessWidget {
                         _SettingsRow(
                           label: l10n.t('Restart Onboarding'),
                           trailing: SizedBox(
-                            width: 150,
-                            height: 28,
+                            width: 156,
+                            height: 48,
                             child: _ActionPill(
                               label: l10n.t('Restart Now'),
                               onTap: onRestart,
@@ -736,8 +738,8 @@ class _FrostedPanel extends StatelessWidget {
                         _SettingsRow(
                           label: l10n.t('Reset Learning Path'),
                           trailing: SizedBox(
-                            width: 150,
-                            height: 28,
+                            width: 156,
+                            height: 48,
                             child: _ActionPill(
                               label: l10n.t('Reset Path'),
                               onTap: () async {
@@ -755,8 +757,8 @@ class _FrostedPanel extends StatelessWidget {
                         _SettingsRow(
                           label: l10n.t('Reset User Data'),
                           trailing: SizedBox(
-                            width: 150,
-                            height: 28,
+                            width: 156,
+                            height: 48,
                             child: _ResetPill(
                               progress: resetProgress,
                               onStart: onResetStart,
@@ -766,7 +768,7 @@ class _FrostedPanel extends StatelessWidget {
                         ),
 
                         SizedBox(
-                          height: 36,
+                          height: 44,
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: _SettingsAction(
@@ -784,7 +786,7 @@ class _FrostedPanel extends StatelessWidget {
                         ),
 
                         SizedBox(
-                          height: 36,
+                          height: 44,
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: _SettingsAction(
@@ -797,7 +799,7 @@ class _FrostedPanel extends StatelessWidget {
                           ),
                         ),
                         SizedBox(
-                          height: 36,
+                          height: 44,
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: _SettingsAction(
@@ -841,6 +843,8 @@ class _SettingsLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
       style: TextStyle(
         color: context.scheme.onSurface,
         fontSize: 15,
@@ -860,14 +864,17 @@ class _SettingsRow extends StatelessWidget {
   final Widget trailing;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 36,
-    child: Row(
-      children: [
-        Expanded(child: _SettingsLabel(label)),
-        const SizedBox(width: 12),
-        trailing,
-      ],
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 44),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(child: _SettingsLabel(label)),
+          const SizedBox(width: 12),
+          trailing,
+        ],
+      ),
     ),
   );
 }
@@ -1195,7 +1202,7 @@ class _SettingsAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 32,
+    height: 44,
     child: TextButton.icon(
       onPressed: () {
         Haptics.select();
@@ -1231,12 +1238,18 @@ class _ActionPill extends StatelessWidget {
         onTap();
       },
       child: Container(
+        constraints: const BoxConstraints(
+          minHeight: ExpressiveMetrics.minTouchTarget,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: ExpressiveMetrics.spacingM,
+          vertical: ExpressiveMetrics.spacingS,
+        ),
         decoration: BoxDecoration(
           color: scheme.primary,
-          borderRadius: BorderRadius.circular(45),
+          borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusPill),
         ),
         alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
@@ -1245,7 +1258,7 @@ class _ActionPill extends StatelessWidget {
             style: TextStyle(
               color: scheme.onPrimary,
               fontSize: 15,
-              height: 18 / 15,
+              height: 1.25,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -1274,7 +1287,7 @@ class _ResetPill extends StatelessWidget {
       onLongPressEnd: (_) => onEnd(),
       onTapCancel: onEnd,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(45),
+        borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusPill),
         child: Stack(
           children: [
             Positioned.fill(child: ColoredBox(color: scheme.error)),
@@ -1289,19 +1302,22 @@ class _ResetPill extends StatelessWidget {
               ),
             ),
             Center(
-              child: Text(
-                progress == 0
-                    ? context.l10n.t('Hold for 3 Sec.')
-                    : context.l10n.t('Holding… {percent}%', {
-                        'percent': (progress * 100).round(),
-                      }),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: scheme.onError,
-                  fontSize: 14,
-                  height: 18 / 14,
-                  fontWeight: FontWeight.w800,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: ExpressiveMetrics.spacingM),
+                child: Text(
+                  progress == 0
+                      ? context.l10n.t('Hold for 3 Sec.')
+                      : context.l10n.t('Holding… {percent}%', {
+                          'percent': (progress * 100).round(),
+                        }),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: scheme.onError,
+                    fontSize: 14,
+                    height: 18 / 14,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),

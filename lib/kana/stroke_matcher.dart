@@ -111,8 +111,13 @@ class StrokeMatcher {
 
   /// Resamples a Flutter [Path] to [targetCount] evenly spaced sample points.
   static List<Offset> resamplePath(Path path, int targetCount) {
+    if (targetCount <= 0) return const [];
     final metrics = path.computeMetrics().toList();
     if (metrics.isEmpty) return const [];
+    if (targetCount == 1) {
+      final start = metrics.first.getTangentForOffset(0)?.position;
+      return start == null ? const [] : [start];
+    }
 
     final totalLength = metrics.fold(0.0, (sum, m) => sum + m.length);
     if (totalLength <= 0) return const [];

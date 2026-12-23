@@ -3,6 +3,8 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:tutor_app/l10n/app_localizations.dart';
 import 'package:tutor_app/screens/chat_screen.dart';
 import 'package:tutor_app/screens/menu_screen.dart';
 import 'package:tutor_app/screens/settings_overlay.dart';
@@ -181,7 +183,7 @@ void main() {
               theme: AppThemes.build(id, brightness),
               home: Scaffold(
                 body: SettingsOverlay(
-                  designHeight: 860,
+                  designHeight: 1000,
                   externalApiEnabled: false,
                   streakEnabled: true,
                   wifiEnabled: false,
@@ -268,7 +270,7 @@ void main() {
         theme: AppThemes.build(AppThemeId.sakura, Brightness.light),
         home: Scaffold(
           body: SettingsOverlay(
-            designHeight: 860,
+            designHeight: 1000,
             externalApiEnabled: true,
             streakEnabled: true,
             wifiEnabled: false,
@@ -301,6 +303,59 @@ void main() {
     expect(find.text('Language'), findsOneWidget);
   });
 
+  testWidgets('settings fit long German labels and expanded API fields', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppThemes.build(AppThemeId.sakura, Brightness.light),
+        home: Builder(
+          builder: (context) => Localizations.override(
+            context: context,
+            locale: const Locale('de'),
+            delegates: const [
+              AppLocalizations.delegate,
+              // ignore: deprecated_member_use
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              // ignore: deprecated_member_use
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            child: Scaffold(
+              body: SettingsOverlay(
+                designHeight: 1000,
+                externalApiEnabled: true,
+                streakEnabled: true,
+                wifiEnabled: false,
+                systemPromptCustomized: false,
+                systemPrompt: '',
+                installedModels: const [],
+                selectedTheme: AppThemeId.sakura,
+                appearance: AppAppearance.system,
+                onClose: () {},
+                onExternalApiChanged: (_) {},
+                onStreakChanged: (_) {},
+                onWifiChanged: (_) {},
+                onMessage: (_) {},
+                onThemeSelected: (_) {},
+                onAppearanceSelected: (_) {},
+                onSaveSystemPrompt: (_) {},
+                onResetSystemPrompt: () {},
+                onDeleteModel: (_) {},
+                onRestartOnboarding: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Designs'), findsOneWidget);
+    expect(find.text('Externe KI-API verwenden'), findsOneWidget);
+    expect(find.text('Nur über WLAN herunterladen'), findsOneWidget);
+  });
+
   testWidgets('system prompt dialog survives a theme change while closing', (
     tester,
   ) async {
@@ -316,7 +371,7 @@ void main() {
           themeMode: controller.mode,
           home: Scaffold(
             body: SettingsOverlay(
-              designHeight: 860,
+              designHeight: 1000,
               externalApiEnabled: false,
               streakEnabled: true,
               wifiEnabled: false,

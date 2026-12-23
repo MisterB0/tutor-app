@@ -95,6 +95,34 @@ void main() {
       }
     });
 
+    test('every translation is non-empty and keeps placeholders', () {
+      final placeholder = RegExp(r'\{[a-zA-Z]+\}');
+      for (final entry in appTranslations.entries) {
+        if (entry.key == 'en') continue;
+        for (final translation in entry.value.entries) {
+          expect(
+            translation.value.trim(),
+            isNotEmpty,
+            reason: '${entry.key}: "${translation.key}" is blank',
+          );
+          final expected = placeholder
+              .allMatches(translation.key)
+              .map((m) => m.group(0)!)
+              .toSet();
+          final actual = placeholder
+              .allMatches(translation.value)
+              .map((m) => m.group(0)!)
+              .toSet();
+          expect(
+            actual,
+            containsAll(expected),
+            reason:
+                '${entry.key}: "${translation.key}" is missing a placeholder',
+          );
+        }
+      }
+    });
+
     test('system language renders English', () {
       final localizations = AppLocalizations.forLanguage(AppLanguage.system);
       expect(localizations.language, AppLanguage.english);

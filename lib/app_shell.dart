@@ -16,6 +16,7 @@ import 'data/network_status.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_controller.dart';
 import 'path/curriculum.dart';
+import 'path/path_mastery.dart';
 import 'path/path_models.dart';
 import 'path/path_progress.dart';
 import 'path/path_settings.dart';
@@ -199,6 +200,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
               curriculum: pathCurriculum,
               progress: await store.getPathLessons(),
               kanaProgress: await store.getKanaProgress(),
+              wordStats: await store.getPathWordStats(),
+              attempts: await store.getPathLessonAttempts(),
+              sessions: await store.getPathSessions(),
             );
       StartupTrace.mark('path');
       if (!mounted) return;
@@ -269,12 +273,18 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     if (store == null || curriculum == null) return;
     final lessons = await store.getPathLessons();
     final kanaProgress = await store.getKanaProgress();
+    final wordStats = await store.getPathWordStats();
+    final attempts = await store.getPathLessonAttempts();
+    final sessions = await store.getPathSessions();
     if (!mounted) return;
     setState(() {
       _pathSnapshot = PathProgress.build(
         curriculum: curriculum,
         progress: lessons,
         kanaProgress: kanaProgress,
+        wordStats: wordStats,
+        attempts: attempts,
+        sessions: sessions,
       );
     });
   }
@@ -318,6 +328,21 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _activeLessonNode = node;
       _returnToPathAfterTool = true;
     });
+  }
+
+  /// Starts a temporary adaptive review node built from [words]. The node is
+  /// not part of stored path progress; the lesson player records word results
+  /// directly so weak/due words move forward after the review.
+  void _startAdaptiveReview(List<PathWord> words, String title) {
+    final curriculum = _pathCurriculum;
+    if (curriculum == null || words.isEmpty) return;
+    _startPathLesson(
+      buildAdaptiveReviewNode(
+        curriculum: curriculum,
+        words: words,
+        title: title,
+      ),
+    );
   }
 
   Future<void> _finishPlacement(PlacementResult result) async {
@@ -1778,6 +1803,10 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
       );
     }
     if (_activeTool == 'Lesson' && _activeLessonNode != null && _pathCurriculum != null) {
+      final attempts = _pathSnapshot?.attempts ?? const <PathLessonAttempt>[];
+      final attemptCount = attempts
+          .where((attempt) => attempt.lessonId == _activeLessonNode!.id)
+          .length;
       return LessonScreen(
         key: ValueKey('lesson-${_activeLessonNode!.id}'),
         node: _activeLessonNode!,
@@ -1785,6 +1814,8 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
         store: _store!,
         onBack: _closeStudyTool,
         onRecordActivity: _recordLearningActivity,
+        attemptCount: attemptCount,
+        wordStats: _pathSnapshot?.wordStats ?? const {},
       );
     }
     if (_activeTool == 'Placement' && _pathCurriculum != null) {
@@ -1878,6 +1909,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                       onOpenStreak: _openStreak,
                                       onStartKana: _startPathKana,
                                       onStartLesson: _startPathLesson,
+                                      onStartReview: _startAdaptiveReview,
                                       onSkipToUnit: _skipToUnit,
                                       streakCount: _streakEnabled
                                           ? _streakCount

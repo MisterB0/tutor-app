@@ -1,3 +1,4 @@
+import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -8,6 +9,7 @@ import '../path/placement.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
+import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/feedback_bar.dart';
 import '../widgets/practice_frame.dart';
@@ -34,84 +36,176 @@ class _PlacementScreenState extends State<PlacementScreen> {
   final Set<String> _interests = {};
 
   // Quiz state
-  late final List<PlacementQuestion> _quizQuestions = Placement.questions(widget.curriculum);
+  late final List<PlacementQuestion> _quizQuestions;
+  late final List<int?> _answers;
   int _quizIndex = 0;
-  int _correctAnswers = 0;
   int? _selectedOptionIndex;
   bool _answered = false;
+  bool _leaveDialogOpen = false;
 
-  int get _maxStep => _selectedLevel == PlacementLevel.beginner ? 1 : 2;
+  @override
+  void initState() {
+    super.initState();
+    _quizQuestions = Placement.questions(widget.curriculum);
+    _answers = List<int?>.filled(_quizQuestions.length, null);
+  }
 
-  void _onBack() {
+  /// The quiz is skipped for complete beginners and when no questions exist.
+  int get _maxStep =>
+      _selectedLevel == PlacementLevel.beginner || _quizQuestions.isEmpty
+      ? 1
+      : 2;
+
+  /// Counts correct answers from the stored answer list, so revising an answer
+  /// after navigating back can never double-count it.
+  int get _correctAnswers {
+    var correct = 0;
+    for (var i = 0; i < _quizQuestions.length && i < _answers.length; i++) {
+      if (_answers[i] == _quizQuestions[i].answerIndex) correct++;
+    }
+    return correct;
+  }
+
+  void _restoreQuizState() {
+    if (_quizIndex < 0 || _quizIndex >= _answers.length) {
+      _selectedOptionIndex = null;
+      _answered = false;
+      return;
+    }
+    _selectedOptionIndex = _answers[_quizIndex];
+    _answered = _selectedOptionIndex != null;
+  }
+
+  bool get _hasProgress =>
+      _step > 0 ||
+      _interests.isNotEmpty ||
+      _selectedLevel != PlacementLevel.beginner ||
+      _answers.any((answer) => answer != null);
+
+  void _onStepBack() {
     Haptics.tap();
     if (_step == 2 && _quizIndex > 0) {
       setState(() {
         _quizIndex--;
-        _selectedOptionIndex = null;
-        _answered = false;
+        _restoreQuizState();
       });
     } else if (_step > 0) {
       setState(() {
         _step--;
-        if (_step == 2) {
-          _quizIndex = _quizQuestions.length - 1;
-        }
+        if (_step == 2) _restoreQuizState();
       });
     } else {
+      unawaited(_handleCloseRequested());
+    }
+  }
+
+  Future<void> _handleCloseRequested() async {
+    if (_leaveDialogOpen) return;
+    if (!_hasProgress) {
       widget.onBack();
+      return;
+    }
+    _leaveDialogOpen = true;
+    try {
+      final shouldLeave = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          shape: const RoundedRectangleBorder(
+            borderRadius: ExpressiveMetrics.borderRadiusL,
+          ),
+          title: Text(dialogContext.l10n.t('Leave placement?')),
+          content: Text(
+            dialogContext.l10n.t('Your placement progress will be lost.'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(dialogContext.l10n.t('Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(dialogContext.l10n.t('Leave')),
+            ),
+          ],
+        ),
+      );
+      if (shouldLeave == true && mounted) {
+        widget.onBack();
+      }
+    } finally {
+      _leaveDialogOpen = false;
     }
   }
 
   double get _progress {
-    final totalSteps = _selectedLevel == PlacementLevel.beginner ? 2 : 3;
+    final totalSteps = _maxStep + 1;
     if (_step < 2) {
       return ((_step + 1) / totalSteps).clamp(0.0, 1.0);
     }
-    final quizProgress = (_quizIndex + 1) / (_quizQuestions.isEmpty ? 1 : _quizQuestions.length);
-    return (2.0 / 3.0 + (1.0 / 3.0) * quizProgress).clamp(0.0, 1.0);
+    final questionCount = _quizQuestions.isEmpty ? 1 : _quizQuestions.length;
+    final quizProgress = (_quizIndex + 1) / questionCount;
+    return ((2 + quizProgress) / totalSteps).clamp(0.0, 1.0);
   }
 
   @override
   Widget build(BuildContext context) {
-    return PracticeFrame(
-      progress: _progress,
-      onClose: _onBack,
-      title: context.l10n.t('Placement Test'),
-      stepKey: ValueKey('step_${_step}_quiz_$_quizIndex'),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
-        child: _step == 0
-            ? _buildLevelStep(context)
-            : _step == 1
-                ? _buildInterestsStep(context)
-                : _buildQuizStep(context),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _onStepBack();
+      },
+      child: PracticeFrame(
+        progress: _progress,
+        onClose: () => unawaited(_handleCloseRequested()),
+        title: context.l10n.t('Placement Test'),
+        stepKey: ValueKey('step_${_step}_quiz_$_quizIndex'),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(ExpressiveMetrics.pageHorizontal),
+          child: _step == 0
+              ? _buildLevelStep(context)
+              : _step == 1
+              ? _buildInterestsStep(context)
+              : _buildQuizStep(context),
+        ),
+        bottomBar: _buildBottomBar(context),
       ),
-      bottomBar: _buildBottomBar(context),
     );
   }
 
   Widget? _buildBottomBar(BuildContext context) {
+    final l10n = context.l10n;
     if (_step < 2) {
+      final scheme = Theme.of(context).colorScheme;
+      final label = _step == _maxStep
+          ? l10n.t('Finish')
+          : l10n.t('Next');
       return Container(
-        padding: EdgeInsets.only(
-          left: ExpressiveMetrics.spacingL,
-          right: ExpressiveMetrics.spacingL,
-          top: ExpressiveMetrics.spacingM,
-          bottom: MediaQuery.of(context).padding.bottom + ExpressiveMetrics.spacingM,
+        padding: EdgeInsets.fromLTRB(
+          ExpressiveMetrics.pageHorizontal,
+          ExpressiveMetrics.spacingM,
+          ExpressiveMetrics.pageHorizontal,
+          MediaQuery.of(context).padding.bottom + ExpressiveMetrics.spacingM,
         ),
-        child: SizedBox(
-          height: ExpressiveMetrics.minTouchTarget,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: ExpressiveMetrics.minTouchTarget,
+          ),
           child: FilledButton(
             onPressed: _onNext,
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              backgroundColor: scheme.primary,
+              foregroundColor: scheme.onPrimary,
+              minimumSize: const Size.fromHeight(
+                ExpressiveMetrics.minTouchTarget,
+              ),
               shape: const RoundedRectangleBorder(
                 borderRadius: ExpressiveMetrics.borderRadiusM,
               ),
             ),
             child: Text(
-              _step == _maxStep ? context.l10n.t('Finish') : context.l10n.t('Next'),
+              label,
+              textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ),
@@ -126,11 +220,14 @@ class _PlacementScreenState extends State<PlacementScreen> {
     final q = _quizQuestions[_quizIndex];
     final isCorrect = _selectedOptionIndex == q.answerIndex;
     final isLastQuestion = _quizIndex == _quizQuestions.length - 1;
+    final answerLabel = q.options[q.answerIndex];
 
     return FeedbackBar(
       isCorrect: isCorrect,
-      correctAnswerTitle: isCorrect ? null : 'Richtige Antwort: ${q.options[q.answerIndex]}',
-      buttonText: isLastQuestion ? context.l10n.t('Finish') : context.l10n.t('Continue'),
+      correctAnswerTitle: isCorrect
+          ? null
+          : l10n.t('Correct answer: {answer}', {'answer': answerLabel}),
+      buttonText: isLastQuestion ? l10n.t('Finish') : l10n.t('Continue'),
       onContinue: _onNext,
     );
   }
@@ -138,23 +235,46 @@ class _PlacementScreenState extends State<PlacementScreen> {
   Widget _buildLevelStep(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final x = ExpressiveColors.of(context);
+    final l10n = context.l10n;
     final levels = [
-      (PlacementLevel.beginner, 'Complete beginner', 'Starting with Hiragana', Icons.spa_outlined),
-      (PlacementLevel.kana, 'I know Kana', 'Hiragana & Katakana mastered', Icons.abc_outlined),
-      (PlacementLevel.basics, 'Know basics', 'Greetings & self-introduction', Icons.chat_bubble_outline),
-      (PlacementLevel.advanced, 'Already experienced', 'Numbers, food & everyday verbs', Icons.auto_awesome_outlined),
+      (
+        PlacementLevel.beginner,
+        'Complete beginner',
+        'Starting with Hiragana',
+        Icons.spa_outlined,
+      ),
+      (
+        PlacementLevel.kana,
+        'I know Kana',
+        'Hiragana & Katakana mastered',
+        Icons.abc_outlined,
+      ),
+      (
+        PlacementLevel.basics,
+        'Know basics',
+        'Greetings & self-introduction',
+        Icons.chat_bubble_outline,
+      ),
+      (
+        PlacementLevel.advanced,
+        'Already experienced',
+        'Numbers, food & everyday verbs',
+        Icons.auto_awesome_outlined,
+      ),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          context.l10n.t('Where would you like to start?'),
+          l10n.t('Where would you like to start?'),
           style: ExpressiveMetrics.titleLarge(context),
         ),
         const SizedBox(height: ExpressiveMetrics.spacingS),
         Text(
-          context.l10n.t('Choose your current Japanese level to tailor your path.'),
+          l10n.t(
+            'Choose your current Japanese level to tailor your path.',
+          ),
           style: ExpressiveMetrics.bodyMedium(context),
         ),
         const SizedBox(height: ExpressiveMetrics.spacingXL),
@@ -164,9 +284,12 @@ class _PlacementScreenState extends State<PlacementScreen> {
             child: StaggeredEntrance(
               index: index,
               child: ExpressiveTile(
-                color: _selectedLevel == item.$1 ? scheme.primaryContainer : x.tile,
+                color: _selectedLevel == item.$1
+                    ? scheme.primaryContainer
+                    : x.tile,
                 radius: ExpressiveMetrics.borderRadiusL,
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
+                selected: _selectedLevel == item.$1,
                 onTap: () {
                   Haptics.tap();
                   setState(() => _selectedLevel = item.$1);
@@ -184,7 +307,9 @@ class _PlacementScreenState extends State<PlacementScreen> {
                       ),
                       child: Icon(
                         item.$4,
-                        color: _selectedLevel == item.$1 ? scheme.primary : scheme.onSurfaceVariant,
+                        color: _selectedLevel == item.$1
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
                         size: 24,
                       ),
                     ),
@@ -194,23 +319,41 @@ class _PlacementScreenState extends State<PlacementScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            context.l10n.t(item.$2),
+                            l10n.t(item.$2),
                             style: TextStyle(
-                              color: _selectedLevel == item.$1 ? scheme.onPrimaryContainer : x.ink,
+                              color: _selectedLevel == item.$1
+                                  ? scheme.onPrimaryContainer
+                                  : x.ink,
                               fontSize: 17,
+                              height: 1.25,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: ExpressiveMetrics.spacingXS),
                           Text(
-                            context.l10n.t(item.$3),
-                            style: ExpressiveMetrics.subtitle(context),
+                            l10n.t(item.$3),
+                            style: TextStyle(
+                              color: _selectedLevel == item.$1
+                                  ? scheme.onPrimaryContainer.withValues(
+                                      alpha: 0.78,
+                                    )
+                                  : scheme.onSurfaceVariant,
+                              fontSize: 13,
+                              height: 1.3,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    if (_selectedLevel == item.$1)
-                      Icon(Icons.check_circle_rounded, color: scheme.primary, size: 26),
+                    if (_selectedLevel == item.$1) ...[
+                      const SizedBox(width: ExpressiveMetrics.spacingS),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        color: scheme.primary,
+                        size: 26,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -223,6 +366,7 @@ class _PlacementScreenState extends State<PlacementScreen> {
   Widget _buildInterestsStep(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final x = ExpressiveColors.of(context);
+    final l10n = context.l10n;
     final icons = {
       'travel': Icons.flight_takeoff_rounded,
       'anime': Icons.movie_outlined,
@@ -235,12 +379,14 @@ class _PlacementScreenState extends State<PlacementScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          context.l10n.t('What are your interests?'),
+          l10n.t('What are your interests?'),
           style: ExpressiveMetrics.titleLarge(context),
         ),
         const SizedBox(height: ExpressiveMetrics.spacingS),
         Text(
-          context.l10n.t('Select topics to personalize your learning experience and sentences.'),
+          l10n.t(
+            'Select topics to personalize your learning experience and sentences.',
+          ),
           style: ExpressiveMetrics.bodyMedium(context),
         ),
         const SizedBox(height: ExpressiveMetrics.spacingXL),
@@ -253,9 +399,14 @@ class _PlacementScreenState extends State<PlacementScreen> {
             final icon = icons[id] ?? Icons.star_outline;
             return ChoiceChip(
               selected: selected,
-              avatar: Icon(icon, size: 18, color: selected ? scheme.onPrimary : scheme.primary),
+              showCheckmark: false,
+              avatar: Icon(
+                icon,
+                size: 18,
+                color: selected ? scheme.onPrimary : scheme.primary,
+              ),
               label: Text(
-                context.l10n.t(label),
+                l10n.t(label),
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
@@ -264,7 +415,10 @@ class _PlacementScreenState extends State<PlacementScreen> {
               ),
               selectedColor: scheme.primary,
               backgroundColor: x.tile,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(
+                horizontal: ExpressiveMetrics.spacingS,
+                vertical: ExpressiveMetrics.spacingM,
+              ),
               shape: const StadiumBorder(side: BorderSide.none),
               onSelected: (value) {
                 Haptics.tap();
@@ -286,22 +440,26 @@ class _PlacementScreenState extends State<PlacementScreen> {
   Widget _buildQuizStep(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final x = ExpressiveColors.of(context);
+    final l10n = context.l10n;
     if (_quizQuestions.isEmpty) {
-      return Text(context.l10n.t('No placement questions available.'));
+      return Text(l10n.t('No placement questions available.'));
     }
     final q = _quizQuestions[_quizIndex];
-    final romajiPrompt = Romaji.toRomaji(q.prompt);
+    final readingSource = q.hint != null && q.hint!.isNotEmpty
+        ? q.hint!
+        : q.prompt;
+    final romajiPrompt = Romaji.toRomaji(readingSource);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          context.l10n.t('Placement Check'),
+          l10n.t('Placement Check'),
           style: ExpressiveMetrics.titleLarge(context),
         ),
         const SizedBox(height: ExpressiveMetrics.spacingS),
         Text(
-          context.l10n.t('Question {current} of {total}', {
+          l10n.t('Question {current} of {total}', {
             'current': _quizIndex + 1,
             'total': _quizQuestions.length,
           }),
@@ -318,19 +476,26 @@ class _PlacementScreenState extends State<PlacementScreen> {
           child: Column(
             children: [
               Text(
-                context.l10n.t('Translate or identify'),
+                l10n.t('Translate or identify'),
+                textAlign: TextAlign.center,
                 style: ExpressiveMetrics.subtitle(context),
               ),
               const SizedBox(height: ExpressiveMetrics.spacingM),
               Text(
                 q.prompt,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: x.ink, fontSize: 36, fontWeight: FontWeight.w900),
+                style: TextStyle(
+                  color: x.ink,
+                  fontSize: 36,
+                  height: 1.2,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
               if (romajiPrompt.isNotEmpty && romajiPrompt != q.prompt) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: ExpressiveMetrics.spacingXS),
                 Text(
                   romajiPrompt,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -373,48 +538,57 @@ class _PlacementScreenState extends State<PlacementScreen> {
       } else if (isCorrect) {
         bgColor = x.successContainer.withValues(alpha: 0.5);
         fgColor = x.success;
-        icon = Icon(Icons.check_circle_outline_rounded, color: x.success, size: 24);
+        icon = Icon(
+          Icons.check_circle_outline_rounded,
+          color: x.success,
+          size: 24,
+        );
       }
     }
+
+    final badgeBackground = fgColor == x.ink
+        ? scheme.surfaceContainerHighest
+        : fgColor.withValues(alpha: 0.14);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingM),
       child: ExpressiveTile(
         color: bgColor,
-        radius: ExpressiveMetrics.borderRadiusM,
-        padding: const EdgeInsets.all(18),
-        onTap: _answered
-            ? () {}
-            : () {
-                Haptics.tap();
-                setState(() {
-                  _selectedOptionIndex = index;
-                  _answered = true;
-                  if (index == q.answerIndex) {
-                    _correctAnswers++;
-                  }
-                });
-              },
+        radius: ExpressiveMetrics.borderRadiusL,
+        padding: const EdgeInsets.symmetric(
+          horizontal: ExpressiveMetrics.spacingL,
+          vertical: ExpressiveMetrics.spacingL,
+        ),
+        selected: _answered ? isSelected : null,
+        onTap: _answered ? null : () => _answerOption(q, index),
         child: Row(
           children: [
             Container(
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
+                color: badgeBackground,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Text(
                 String.fromCharCode(65 + index),
-                style: TextStyle(fontWeight: FontWeight.w800, color: x.ink),
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: fgColor,
+                ),
               ),
             ),
             const SizedBox(width: ExpressiveMetrics.spacingL),
             Expanded(
               child: Text(
                 q.options[index],
-                style: TextStyle(color: fgColor, fontSize: 17, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  color: fgColor,
+                  fontSize: 17,
+                  height: 1.3,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             if (icon != null) ...[
@@ -427,29 +601,48 @@ class _PlacementScreenState extends State<PlacementScreen> {
     );
   }
 
+  void _answerOption(PlacementQuestion q, int index) {
+    if (_answered) return;
+    Haptics.tap();
+    final text = q.options[index];
+    if (JapaneseTts.containsJapanese(text)) {
+      unawaited(JapaneseTts.instance.speak(text));
+    }
+    setState(() {
+      _answers[_quizIndex] = index;
+      _selectedOptionIndex = index;
+      _answered = true;
+    });
+  }
+
   void _onNext() {
     Haptics.tap();
     if (_step < _maxStep) {
-      setState(() => _step++);
-    } else {
-      if (_step == 2 && _answered && _quizIndex < _quizQuestions.length - 1) {
+      setState(() {
+        _step++;
+        if (_step == 2) _restoreQuizState();
+      });
+      return;
+    }
+    if (_step == 2) {
+      if (!_answered) return;
+      if (_quizIndex < _quizQuestions.length - 1) {
         setState(() {
           _quizIndex++;
-          _selectedOptionIndex = null;
-          _answered = false;
+          _restoreQuizState();
         });
         return;
       }
-      final correct = _selectedLevel == PlacementLevel.beginner ? 0 : _correctAnswers;
-      final total = _selectedLevel == PlacementLevel.beginner ? 0 : _quizQuestions.length;
-      final result = Placement.result(
-        curriculum: widget.curriculum,
-        selfLevel: _selectedLevel,
-        interests: _interests.toList(growable: false),
-        correct: correct,
-        total: total,
-      );
-      widget.onCompleted(result);
     }
+    final usedQuiz =
+        _selectedLevel != PlacementLevel.beginner && _quizQuestions.isNotEmpty;
+    final result = Placement.result(
+      curriculum: widget.curriculum,
+      selfLevel: _selectedLevel,
+      interests: _interests.toList(growable: false),
+      correct: usedQuiz ? _correctAnswers : 0,
+      total: usedQuiz ? _quizQuestions.length : 0,
+    );
+    widget.onCompleted(result);
   }
 }

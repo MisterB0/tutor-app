@@ -54,6 +54,7 @@ class StreamingTextController extends ChangeNotifier {
   double _rate = 40;
   bool _rateMeasured = false;
   int? _windowStart;
+  int? _lastAddAt;
   int _windowChars = 0;
 
   double _fadeSeconds = 0.25;
@@ -82,7 +83,15 @@ class StreamingTextController extends ChangeNotifier {
   void add(String chunk) {
     if (_finished || _disposed || chunk.isEmpty) return;
     final now = _clock();
-    _windowStart ??= now;
+    final lastAdd = _lastAddAt;
+    // After a long model pause, start a fresh rate window so the idle gap is
+    // not counted as generation time and the playback rate does not collapse.
+    if (_windowStart == null ||
+        (lastAdd != null && now - lastAdd > _rateWindowMicros * 2)) {
+      _windowStart = now;
+      _windowChars = 0;
+    }
+    _lastAddAt = now;
     _windowChars += chunk.length;
     if (_pendingPos > 0) {
       _pending = _pending.substring(_pendingPos);
@@ -169,22 +178,32 @@ class StreamingTextController extends ChangeNotifier {
       var count = _carry.floor();
       if (count > backlog) count = backlog;
       if (count > 0) {
-        var end = _pendingPos + count;
-        if (end < _pending.length &&
-            _isHighSurrogate(_pending.codeUnitAt(end - 1))) {
-          end++;
+        final start = _pendingPos;
+        var end = start + count;
+        if (end > _pending.length) end = _pending.length;
+        if (end > start && _isHighSurrogate(_pending.codeUnitAt(end - 1))) {
+          if (end < _pending.length) {
+            // Include the matching low surrogate that is already available.
+            end++;
+          } else {
+            // Hold the trailing high surrogate back until its low surrogate
+            // arrives instead of emitting a broken replacement glyph.
+            end--;
+          }
         }
-        final piece = _pending.substring(_pendingPos, end);
-        _shownBuffer.write(piece);
-        _revealTimes.addAll(List<int>.filled(piece.length, now));
-        _shown = _shownBuffer.toString();
-        _pendingPos = end;
-        _carry = end >= _pending.length ? 0 : _carry - count;
-        if (_pendingPos >= _pending.length) {
-          _pending = '';
-          _pendingPos = 0;
+        if (end > start) {
+          final piece = _pending.substring(start, end);
+          _shownBuffer.write(piece);
+          _revealTimes.addAll(List<int>.filled(piece.length, now));
+          _shown = _shownBuffer.toString();
+          _pendingPos = end;
+          _carry = end >= _pending.length ? 0 : _carry - (end - start);
+          if (_pendingPos >= _pending.length) {
+            _pending = '';
+            _pendingPos = 0;
+          }
+          released = true;
         }
-        released = true;
       }
     }
 
@@ -192,10 +211,16 @@ class StreamingTextController extends ChangeNotifier {
     final targetFade = (9 / math.max(charsPerSecond, 8)).clamp(0.12, 0.45);
     _fadeSeconds += (targetFade - _fadeSeconds) * 0.08;
 
-    // Prune leading timestamps that have fully completed their fade-in.
-    while (_revealTimes.isNotEmpty && now - _revealTimes.first >= _fadeMicros) {
-      _revealTimes.removeAt(0);
-      _fadeBaseIndex++;
+    // Prune leading timestamps that have fully completed their fade-in in one
+    // range removal instead of repeated removeAt(0) calls.
+    var pruneCount = 0;
+    while (pruneCount < _revealTimes.length &&
+        now - _revealTimes[pruneCount] >= _fadeMicros) {
+      pruneCount++;
+    }
+    if (pruneCount > 0) {
+      _revealTimes.removeRange(0, pruneCount);
+      _fadeBaseIndex += pruneCount;
     }
 
     final fading =

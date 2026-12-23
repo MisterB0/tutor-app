@@ -9,6 +9,7 @@ import '../kana/romaji.dart';
 import '../l10n/app_localizations.dart';
 import '../path/curriculum.dart';
 import '../path/lesson_builder.dart';
+import '../path/path_mastery.dart';
 import '../path/path_models.dart';
 import '../path/path_progress.dart';
 import '../path/path_settings.dart';
@@ -18,6 +19,7 @@ import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/feedback_bar.dart';
+import '../widgets/page_morph.dart';
 import '../widgets/practice_frame.dart';
 import '../widgets/result_view.dart';
 
@@ -28,6 +30,8 @@ class LessonScreen extends StatefulWidget {
     required this.store,
     required this.onBack,
     required this.onRecordActivity,
+    this.attemptCount = 0,
+    this.wordStats = const {},
     super.key,
   });
 
@@ -37,30 +41,40 @@ class LessonScreen extends StatefulWidget {
   final VoidCallback onBack;
   final VoidCallback onRecordActivity;
 
+  /// Number of earlier attempts at this lesson. Used to vary the exercise
+  /// shuffle while keeping one attempt deterministic.
+  final int attemptCount;
+
+  /// Word mastery snapshot used to prioritise weak words in the exercises.
+  final Map<String, PathWordStat> wordStats;
+
   @override
   State<LessonScreen> createState() => _LessonScreenState();
 }
 
 class _LessonScreenState extends State<LessonScreen> {
-  late List<PathExercise> _exercises = LessonBuilder.build(
-    node: widget.node,
-    words: widget.curriculum.wordsFor(widget.node),
-    sentences: widget.curriculum.sentencesFor(widget.node),
-    dialogue: widget.curriculum.dialogueFor(widget.node),
-    knownWords: widget.curriculum.knownWordsBefore(widget.node),
-    listeningAvailable: true,
-  );
-
+  late PathNode _activeNode;
+  late Map<String, PathWordStat> _activeWordStats;
+  late int _attemptCount;
+  late List<PathExercise> _exercises;
   final List<PathExercise> _repeatQueue = [];
-  late final DateTime _startTime = DateTime.now();
+  late DateTime _startTime = DateTime.now();
   Duration _elapsedTime = Duration.zero;
+
+  final Set<String> _missedWordIds = {};
+  List<PathWord> _missedWords = const [];
+  PathSnapshot? _completionSnapshot;
 
   int _currentIndex = 0;
   int _firstAttemptMistakes = 0;
   int _totalMistakes = 0;
   bool _completed = false;
+  bool _saving = false;
   int _stars = 3;
   bool _showRomaji = true;
+  bool _romajiToggled = false;
+  Future<void> _romajiSaveQueue = Future<void>.value();
+  bool _closeDialogOpen = false;
 
   int? _selectedChoiceIndex;
   bool _answered = false;
@@ -68,32 +82,110 @@ class _LessonScreenState extends State<LessonScreen> {
   bool _isRepeatRun = false;
 
   final List<String> _selectedSentenceTiles = [];
-  late List<String> _availableSentenceTiles = [];
+  List<String> _availableSentenceTiles = [];
 
   // Match exercise state
   String? _matchSelectedLeftWordId;
   final Set<String> _matchedPairWordIds = {};
+  List<PathMatchPair> _shuffledMatchPairs = const [];
 
   @override
   void initState() {
     super.initState();
+    _activeNode = widget.node;
+    _activeWordStats = widget.wordStats;
+    _attemptCount = widget.attemptCount;
+    _exercises = _buildExercises();
     _loadPreferences();
+    _restoreSession();
     _initExerciseState();
   }
 
-  Future<void> _loadPreferences() async {
-    final prefs = await widget.store.loadPathPreferences();
-    if (mounted) {
-      setState(() => _showRomaji = prefs.showRomaji);
+  List<PathExercise> _buildExercises() => LessonBuilder.build(
+    node: _activeNode,
+    words: widget.curriculum.wordsFor(_activeNode),
+    sentences: widget.curriculum.sentencesFor(_activeNode),
+    dialogue: widget.curriculum.dialogueFor(_activeNode),
+    knownWords: widget.curriculum.knownWordsBefore(_activeNode),
+    listeningAvailable: true,
+    attemptCount: _attemptCount,
+    wordStats: _activeWordStats,
+  );
+
+  /// Restores a saved in-flight session so the Continue card resumes at the
+  /// exercise where the learner left off.
+  Future<void> _restoreSession() async {
+    try {
+      final saved = await widget.store.getPathSession(_activeNode.id);
+      if (!mounted || saved == null || _completed || _answered) return;
+      final savedAttempt = (saved['attemptCount'] as num?)?.toInt();
+      if (savedAttempt != null && savedAttempt != _attemptCount) {
+        _attemptCount = savedAttempt;
+        _exercises = _buildExercises();
+      }
+      var index = (saved['currentIndex'] as num?)?.toInt() ?? 0;
+      final savedExerciseId = saved['exerciseId'] as String?;
+      if (savedExerciseId != null) {
+        final match = _exercises.indexWhere(
+          (exercise) => exercise.id == savedExerciseId,
+        );
+        if (match >= 0) index = match;
+      }
+      if (index <= 0 || index >= _exercises.length) return;
+      setState(() {
+        _currentIndex = index;
+        _initExerciseState();
+      });
+    } catch (_) {
+      // A missing or corrupt session simply starts the lesson from the top.
     }
   }
 
-  Future<void> _toggleRomaji() async {
+  Future<void> _saveSession() async {
+    if (_completed || _saving || _exercises.isEmpty) return;
+    final exercise = _currentExercise;
+    try {
+      await widget.store.savePathSession(_activeNode.id, {
+        'currentIndex': _currentIndex,
+        'step': _currentIndex + 1,
+        'total': _exercises.length,
+        'exerciseId': exercise?.id,
+        'attemptCount': _attemptCount,
+      });
+    } catch (_) {
+      // Session persistence is best-effort.
+    }
+  }
+
+  Future<void> _loadPreferences() async {
+    try {
+      final prefs = await widget.store.loadPathPreferences();
+      // A quick tap on the Romaji chip wins over the stored value.
+      if (mounted && !_romajiToggled) {
+        setState(() => _showRomaji = prefs.showRomaji);
+      }
+    } catch (_) {
+      // Keep the default; a missing preference is not fatal for the lesson.
+    }
+  }
+
+  void _toggleRomaji() {
     Haptics.tap();
+    _romajiToggled = true;
     final newSetting = !_showRomaji;
     setState(() => _showRomaji = newSetting);
-    final prefs = await widget.store.loadPathPreferences();
-    await widget.store.savePathPreferences(prefs.copyWith(showRomaji: newSetting));
+    // Serialize saves so rapid taps cannot overwrite the newest value with an
+    // older read-modify-write result.
+    _romajiSaveQueue = _romajiSaveQueue.then((_) async {
+      try {
+        final prefs = await widget.store.loadPathPreferences();
+        await widget.store.savePathPreferences(
+          prefs.copyWith(showRomaji: newSetting),
+        );
+      } catch (_) {
+        // Preference persistence is best-effort.
+      }
+    });
   }
 
   void _initExerciseState() {
@@ -103,10 +195,15 @@ class _LessonScreenState extends State<LessonScreen> {
     _selectedSentenceTiles.clear();
     _matchSelectedLeftWordId = null;
     _matchedPairWordIds.clear();
+    _shuffledMatchPairs = const [];
+    _availableSentenceTiles = [];
 
     final ex = _currentExercise;
-    if (ex != null && ex is PathSentenceExercise) {
+    if (ex is PathSentenceExercise) {
       _availableSentenceTiles = List.of(ex.tiles);
+    } else if (ex is PathMatchExercise) {
+      _shuffledMatchPairs = List.of(ex.pairs)
+        ..shuffle(math.Random(ex.id.hashCode));
     }
   }
 
@@ -119,54 +216,95 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   double get _progress {
-    if (_exercises.isEmpty) return 1.0;
-    final total = _exercises.length;
+    final total = _exercises.length + (_isRepeatRun ? 0 : _repeatQueue.length);
+    if (total == 0) return 1.0;
     return (_currentIndex / total).clamp(0.0, 1.0);
   }
 
+  /// True when the next tap finishes the lesson instead of moving to another
+  /// exercise (including queued repeat exercises).
+  bool get _isLastStep =>
+      _currentIndex == _exercises.length - 1 &&
+      (_isRepeatRun || _repeatQueue.isEmpty);
+
   Future<void> _handleCloseRequested() async {
-    final canPopWithoutConfirm = _completed || (_currentIndex == 0 && !_answered);
+    if (_closeDialogOpen) return;
+    final canPopWithoutConfirm =
+        _completed || (_currentIndex == 0 && !_answered);
     if (canPopWithoutConfirm) {
       widget.onBack();
       return;
     }
 
-    final shouldLeave = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: const RoundedRectangleBorder(borderRadius: ExpressiveMetrics.borderRadiusL),
-        title: Text(context.l10n.t('Leave lesson?')),
-        content: Text(context.l10n.t('Your progress in this lesson will be lost.')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(context.l10n.t('Cancel')),
+    _closeDialogOpen = true;
+    try {
+      final shouldLeave = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          shape: const RoundedRectangleBorder(
+            borderRadius: ExpressiveMetrics.borderRadiusL,
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(context.l10n.t('Leave')),
+          title: Text(dialogContext.l10n.t('Leave lesson?')),
+          content: Text(
+            dialogContext.l10n.t(
+              'Your progress in this lesson will be lost.',
+            ),
           ),
-        ],
-      ),
-    );
-
-    if (shouldLeave == true && mounted) {
-      widget.onBack();
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(dialogContext.l10n.t('Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(dialogContext.l10n.t('Leave')),
+            ),
+          ],
+        ),
+      );
+      if (shouldLeave == true && mounted) {
+        widget.onBack();
+      }
+    } finally {
+      _closeDialogOpen = false;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_completed) {
-      return _buildCompletionScreen(context);
-    }
+    final content = _completed
+        ? KeyedSubtree(
+            key: const ValueKey('lesson-complete'),
+            child: _buildCompletionScreen(context),
+          )
+        : KeyedSubtree(
+            key: const ValueKey('lesson-active'),
+            child: _buildActiveLesson(context),
+          );
+    return PageMorph(
+      direction: 1,
+      enterFrom: const Offset(0.06, 0),
+      scaleFrom: 0.98,
+      fadeOutgoing: true,
+      child: content,
+    );
+  }
 
+  Widget _buildActiveLesson(BuildContext context) {
     if (_exercises.isEmpty) {
-      return Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        appBar: AppBar(title: Text(widget.node.title)),
+      return PracticeFrame(
+        progress: 1,
+        onClose: widget.onBack,
+        title: _activeNode.title,
         body: Center(
-          child: Text(context.l10n.t('No exercises available for this lesson.')),
+          child: Padding(
+            padding: const EdgeInsets.all(ExpressiveMetrics.pageHorizontal),
+            child: Text(
+              context.l10n.t('No exercises available for this lesson.'),
+              textAlign: TextAlign.center,
+              style: ExpressiveMetrics.bodyMedium(context),
+            ),
+          ),
         ),
       );
     }
@@ -176,7 +314,8 @@ class _LessonScreenState extends State<LessonScreen> {
       return const SizedBox.shrink();
     }
 
-    final canPopWithoutConfirm = _completed || (_currentIndex == 0 && !_answered);
+    final canPopWithoutConfirm =
+        _completed || (_currentIndex == 0 && !_answered);
 
     return PopScope(
       canPop: canPopWithoutConfirm,
@@ -187,78 +326,58 @@ class _LessonScreenState extends State<LessonScreen> {
       child: PracticeFrame(
         progress: _progress,
         onClose: () => unawaited(_handleCloseRequested()),
-        title: widget.node.title,
-        stepKey: ValueKey('step_$_currentIndex'),
-      headerChips: [
-        InkWell(
-          onTap: _toggleRomaji,
-          borderRadius: ExpressiveMetrics.borderRadiusS,
-          child: Container(
-            constraints: const BoxConstraints(
-              minWidth: ExpressiveMetrics.minTouchTarget,
-              minHeight: ExpressiveMetrics.minTouchTarget,
-            ),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  _showRomaji ? Icons.translate_rounded : Icons.g_translate_outlined,
-                  size: 18,
-                  color: _showRomaji
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'Romaji',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: _showRomaji
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        title: _activeNode.title,
+        stepKey: ValueKey('step_${_currentIndex}_${exercise.id}'),
+        showRomaji: _showRomaji,
+        onRomajiToggle: _toggleRomaji,
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(ExpressiveMetrics.pageHorizontal),
+          child: _buildExerciseContent(context, exercise),
         ),
-      ],
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
-        child: _buildExerciseContent(context, exercise),
+        bottomBar: _buildBottomBar(context, exercise),
       ),
-      bottomBar: _buildBottomBar(context, exercise),
-    ),
-  );
-}
+    );
+  }
 
   Widget? _buildBottomBar(BuildContext context, PathExercise exercise) {
-    if (!exercise.graded || exercise is PathWordCardsExercise || exercise is PathDialogueExercise) {
+    final l10n = context.l10n;
+    final buttonLabel = _isLastStep
+        ? l10n.t('Finish')
+        : l10n.t('Continue');
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
+    final ungraded =
+        !exercise.graded ||
+        exercise is PathWordCardsExercise ||
+        exercise is PathDialogueExercise;
+    if (ungraded) {
+      final scheme = Theme.of(context).colorScheme;
       return Container(
-        padding: EdgeInsets.only(
-          left: ExpressiveMetrics.spacingL,
-          right: ExpressiveMetrics.spacingL,
-          top: ExpressiveMetrics.spacingM,
-          bottom: MediaQuery.of(context).padding.bottom + ExpressiveMetrics.spacingM,
+        padding: EdgeInsets.fromLTRB(
+          ExpressiveMetrics.pageHorizontal,
+          ExpressiveMetrics.spacingM,
+          ExpressiveMetrics.pageHorizontal,
+          bottomInset + ExpressiveMetrics.spacingM,
         ),
-        child: SizedBox(
-          height: ExpressiveMetrics.minTouchTarget,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: ExpressiveMetrics.minTouchTarget,
+          ),
           child: FilledButton(
-            onPressed: () => _onNext(),
+            onPressed: _saving ? null : _onNext,
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              backgroundColor: scheme.primary,
+              foregroundColor: scheme.onPrimary,
+              minimumSize: const Size.fromHeight(
+                ExpressiveMetrics.minTouchTarget,
+              ),
               shape: const RoundedRectangleBorder(
                 borderRadius: ExpressiveMetrics.borderRadiusM,
               ),
             ),
             child: Text(
-              _currentIndex == _exercises.length - 1
-                  ? context.l10n.t('Finish')
-                  : context.l10n.t('Continue'),
+              buttonLabel,
+              textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ),
@@ -266,33 +385,71 @@ class _LessonScreenState extends State<LessonScreen> {
       );
     }
 
-    if (!_answered) {
-      return null;
-    }
+    if (!_answered) return null;
 
     String? correctTitle;
-    String? correctSubtitle;
-
     if (!_answeredCorrectly) {
-      if (exercise is PathChoiceExercise) {
-        correctTitle = 'Richtige Antwort: ${exercise.options[exercise.answerIndex]}';
-      } else if (exercise is PathListenExercise) {
-        correctTitle = 'Richtige Antwort: ${exercise.word.writing} (${exercise.word.meaning})';
-      } else if (exercise is PathSentenceExercise) {
-        correctTitle = 'Richtige Antwort: ${exercise.answer.join(" ")}';
-      } else if (exercise is PathClozeExercise) {
-        correctTitle = 'Richtige Antwort: ${exercise.options[exercise.answerIndex]}';
+      final answer = _correctAnswerText(exercise);
+      if (answer != null) {
+        correctTitle = l10n.t('Correct answer: {answer}', {'answer': answer});
       }
     }
 
     return FeedbackBar(
       isCorrect: _answeredCorrectly,
       correctAnswerTitle: correctTitle,
-      correctAnswerSubtitle: correctSubtitle,
-      buttonText: _currentIndex == _exercises.length - 1
-          ? context.l10n.t('Finish')
-          : context.l10n.t('Continue'),
+      buttonText: buttonLabel,
       onContinue: _onNext,
+    );
+  }
+
+  String? _correctAnswerText(PathExercise exercise) {
+    return switch (exercise) {
+      PathChoiceExercise(:final options, :final answerIndex) =>
+        options[answerIndex],
+      PathListenExercise(:final word) => '${word.writing} (${word.meaning})',
+      PathSentenceExercise(:final answer) => answer.join(' '),
+      PathClozeExercise(:final options, :final answerIndex) =>
+        options[answerIndex],
+      _ => null,
+    };
+  }
+
+  String _romajiForWord(PathWord word) {
+    final source = word.reading.isNotEmpty && word.reading != word.writing
+        ? word.reading
+        : word.writing;
+    return Romaji.toRomaji(source);
+  }
+
+  String _romajiForReading(String text, String reading) {
+    final source = reading.isNotEmpty && reading != text ? reading : text;
+    return Romaji.toRomaji(source);
+  }
+
+  Widget _buildExerciseHeader(
+    BuildContext context,
+    String title, {
+    String? subtitle,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: ExpressiveMetrics.titleMedium(context)),
+        if (subtitle != null) ...[
+          const SizedBox(height: ExpressiveMetrics.spacingS),
+          Text(
+            subtitle,
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontSize: 15,
+              height: 1.35,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -301,11 +458,18 @@ class _LessonScreenState extends State<LessonScreen> {
     required String text,
     required int index,
     required int answerIndex,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
     String? overrideRomaji,
   }) {
     final x = ExpressiveColors.of(context);
-    final reading = _showRomaji ? Romaji.toRomaji(text, overrideRomaji: overrideRomaji) : null;
+    final helveticaReading = _showRomaji
+        ? Romaji.toRomaji(text, overrideRomaji: overrideRomaji)
+        : null;
+    final reading = helveticaReading != null &&
+            helveticaReading.isNotEmpty &&
+            helveticaReading != text
+        ? helveticaReading
+        : null;
     final isSelected = _selectedChoiceIndex == index;
     final isCorrect = index == answerIndex;
 
@@ -327,7 +491,11 @@ class _LessonScreenState extends State<LessonScreen> {
       } else if (isCorrect) {
         bgColor = x.successContainer.withValues(alpha: 0.5);
         fgColor = x.success;
-        icon = Icon(Icons.check_circle_outline_rounded, color: x.success, size: 24);
+        icon = Icon(
+          Icons.check_circle_outline_rounded,
+          color: x.success,
+          size: 24,
+        );
       }
     }
 
@@ -337,8 +505,11 @@ class _LessonScreenState extends State<LessonScreen> {
         width: double.infinity,
         child: ExpressiveTile(
           color: bgColor,
-          radius: ExpressiveMetrics.borderRadiusM,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          radius: ExpressiveMetrics.borderRadiusL,
+          padding: const EdgeInsets.symmetric(
+            horizontal: ExpressiveMetrics.spacingL + 4,
+            vertical: ExpressiveMetrics.spacingL,
+          ),
           onTap: onTap,
           child: Row(
             children: [
@@ -351,11 +522,12 @@ class _LessonScreenState extends State<LessonScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 18,
+                        height: 1.25,
                         fontWeight: FontWeight.w800,
                         color: fgColor,
                       ),
                     ),
-                    if (reading != null && reading.isNotEmpty && reading != text) ...[
+                    if (reading != null) ...[
                       const SizedBox(height: 2),
                       Text(
                         reading,
@@ -381,6 +553,208 @@ class _LessonScreenState extends State<LessonScreen> {
     );
   }
 
+  void _answerChoice(
+    PathExercise exercise,
+    int index,
+    int answerIndex, {
+    String? optionText,
+  }) {
+    if (_answered) return;
+    if (optionText != null && JapaneseTts.containsJapanese(optionText)) {
+      unawaited(JapaneseTts.instance.speak(optionText));
+    }
+    final isCorrect = index == answerIndex;
+    _recordAnswerResult(exercise, isCorrect);
+    setState(() {
+      _selectedChoiceIndex = index;
+      _answered = true;
+      _answeredCorrectly = isCorrect;
+      if (!isCorrect) {
+        _recordMistake();
+      }
+    });
+  }
+
+  void _onSentenceTileSelected(PathExercise exercise, String tile) {
+    if (_answered || exercise is! PathSentenceExercise) return;
+    Haptics.tap();
+    setState(() {
+      _availableSentenceTiles.remove(tile);
+      _selectedSentenceTiles.add(tile);
+      if (_selectedSentenceTiles.length == exercise.answer.length) {
+        final isCorrect =
+            _selectedSentenceTiles.join(' ') == exercise.answer.join(' ');
+        _recordAnswerResult(exercise, isCorrect);
+        _answered = true;
+        _answeredCorrectly = isCorrect;
+        if (!isCorrect) {
+          _recordMistake();
+        }
+      }
+    });
+  }
+
+  void _onSentenceTileRemoved(String tile) {
+    if (_answered) return;
+    Haptics.tap();
+    setState(() {
+      _selectedSentenceTiles.remove(tile);
+      _availableSentenceTiles.add(tile);
+    });
+  }
+
+  void _onMatchLeftTap(PathMatchPair pair) {
+    if (_answered) return;
+    Haptics.tap();
+    setState(() => _matchSelectedLeftWordId = pair.wordId);
+  }
+
+  void _onMatchRightTap(PathMatchExercise exercise, PathMatchPair pair) {
+    final leftId = _matchSelectedLeftWordId;
+    if (_answered || leftId == null) return;
+    if (leftId == pair.wordId) {
+      Haptics.tap();
+      setState(() {
+        _matchedPairWordIds.add(pair.wordId);
+        unawaited(
+          widget.store.recordPathWordResult(
+            wordId: pair.wordId,
+            correct: true,
+            skill: PathSkill.recognition,
+          ),
+        );
+        unawaited(_saveSession());
+        _matchSelectedLeftWordId = null;
+        if (_matchedPairWordIds.length == exercise.pairs.length) {
+          _answered = true;
+          _answeredCorrectly = true;
+        }
+      });
+    } else {
+      Haptics.warning();
+      unawaited(
+        widget.store.recordPathWordResult(
+          wordId: leftId,
+          correct: false,
+          skill: PathSkill.recognition,
+        ),
+      );
+      _missedWordIds.add(leftId);
+      unawaited(_saveSession());
+      setState(() {
+        _recordMistake();
+        _matchSelectedLeftWordId = null;
+      });
+    }
+  }
+
+  Widget _buildSentenceTile(
+    BuildContext context,
+    String tile, {
+    required bool selected,
+    required VoidCallback? onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final x = ExpressiveColors.of(context);
+
+    Color background;
+    Color foreground;
+    if (selected && _answered) {
+      background = _answeredCorrectly ? x.successContainer : x.errorContainer;
+      foreground = _answeredCorrectly ? x.success : x.error;
+    } else if (selected) {
+      background = scheme.primaryContainer;
+      foreground = scheme.onPrimaryContainer;
+    } else {
+      background = x.tile;
+      foreground = x.ink;
+    }
+
+    return ExpressiveTile(
+      color: background,
+      radius: ExpressiveMetrics.borderRadiusM,
+      padding: const EdgeInsets.symmetric(
+        horizontal: ExpressiveMetrics.spacingM,
+        vertical: ExpressiveMetrics.spacingS + 2,
+      ),
+      onTap: onTap,
+      child: Text(
+        tile,
+        style: TextStyle(
+          color: foreground,
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMatchTile(
+    BuildContext context, {
+    required String text,
+    String? reading,
+    required bool selected,
+    required VoidCallback? onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final x = ExpressiveColors.of(context);
+    final subtitle = reading != null && reading.isNotEmpty && reading != text
+        ? reading
+        : null;
+    final fg = selected ? scheme.onPrimaryContainer : x.ink;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingS),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 72),
+        child: ExpressiveTile(
+          color: selected ? scheme.primaryContainer : x.tile,
+          radius: ExpressiveMetrics.borderRadiusM,
+          padding: const EdgeInsets.symmetric(
+            horizontal: ExpressiveMetrics.spacingM,
+            vertical: ExpressiveMetrics.spacingM,
+          ),
+          onTap: onTap,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 17,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                    color: fg,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: selected
+                          ? scheme.onPrimaryContainer.withValues(alpha: 0.8)
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildExerciseContent(BuildContext context, PathExercise exercise) {
     final x = ExpressiveColors.of(context);
     final scheme = Theme.of(context).colorScheme;
@@ -390,76 +764,92 @@ class _LessonScreenState extends State<LessonScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              context.l10n.t('New Vocabulary'),
-              style: ExpressiveMetrics.titleLarge(context),
-            ),
+            _buildExerciseHeader(context, context.l10n.t('New Vocabulary')),
             const SizedBox(height: ExpressiveMetrics.spacingL),
             for (final word in words)
               Padding(
-                padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingM),
+                padding: const EdgeInsets.only(
+                  bottom: ExpressiveMetrics.spacingM,
+                ),
                 child: SizedBox(
                   width: double.infinity,
                   child: ExpressiveTile(
                     color: x.tile,
-                    radius: ExpressiveMetrics.borderRadiusM,
-                    onTap: () => unawaited(JapaneseTts.instance.speak(word.writing)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(ExpressiveMetrics.spacingM),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  word.writing,
-                                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                    radius: ExpressiveMetrics.borderRadiusL,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ExpressiveMetrics.spacingL,
+                      vertical: ExpressiveMetrics.spacingL,
+                    ),
+                    onTap: () =>
+                        unawaited(JapaneseTts.instance.speak(word.writing)),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                word.writing,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  height: 1.25,
+                                  fontWeight: FontWeight.w800,
+                                  color: x.ink,
                                 ),
-                                if (_showRomaji)
-                                  Text(
-                                    Romaji.toRomaji(word.writing, overrideRomaji: word.reading),
-                                    style: TextStyle(
-                                      color: scheme.onSurfaceVariant,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                              ),
+                              if (_showRomaji) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  _romajiForWord(word),
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
                                   ),
+                                ),
                               ],
-                            ),
+                            ],
                           ),
-                          Text(
+                        ),
+                        const SizedBox(width: ExpressiveMetrics.spacingM),
+                        Flexible(
+                          child: Text(
                             word.meaning,
+                            textAlign: TextAlign.right,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: x.ink,
-                              fontSize: 16,
+                              fontSize: 15,
+                              height: 1.3,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(width: ExpressiveMetrics.spacingS),
-                          Icon(Icons.volume_up_rounded, color: scheme.primary),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: ExpressiveMetrics.spacingS),
+                        Icon(Icons.volume_up_rounded, color: scheme.primary),
+                      ],
                     ),
                   ),
                 ),
               ),
           ],
         );
+
       case PathMatchExercise(:final pairs):
-        final unmatchedPairs = pairs.where((p) => !_matchedPairWordIds.contains(p.wordId)).toList();
-        final isFinished = unmatchedPairs.isEmpty;
-        if (isFinished && !_answered) {
-          _answered = true;
-          _answeredCorrectly = true;
-        }
-        final shuffledRight = List.of(pairs)..shuffle(math.Random(_currentIndex));
+        final unmatchedLeft = pairs
+            .where((pair) => !_matchedPairWordIds.contains(pair.wordId))
+            .toList(growable: false);
+        final unmatchedRight = _shuffledMatchPairs
+            .where((pair) => !_matchedPairWordIds.contains(pair.wordId))
+            .toList(growable: false);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            _buildExerciseHeader(
+              context,
               context.l10n.t('Match the pairs'),
-              style: ExpressiveMetrics.titleMedium(context),
+              subtitle: context.l10n.t('Tap a word, then its meaning.'),
             ),
             const SizedBox(height: ExpressiveMetrics.spacingL),
             Row(
@@ -469,51 +859,18 @@ class _LessonScreenState extends State<LessonScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (final pair in pairs)
-                        if (!_matchedPairWordIds.contains(pair.wordId))
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingS),
-                            child: SizedBox(
-                              height: 76,
-                              width: double.infinity,
-                              child: ExpressiveTile(
-                                color: _matchSelectedLeftWordId == pair.wordId
-                                    ? scheme.primaryContainer
-                                    : x.tile,
-                                radius: ExpressiveMetrics.borderRadiusM,
-                                onTap: () {
-                                  Haptics.tap();
-                                  setState(() => _matchSelectedLeftWordId = pair.wordId);
-                                },
-                                child: Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        pair.left,
-                                        style: TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w800,
-                                          color: _matchSelectedLeftWordId == pair.wordId
-                                              ? scheme.onPrimaryContainer
-                                              : x.ink,
-                                        ),
-                                      ),
-                                      if (_showRomaji)
-                                        Text(
-                                          Romaji.toRomaji(pair.left),
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: scheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                      for (final pair in unmatchedLeft)
+                        _buildMatchTile(
+                          context,
+                          text: pair.left,
+                          reading: _showRomaji
+                              ? Romaji.toRomaji(pair.left)
+                              : null,
+                          selected: _matchSelectedLeftWordId == pair.wordId,
+                          onTap: _answered
+                              ? null
+                              : () => _onMatchLeftTap(pair),
+                        ),
                     ],
                   ),
                 ),
@@ -522,57 +879,15 @@ class _LessonScreenState extends State<LessonScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (final pair in shuffledRight)
-                        if (!_matchedPairWordIds.contains(pair.wordId))
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingS),
-                            child: SizedBox(
-                              height: 76,
-                              width: double.infinity,
-                              child: ExpressiveTile(
-                                color: x.tile,
-                                radius: ExpressiveMetrics.borderRadiusM,
-                                onTap: () {
-                                  if (_matchSelectedLeftWordId == null) return;
-                                  Haptics.tap();
-                                  setState(() {
-                                    if (_matchSelectedLeftWordId == pair.wordId) {
-                                      _matchedPairWordIds.add(pair.wordId);
-                                      unawaited(widget.store.recordPathWordResult(wordId: pair.wordId, correct: true));
-                                      _matchSelectedLeftWordId = null;
-                                      if (_matchedPairWordIds.length == pairs.length) {
-                                        _answered = true;
-                                        _answeredCorrectly = true;
-                                      }
-                                    } else {
-                                      Haptics.warning();
-                                      if (_matchSelectedLeftWordId != null) {
-                                        unawaited(widget.store.recordPathWordResult(wordId: _matchSelectedLeftWordId!, correct: false));
-                                      }
-                                      _recordMistake();
-                                      _matchSelectedLeftWordId = null;
-                                    }
-                                  });
-                                },
-                                child: Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                                    child: Text(
-                                      pair.right,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: x.ink,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                      for (final pair in unmatchedRight)
+                        _buildMatchTile(
+                          context,
+                          text: pair.right,
+                          selected: false,
+                          onTap: _answered
+                              ? null
+                              : () => _onMatchRightTap(exercise, pair),
+                        ),
                     ],
                   ),
                 ),
@@ -580,31 +895,50 @@ class _LessonScreenState extends State<LessonScreen> {
             ),
           ],
         );
-      case PathChoiceExercise(:final prompt, :final options, :final answerIndex):
+
+      case PathChoiceExercise(
+        :final prompt,
+        :final promptReading,
+        :final options,
+        :final answerIndex,
+      ):
+        final romaji = _showRomaji
+            ? Romaji.toRomaji(
+                promptReading != null && promptReading.isNotEmpty
+                    ? promptReading
+                    : prompt,
+              )
+            : null;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            _buildExerciseHeader(
+              context,
               context.l10n.t('Select the correct meaning'),
-              style: ExpressiveMetrics.titleMedium(context),
             ),
             const SizedBox(height: ExpressiveMetrics.spacingXL),
-            Center(
+            SizedBox(
+              width: double.infinity,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     prompt,
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 32,
+                      height: 1.2,
                       fontWeight: FontWeight.w800,
                       color: x.ink,
                     ),
                   ),
-                  if (_showRomaji) ...[
-                    const SizedBox(height: 6),
+                  if (romaji != null &&
+                      romaji.isNotEmpty &&
+                      romaji != prompt) ...[
+                    const SizedBox(height: ExpressiveMetrics.spacingXS + 2),
                     Text(
-                      Romaji.toRomaji(prompt),
+                      romaji,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -615,7 +949,7 @@ class _LessonScreenState extends State<LessonScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: ExpressiveMetrics.spacingXXL),
+            const SizedBox(height: ExpressiveMetrics.spacingXL),
             for (var i = 0; i < options.length; i++)
               _buildOptionTile(
                 context: context,
@@ -623,37 +957,32 @@ class _LessonScreenState extends State<LessonScreen> {
                 index: i,
                 answerIndex: answerIndex,
                 onTap: _answered
-                    ? () {}
-                    : () {
-                        final isCorrect = i == answerIndex;
-                        _recordAnswerResult(exercise, isCorrect);
-                        setState(() {
-                          _selectedChoiceIndex = i;
-                          _answered = true;
-                          if (isCorrect) {
-                            _answeredCorrectly = true;
-                          } else {
-                            _answeredCorrectly = false;
-                            _recordMistake();
-                          }
-                        });
-                      },
+                    ? null
+                    : () => _answerChoice(
+                        exercise,
+                        i,
+                        answerIndex,
+                        optionText: options[i],
+                      ),
               ),
           ],
         );
+
       case PathListenExercise(:final word, :final options, :final answerIndex):
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            _buildExerciseHeader(
+              context,
               context.l10n.t('Listen and choose'),
-              style: ExpressiveMetrics.titleMedium(context),
             ),
-            const SizedBox(height: ExpressiveMetrics.spacingXXL),
+            const SizedBox(height: ExpressiveMetrics.spacingXL),
             Center(
               child: IconButton.filled(
-                onPressed: () => unawaited(JapaneseTts.instance.speak(word.writing)),
-                icon: const Icon(Icons.volume_up_rounded, size: 48),
+                onPressed: () =>
+                    unawaited(JapaneseTts.instance.speak(word.writing)),
+                tooltip: context.l10n.t('Pronounce in Japanese'),
+                icon: const Icon(Icons.volume_up_rounded, size: 44),
                 style: IconButton.styleFrom(
                   fixedSize: const Size(96, 96),
                   backgroundColor: scheme.primary,
@@ -661,7 +990,16 @@ class _LessonScreenState extends State<LessonScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: ExpressiveMetrics.spacingXXL),
+            const SizedBox(height: ExpressiveMetrics.spacingS),
+            SizedBox(
+              width: double.infinity,
+              child: Text(
+                context.l10n.t('Tap to listen again'),
+                textAlign: TextAlign.center,
+                style: ExpressiveMetrics.subtitle(context),
+              ),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingXL),
             for (var i = 0; i < options.length; i++)
               _buildOptionTile(
                 context: context,
@@ -669,41 +1007,47 @@ class _LessonScreenState extends State<LessonScreen> {
                 index: i,
                 answerIndex: answerIndex,
                 onTap: _answered
-                    ? () {}
-                    : () {
-                        final isCorrect = i == answerIndex;
-                        _recordAnswerResult(exercise, isCorrect);
-                        setState(() {
-                          _selectedChoiceIndex = i;
-                          _answered = true;
-                          if (isCorrect) {
-                            _answeredCorrectly = true;
-                          } else {
-                            _answeredCorrectly = false;
-                            _recordMistake();
-                          }
-                        });
-                      },
+                    ? null
+                    : () => _answerChoice(
+                        exercise,
+                        i,
+                        answerIndex,
+                        optionText: options[i],
+                      ),
               ),
           ],
         );
-      case PathSentenceExercise(:final sentence, :final answer):
+
+      case PathSentenceExercise(:final sentence):
+        final romaji = _showRomaji
+            ? _romajiForReading(sentence.ja, sentence.reading)
+            : null;
+        final displayRomaji =
+            romaji != null && romaji.isNotEmpty && romaji != sentence.ja
+            ? romaji
+            : null;
+        final borderColor = !_answered
+            ? scheme.outlineVariant
+            : _answeredCorrectly
+            ? x.success.withValues(alpha: 0.6)
+            : x.error.withValues(alpha: 0.6);
+        final answerBackground = !_answered
+            ? x.tile
+            : _answeredCorrectly
+            ? x.successContainer.withValues(alpha: 0.55)
+            : x.errorContainer.withValues(alpha: 0.55);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            _buildExerciseHeader(
+              context,
               context.l10n.t('Build the sentence'),
-              style: ExpressiveMetrics.titleMedium(context),
+              subtitle: sentence.en,
             ),
-            const SizedBox(height: ExpressiveMetrics.spacingS),
-            Text(
-              sentence.en,
-              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 16),
-            ),
-            if (_showRomaji) ...[
-              const SizedBox(height: 4),
+            if (displayRomaji != null) ...[
+              const SizedBox(height: ExpressiveMetrics.spacingXS + 2),
               Text(
-                Romaji.toRomaji(sentence.ja),
+                displayRomaji,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -711,97 +1055,102 @@ class _LessonScreenState extends State<LessonScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: ExpressiveMetrics.spacingXXL),
-            Container(
-              padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
-              constraints: const BoxConstraints(minHeight: 80),
-              decoration: BoxDecoration(
-                color: x.tile,
-                border: Border.all(color: scheme.outlineVariant),
-                borderRadius: ExpressiveMetrics.borderRadiusM,
-              ),
-              child: Wrap(
-                spacing: ExpressiveMetrics.spacingS,
-                runSpacing: ExpressiveMetrics.spacingS,
-                children: [
-                  for (final tile in _selectedSentenceTiles)
-                    ActionChip(
-                      label: Text(tile),
-                      onPressed: _answered
-                          ? null
-                          : () {
-                              Haptics.tap();
-                              setState(() {
-                                _selectedSentenceTiles.remove(tile);
-                                _availableSentenceTiles.add(tile);
-                              });
-                            },
-                    ),
-                ],
-              ),
-            ),
             const SizedBox(height: ExpressiveMetrics.spacingXL),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
+              constraints: const BoxConstraints(minHeight: 84),
+              decoration: BoxDecoration(
+                color: answerBackground,
+                border: Border.all(color: borderColor),
+                borderRadius: ExpressiveMetrics.borderRadiusL,
+              ),
+              child: _selectedSentenceTiles.isEmpty
+                  ? Text(
+                      context.l10n.t('Tap the words in order'),
+                      style: ExpressiveMetrics.subtitle(context),
+                    )
+                  : Wrap(
+                      spacing: ExpressiveMetrics.spacingS,
+                      runSpacing: ExpressiveMetrics.spacingS,
+                      children: [
+                        for (final tile in _selectedSentenceTiles)
+                          _buildSentenceTile(
+                            context,
+                            tile,
+                            selected: true,
+                            onTap: _answered
+                                ? null
+                                : () => _onSentenceTileRemoved(tile),
+                          ),
+                      ],
+                    ),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingL),
             Wrap(
               spacing: ExpressiveMetrics.spacingS,
               runSpacing: ExpressiveMetrics.spacingS,
               children: [
                 for (final tile in _availableSentenceTiles)
-                  ActionChip(
-                    label: Text(tile),
-                    onPressed: _answered
+                  _buildSentenceTile(
+                    context,
+                    tile,
+                    selected: false,
+                    onTap: _answered
                         ? null
-                        : () {
-                            Haptics.tap();
-                            setState(() {
-                              _availableSentenceTiles.remove(tile);
-                              _selectedSentenceTiles.add(tile);
-                              if (_selectedSentenceTiles.length == answer.length) {
-                                final isCorrect = _selectedSentenceTiles.join(' ') == answer.join(' ');
-                                _recordAnswerResult(exercise, isCorrect);
-                                _answered = true;
-                                if (isCorrect) {
-                                  _answeredCorrectly = true;
-                                } else {
-                                  _answeredCorrectly = false;
-                                  _recordMistake();
-                                }
-                              }
-                            });
-                          },
+                        : () => _onSentenceTileSelected(exercise, tile),
                   ),
               ],
             ),
           ],
         );
-      case PathClozeExercise(:final display, :final options, :final answerIndex, :final sentence):
+
+      case PathClozeExercise(
+        :final display,
+        :final options,
+        :final answerIndex,
+        :final sentence,
+      ):
+        final romaji = _showRomaji
+            ? _romajiForReading(sentence.ja, sentence.reading)
+            : null;
+        final displayRomaji =
+            romaji != null && romaji.isNotEmpty && romaji != sentence.ja
+            ? romaji
+            : null;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            _buildExerciseHeader(
+              context,
               context.l10n.t('Fill in the blank'),
-              style: ExpressiveMetrics.titleMedium(context),
+              subtitle: sentence.en,
             ),
-            const SizedBox(height: ExpressiveMetrics.spacingS),
-            Text(
-              sentence.en,
-              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 16),
-            ),
-            const SizedBox(height: ExpressiveMetrics.spacingXXL),
-            Center(
+            const SizedBox(height: ExpressiveMetrics.spacingXL),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
+              decoration: BoxDecoration(
+                color: x.tile,
+                borderRadius: ExpressiveMetrics.borderRadiusXL,
+              ),
               child: Column(
                 children: [
                   Text(
                     display,
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 28,
+                      fontSize: 26,
+                      height: 1.35,
                       fontWeight: FontWeight.w800,
                       color: x.ink,
                     ),
                   ),
-                  if (_showRomaji) ...[
-                    const SizedBox(height: 4),
+                  if (displayRomaji != null) ...[
+                    const SizedBox(height: ExpressiveMetrics.spacingXS + 2),
                     Text(
-                      Romaji.toRomaji(sentence.ja),
+                      displayRomaji,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -812,7 +1161,7 @@ class _LessonScreenState extends State<LessonScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: ExpressiveMetrics.spacingXXL),
+            const SizedBox(height: ExpressiveMetrics.spacingXL),
             for (var i = 0; i < options.length; i++)
               _buildOptionTile(
                 context: context,
@@ -820,75 +1169,71 @@ class _LessonScreenState extends State<LessonScreen> {
                 index: i,
                 answerIndex: answerIndex,
                 onTap: _answered
-                    ? () {}
-                    : () {
-                        final isCorrect = i == answerIndex;
-                        _recordAnswerResult(exercise, isCorrect);
-                        setState(() {
-                          _selectedChoiceIndex = i;
-                          _answered = true;
-                          if (isCorrect) {
-                            _answeredCorrectly = true;
-                          } else {
-                            _answeredCorrectly = false;
-                            _recordMistake();
-                          }
-                        });
-                      },
+                    ? null
+                    : () => _answerChoice(
+                        exercise,
+                        i,
+                        answerIndex,
+                        optionText: options[i],
+                      ),
               ),
           ],
         );
+
       case PathDialogueExercise(:final lines):
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            _buildExerciseHeader(
+              context,
               context.l10n.t('Dialogue Practice'),
-              style: ExpressiveMetrics.titleMedium(context),
             ),
             const SizedBox(height: ExpressiveMetrics.spacingL),
             for (final line in lines)
               Padding(
-                padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingM),
+                padding: const EdgeInsets.only(
+                  bottom: ExpressiveMetrics.spacingM,
+                ),
                 child: SizedBox(
                   width: double.infinity,
                   child: ExpressiveTile(
                     color: x.tile,
-                    radius: ExpressiveMetrics.borderRadiusM,
+                    radius: ExpressiveMetrics.borderRadiusL,
+                    padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
                     onTap: () => unawaited(JapaneseTts.instance.speak(line.ja)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(ExpressiveMetrics.spacingM),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${line.speaker}: ${line.ja}',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: x.ink,
-                            ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${line.speaker}: ${line.ja}',
+                          style: TextStyle(
+                            fontSize: 16,
+                            height: 1.3,
+                            fontWeight: FontWeight.w800,
+                            color: x.ink,
                           ),
+                        ),
+                        if (_showRomaji) ...[
                           const SizedBox(height: 4),
-                          if (_showRomaji)
-                            Text(
-                              Romaji.toRomaji(line.ja),
-                              style: TextStyle(
-                                color: scheme.onSurfaceVariant,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          const SizedBox(height: 2),
                           Text(
-                            line.en,
+                            _romajiForReading(line.ja, line.reading),
                             style: TextStyle(
                               color: scheme.onSurfaceVariant,
-                              fontSize: 14,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
-                      ),
+                        const SizedBox(height: 2),
+                        Text(
+                          line.en,
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 14,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -899,30 +1244,43 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   void _recordAnswerResult(PathExercise exercise, bool isCorrect) {
+    final skill = exercise.skill ?? PathSkill.recognition;
     for (final wordId in exercise.wordIds) {
-      unawaited(widget.store.recordPathWordResult(wordId: wordId, correct: isCorrect));
+      unawaited(
+        widget.store.recordPathWordResult(
+          wordId: wordId,
+          correct: isCorrect,
+          skill: skill,
+        ),
+      );
     }
+    if (!isCorrect) _missedWordIds.addAll(exercise.wordIds);
+    unawaited(_saveSession());
   }
 
   void _recordMistake() {
     _totalMistakes++;
-    if (!_isRepeatRun) {
-      _firstAttemptMistakes++;
-      final ex = _currentExercise;
-      if (ex != null && ex.graded) {
+    final ex = _currentExercise;
+    if (!_isRepeatRun && ex != null && ex.graded) {
+      // Count each failed exercise once, even if a match round has several
+      // mismatched taps, and queue it for one repetition at the end.
+      if (!_repeatQueue.any((queued) => queued.id == ex.id)) {
+        _firstAttemptMistakes++;
         _repeatQueue.add(ex);
       }
     }
   }
 
   void _onNext() {
+    if (_saving) return;
     Haptics.tap();
     if (_currentIndex < _exercises.length - 1) {
       setState(() {
         _currentIndex++;
         _initExerciseState();
       });
-    } else if (_repeatQueue.isNotEmpty) {
+      unawaited(_saveSession());
+    } else if (!_isRepeatRun && _repeatQueue.isNotEmpty) {
       setState(() {
         _isRepeatRun = true;
         _exercises.addAll(_repeatQueue);
@@ -930,53 +1288,175 @@ class _LessonScreenState extends State<LessonScreen> {
         _currentIndex++;
         _initExerciseState();
       });
+      unawaited(_saveSession());
     } else {
       unawaited(_completeLesson());
     }
   }
 
   Future<void> _completeLesson() async {
-    final flashcardTitle = context.l10n.t('Path: {title}', {'title': widget.node.title});
+    if (_saving || _completed) return;
+    _saving = true;
+    final l10n = context.l10n;
+    final flashcardTitle = l10n.t('Path: {title}', {
+      'title': _activeNode.title,
+    });
     _elapsedTime = DateTime.now().difference(_startTime);
     _stars = PathProgress.starsForMistakes(_firstAttemptMistakes);
+    final gradedCount = _exercises
+        .where((exercise) => exercise.graded)
+        .length;
+    final accuracy = gradedCount == 0
+        ? 1.0
+        : (1 - _firstAttemptMistakes / gradedCount)
+              .clamp(0.0, 1.0)
+              .toDouble();
+    final missedWords = <PathWord>[
+      for (final id in _missedWordIds) ?widget.curriculum.wordById(id),
+    ];
+    final isAdaptiveReview = widget.curriculum.nodeById(_activeNode.id) == null;
 
-    await widget.store.completePathLesson(
-      lessonId: widget.node.id,
-      stars: _stars,
-    );
+    try {
+      if (!isAdaptiveReview) {
+        await widget.store.completePathLesson(
+          lessonId: _activeNode.id,
+          stars: _stars,
+          accuracy: accuracy,
+          mistakes: _firstAttemptMistakes,
+          totalExercises: gradedCount,
+          durationSeconds: _elapsedTime.inSeconds,
+        );
+      }
+      await widget.store.clearPathSession(_activeNode.id);
 
-    final words = widget.curriculum.wordsFor(widget.node);
-    if (words.isNotEmpty) {
-      await widget.store.savePathFlashcardSet(
-        title: flashcardTitle,
-        cards: [
-          for (final word in words)
-            {
-              'front': word.writing,
-              'back': word.meaning,
-            }
-        ],
+      final words = widget.curriculum.wordsFor(_activeNode);
+      if (words.isNotEmpty && !isAdaptiveReview) {
+        await widget.store.savePathFlashcardSet(
+          title: flashcardTitle,
+          cards: [
+            for (final word in words)
+              {
+                'front': word.writing,
+                'back': word.meaning,
+              },
+          ],
+        );
+      }
+
+      widget.onRecordActivity();
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _completed = true;
+        _missedWords = missedWords;
+      });
+      unawaited(_loadCompletionNextUp());
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.t('Could not save your progress. Please try again.'),
+          ),
+        ),
       );
-    }
-
-    widget.onRecordActivity();
-    if (mounted) {
-      setState(() => _completed = true);
     }
   }
 
+  Future<void> _loadCompletionNextUp() async {
+    try {
+      final lessons = await widget.store.getPathLessons();
+      final kanaProgress = await widget.store.getKanaProgress();
+      final stats = await widget.store.getPathWordStats();
+      final attempts = await widget.store.getPathLessonAttempts();
+      final sessions = await widget.store.getPathSessions();
+      if (!mounted) return;
+      final snapshot = PathProgress.build(
+        curriculum: widget.curriculum,
+        progress: lessons,
+        kanaProgress: kanaProgress,
+        wordStats: stats,
+        attempts: attempts,
+        sessions: sessions,
+      );
+      setState(() {
+        _completionSnapshot = snapshot;
+        _activeWordStats = stats;
+      });
+    } catch (_) {
+      // The result screen still works without the next-up card.
+    }
+  }
+
+  void _restartLesson() {
+    Haptics.tap();
+    final nextAttempt = _attemptCount + 1;
+    setState(() {
+      _attemptCount = nextAttempt;
+      _currentIndex = 0;
+      _firstAttemptMistakes = 0;
+      _totalMistakes = 0;
+      _stars = 3;
+      _completed = false;
+      _saving = false;
+      _isRepeatRun = false;
+      _repeatQueue.clear();
+      _missedWordIds.clear();
+      _missedWords = const [];
+      _completionSnapshot = null;
+      _exercises = _buildExercises();
+      _startTime = DateTime.now();
+      _elapsedTime = Duration.zero;
+      _initExerciseState();
+    });
+    unawaited(widget.store.clearPathSession(_activeNode.id));
+  }
+
+  void _practiceWords(List<PathWord> words, {String? title}) {
+    if (words.isEmpty) return;
+    Haptics.tap();
+    final node = buildAdaptiveReviewNode(
+      curriculum: widget.curriculum,
+      words: words,
+      title: title ?? context.l10n.t('Review'),
+    );
+    setState(() {
+      _activeNode = node;
+      _activeWordStats = _completionSnapshot?.wordStats ?? _activeWordStats;
+      _attemptCount = 0;
+      _exercises = _buildExercises();
+      _currentIndex = 0;
+      _firstAttemptMistakes = 0;
+      _totalMistakes = 0;
+      _stars = 3;
+      _completed = false;
+      _saving = false;
+      _isRepeatRun = false;
+      _repeatQueue.clear();
+      _missedWordIds.clear();
+      _missedWords = const [];
+      _completionSnapshot = null;
+      _startTime = DateTime.now();
+      _elapsedTime = Duration.zero;
+      _initExerciseState();
+    });
+    unawaited(widget.store.clearPathSession(node.id));
+  }
+
   Widget _buildCompletionScreen(BuildContext context) {
-    final wordsCount = widget.curriculum.wordsFor(widget.node).length;
+    final wordsCount = widget.curriculum.wordsFor(_activeNode).length;
     final minutes = _elapsedTime.inMinutes;
     final seconds = _elapsedTime.inSeconds % 60;
-    final timeFormatted = '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    final timeFormatted =
+        '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: ResultView(
           title: context.l10n.t('Lesson Complete'),
-          subtitle: widget.node.title,
+          subtitle: _activeNode.title,
           stars: _stars,
           metrics: [
             ResultMetric(
@@ -996,31 +1476,220 @@ class _LessonScreenState extends State<LessonScreen> {
                 label: context.l10n.t('Words'),
               ),
           ],
-          primaryActionLabel: context.l10n.t('Continue'),
+          extra: _buildCompletionExtra(context),
+          primaryActionLabel: context.l10n.t('Back to Path'),
           onPrimaryAction: widget.onBack,
           secondaryActionLabel: context.l10n.t('Repeat Lesson'),
-          onSecondaryAction: () {
-            setState(() {
-              _currentIndex = 0;
-              _firstAttemptMistakes = 0;
-              _totalMistakes = 0;
-              _stars = 3;
-              _completed = false;
-              _isRepeatRun = false;
-              _repeatQueue.clear();
-              _exercises = LessonBuilder.build(
-                node: widget.node,
-                words: widget.curriculum.wordsFor(widget.node),
-                sentences: widget.curriculum.sentencesFor(widget.node),
-                dialogue: widget.curriculum.dialogueFor(widget.node),
-                knownWords: widget.curriculum.knownWordsBefore(widget.node),
-                listeningAvailable: true,
-              );
-              _initExerciseState();
-            });
-          },
+          onSecondaryAction: _restartLesson,
         ),
       ),
+    );
+  }
+
+  Widget _buildCompletionExtra(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final x = ExpressiveColors.of(context);
+    final cards = <Widget>[];
+
+    if (_missedWords.isNotEmpty) {
+      cards.add(
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
+          decoration: BoxDecoration(
+            color: x.tile,
+            borderRadius: ExpressiveMetrics.borderRadiusL,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.t('Words to review'),
+                style: TextStyle(
+                  color: x.ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: ExpressiveMetrics.spacingS),
+              for (final word in _missedWords)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          word.writing,
+                          style: TextStyle(
+                            color: x.ink,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: ExpressiveMetrics.spacingS),
+                      Flexible(
+                        child: Text(
+                          word.meaning,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: ExpressiveMetrics.spacingS),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonal(
+                  onPressed: () => _practiceWords(_missedWords),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(
+                      ExpressiveMetrics.minTouchTarget,
+                    ),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(l10n.t('Practice these words')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final snapshot = _completionSnapshot;
+    if (snapshot != null) {
+      final weakWords = snapshot.weakWords;
+      final dueCount = snapshot.dueWordCount;
+      final weakCount = snapshot.weakWordCount;
+      final nextNode = snapshot.current;
+      if (weakWords.isNotEmpty || dueCount > 0 || nextNode != null) {
+        cards.add(
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
+            decoration: BoxDecoration(
+              color: x.tileAlt,
+              borderRadius: ExpressiveMetrics.borderRadiusL,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.t('Next up'),
+                  style: TextStyle(
+                    color: x.ink,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (nextNode != null) ...[
+                  const SizedBox(height: ExpressiveMetrics.spacingXS),
+                  Text(
+                    nextNode.node.title,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+                if (weakWords.isNotEmpty || dueCount > 0) ...[
+                  const SizedBox(height: ExpressiveMetrics.spacingXS),
+                  Text(
+                    l10n.t('{due} due · {weak} weak', {
+                      'due': dueCount,
+                      'weak': weakCount,
+                    }),
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                if (weakWords.isNotEmpty) ...[
+                  const SizedBox(height: ExpressiveMetrics.spacingS),
+                  for (final word in weakWords.take(4))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              word.writing,
+                              style: TextStyle(
+                                color: x.ink,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: ExpressiveMetrics.spacingS),
+                          Flexible(
+                            child: Text(
+                              word.meaning,
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+                if (snapshot.reviewWords.isNotEmpty) ...[
+                  const SizedBox(height: ExpressiveMetrics.spacingS),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => _practiceWords(
+                        snapshot.reviewWords,
+                        title: l10n.t('Review due'),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: scheme.primary,
+                        foregroundColor: scheme.onPrimary,
+                        minimumSize: const Size.fromHeight(
+                          ExpressiveMetrics.minTouchTarget,
+                        ),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        l10n.t('Review due ({count})', {
+                          'count': snapshot.reviewCount,
+                        }),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      }
+    }
+
+    if (cards.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var index = 0; index < cards.length; index++) ...[
+          if (index > 0) const SizedBox(height: ExpressiveMetrics.spacingM),
+          cards[index],
+        ],
+      ],
     );
   }
 }

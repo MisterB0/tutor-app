@@ -161,7 +161,6 @@ class _ChatScreenState extends State<ChatScreen> {
           left: 17,
           top: 8,
           width: 368,
-          height: 38,
           child: AppTopBar(
             mode: widget.homeMode,
             onModeChanged: widget.onSelectMode,

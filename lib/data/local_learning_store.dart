@@ -173,7 +173,7 @@ class LocalLearningStore {
     final databasePath = await getDatabasesPath();
     final db = await openDatabase(
       p.join(databasePath, 'tutor_learning.db'),
-      version: 9,
+      version: 10,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE conversations (
@@ -306,6 +306,9 @@ class LocalLearningStore {
         if (oldVersion < 9) {
           await _createPathTables(db);
         }
+        if (oldVersion < 10) {
+          await _upgradePathTablesV10(db, pathTablesFresh: oldVersion < 9);
+        }
       },
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
@@ -414,6 +417,7 @@ class LocalLearningStore {
       ],
     );
 
+    var totalCount = 0;
     var masteredCount = 0;
     var learningCount = 0;
     var dueCount = 0;
@@ -424,6 +428,7 @@ class LocalLearningStore {
     for (final row in rows) {
       final rawFront = (row['front'] as String? ?? '').trim();
       if (rawFront.isEmpty) continue;
+      totalCount++;
       final word = rawFront.length > 24
           ? '${rawFront.substring(0, 24)}…'
           : rawFront;
@@ -440,10 +445,9 @@ class LocalLearningStore {
       final isLearning =
           !isMastered &&
           (reps > 0 || reviewedAt != null || intervalDays > 0 || knownFlag);
-      final isDue =
-          (reps > 0 || reviewedAt != null) &&
-          dueAt != null &&
-          dueAt <= nowMillis;
+      // Matches getDueFlashcards/dueFlashcardCount: new cards without a due
+      // date count as due too.
+      final isDue = dueAt == null || dueAt <= nowMillis;
 
       if (isMastered) {
         masteredCount++;
@@ -479,7 +483,7 @@ class LocalLearningStore {
     }
 
     return LearnerVocabularySnapshot(
-      totalCount: rows.length,
+      totalCount: totalCount,
       masteredCount: masteredCount,
       learningCount: learningCount,
       dueCount: dueCount,
@@ -827,7 +831,15 @@ class LocalLearningStore {
       await txn.delete('path_sessions');
       await txn.delete('path_jobs');
       await txn.delete('path_word_stats');
+      await txn.delete('path_lesson_attempts');
       await txn.delete('path_lessons');
+      // Path onboarding state lives in settings; clear it together with the
+      // progress so the learner is not dropped into a path without lessons.
+      await txn.delete(
+        'app_settings',
+        where: 'key IN (?, ?, ?)',
+        whereArgs: ['path_start_unit', 'path_interests', 'path_placement_done'],
+      );
     });
   }
 
@@ -836,6 +848,7 @@ class LocalLearningStore {
       await txn.delete('path_sessions');
       await txn.delete('path_jobs');
       await txn.delete('path_word_stats');
+      await txn.delete('path_lesson_attempts');
       await txn.delete('path_lessons');
     });
     await setSetting('path_start_unit', '');
@@ -1184,7 +1197,12 @@ class LocalLearningStore {
         .toList();
   }
 
-  Future<void> close() => _db.close();
+  Future<void> close() {
+    // Drop the cached singleton so a later open() does not return this closed
+    // database instance.
+    _instance = null;
+    return _db.close();
+  }
 
   static Future<void> _createKanaProgress(DatabaseExecutor db) async {
     await db.execute('''
@@ -1223,7 +1241,15 @@ class LocalLearningStore {
         word_id TEXT PRIMARY KEY,
         seen INTEGER NOT NULL DEFAULT 0,
         wrong INTEGER NOT NULL DEFAULT 0,
-        last_wrong_at INTEGER
+        last_wrong_at INTEGER,
+        correct_streak INTEGER NOT NULL DEFAULT 0,
+        last_seen_at INTEGER,
+        due_at INTEGER,
+        interval_days REAL NOT NULL DEFAULT 0,
+        ease REAL NOT NULL DEFAULT 2.5,
+        reps INTEGER NOT NULL DEFAULT 0,
+        lapses INTEGER NOT NULL DEFAULT 0,
+        skills_json TEXT NOT NULL DEFAULT '{}'
       )
     ''');
     await db.execute('''
@@ -1243,6 +1269,69 @@ class LocalLearningStore {
         updated_at INTEGER NOT NULL
       )
     ''');
+    await _createPathAttempts(db);
+  }
+
+  static Future<void> _createPathAttempts(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS path_lesson_attempts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        lesson_id TEXT NOT NULL,
+        stars INTEGER NOT NULL DEFAULT 0,
+        accuracy REAL NOT NULL DEFAULT 0,
+        mistakes INTEGER NOT NULL DEFAULT 0,
+        total_exercises INTEGER NOT NULL DEFAULT 0,
+        duration_seconds INTEGER NOT NULL DEFAULT 0,
+        completed_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS path_lesson_attempts_lesson '
+      'ON path_lesson_attempts(lesson_id, completed_at)',
+    );
+  }
+
+  static Future<void> _upgradePathTablesV10(
+    DatabaseExecutor db, {
+    required bool pathTablesFresh,
+  }) async {
+    if (!pathTablesFresh) {
+      await db.execute(
+        'ALTER TABLE path_word_stats ADD COLUMN correct_streak INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE path_word_stats ADD COLUMN last_seen_at INTEGER',
+      );
+      await db.execute('ALTER TABLE path_word_stats ADD COLUMN due_at INTEGER');
+      await db.execute(
+        'ALTER TABLE path_word_stats ADD COLUMN interval_days REAL NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE path_word_stats ADD COLUMN ease REAL NOT NULL DEFAULT 2.5',
+      );
+      await db.execute(
+        'ALTER TABLE path_word_stats ADD COLUMN reps INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE path_word_stats ADD COLUMN lapses INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        "ALTER TABLE path_word_stats ADD COLUMN skills_json TEXT NOT NULL DEFAULT '{}'",
+      );
+      // Existing words were never scheduled before v10. Treat them as due now
+      // so they enter the adaptive review queue instead of disappearing.
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await db.rawUpdate(
+        '''
+        UPDATE path_word_stats
+        SET last_seen_at = COALESCE(last_wrong_at, ?),
+            due_at = COALESCE(last_wrong_at, ?)
+        WHERE seen > 0 AND due_at IS NULL
+        ''',
+        [now, now],
+      );
+    }
+    await _createPathAttempts(db);
   }
 
   Future<Map<String, KanaProgress>> getKanaProgress({String? mode}) async {
@@ -1371,20 +1460,22 @@ class LocalLearningStore {
 
   // ------------------------------------------------------------- Story path
 
+  static PathLessonProgress _pathLessonFromRow(Map<String, Object?> row) =>
+      PathLessonProgress(
+        lessonId: '${row['id']}',
+        status: '${row['status'] ?? 'ready'}',
+        stars: (row['stars'] as num?)?.toInt() ?? 0,
+        contentJson: row['content_json'] as String?,
+        contentSource: '${row['content_source'] ?? 'static'}',
+        generatedAt: (row['generated_at'] as num?)?.toInt(),
+        flagged: ((row['flagged'] as num?)?.toInt() ?? 0) == 1,
+        completedAt: (row['completed_at'] as num?)?.toInt(),
+      );
+
   Future<Map<String, PathLessonProgress>> getPathLessons() async {
     final rows = await _db.query('path_lessons');
     return {
-      for (final row in rows)
-        '${row['id']}': PathLessonProgress(
-          lessonId: '${row['id']}',
-          status: '${row['status'] ?? 'ready'}',
-          stars: (row['stars'] as num?)?.toInt() ?? 0,
-          contentJson: row['content_json'] as String?,
-          contentSource: '${row['content_source'] ?? 'static'}',
-          generatedAt: (row['generated_at'] as num?)?.toInt(),
-          flagged: ((row['flagged'] as num?)?.toInt() ?? 0) == 1,
-          completedAt: (row['completed_at'] as num?)?.toInt(),
-        ),
+      for (final row in rows) '${row['id']}': _pathLessonFromRow(row),
     };
   }
 
@@ -1396,52 +1487,117 @@ class LocalLearningStore {
       limit: 1,
     );
     if (rows.isEmpty) return null;
-    final map = await getPathLessons();
-    return map[lessonId];
+    return _pathLessonFromRow(rows.first);
   }
 
   Future<void> savePathLessonProgress(PathLessonProgress progress) async {
-    final existing = await getPathLesson(progress.lessonId);
-    final keepDone = existing?.isDone ?? false;
-    final status = keepDone ? 'done' : progress.status;
-    final stars = (existing?.stars ?? 0) > progress.stars
-        ? existing!.stars
-        : progress.stars;
-    await _db.insert('path_lessons', {
-      'id': progress.lessonId,
-      'status': status,
-      'stars': stars,
-      'content_json': progress.contentJson ?? existing?.contentJson,
-      'content_source':
-          progress.contentJson != null || !keepDone
-          ? progress.contentSource
-          : existing?.contentSource ?? 'static',
-      'generated_at': progress.generatedAt ?? existing?.generatedAt,
-      'flagged': (progress.flagged || (existing?.flagged ?? false)) ? 1 : 0,
-      'completed_at': progress.completedAt ?? existing?.completedAt,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await _db.transaction((txn) async {
+      final rows = await txn.query(
+        'path_lessons',
+        where: 'id = ?',
+        whereArgs: [progress.lessonId],
+        limit: 1,
+      );
+      final existing = rows.isEmpty ? null : _pathLessonFromRow(rows.first);
+      final keepDone = existing?.isDone ?? false;
+      final status = keepDone ? 'done' : progress.status;
+      final stars = (existing?.stars ?? 0) > progress.stars
+          ? existing!.stars
+          : progress.stars;
+      await txn.insert('path_lessons', {
+        'id': progress.lessonId,
+        'status': status,
+        'stars': stars,
+        'content_json': progress.contentJson ?? existing?.contentJson,
+        'content_source':
+            progress.contentJson != null || !keepDone
+            ? progress.contentSource
+            : existing?.contentSource ?? 'static',
+        'generated_at': progress.generatedAt ?? existing?.generatedAt,
+        'flagged': (progress.flagged || (existing?.flagged ?? false)) ? 1 : 0,
+        'completed_at': progress.completedAt ?? existing?.completedAt,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
   }
 
   Future<void> completePathLesson({
     required String lessonId,
     required int stars,
+    double? accuracy,
+    int? mistakes,
+    int? totalExercises,
+    int? durationSeconds,
+    DateTime? now,
   }) async {
-    final existing = await getPathLesson(lessonId);
-    final bestStars = stars > (existing?.stars ?? 0)
-        ? stars
-        : existing?.stars ?? 0;
-    await savePathLessonProgress(
-      PathLessonProgress(
-        lessonId: lessonId,
-        status: 'done',
-        stars: bestStars,
-        contentJson: existing?.contentJson,
-        contentSource: existing?.contentSource ?? 'static',
-        generatedAt: existing?.generatedAt,
-        flagged: existing?.flagged ?? false,
-        completedAt: DateTime.now().millisecondsSinceEpoch,
-      ),
+    final completedAt = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    await _db.transaction((txn) async {
+      final rows = await txn.query(
+        'path_lessons',
+        where: 'id = ?',
+        whereArgs: [lessonId],
+        limit: 1,
+      );
+      final existing = rows.isEmpty ? null : _pathLessonFromRow(rows.first);
+      final bestStars = stars > (existing?.stars ?? 0)
+          ? stars
+          : existing?.stars ?? 0;
+      await txn.insert('path_lessons', {
+        'id': lessonId,
+        'status': 'done',
+        'stars': bestStars,
+        'content_json': existing?.contentJson,
+        'content_source': existing?.contentSource ?? 'static',
+        'generated_at': existing?.generatedAt,
+        'flagged': (existing?.flagged ?? false) ? 1 : 0,
+        'completed_at': completedAt,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.insert('path_lesson_attempts', {
+        'lesson_id': lessonId,
+        'stars': stars.clamp(0, 3),
+        'accuracy': (accuracy ?? 0).clamp(0.0, 1.0),
+        'mistakes': mistakes ?? 0,
+        'total_exercises': totalExercises ?? 0,
+        'duration_seconds': durationSeconds ?? 0,
+        'completed_at': completedAt,
+      });
+    });
+  }
+
+  Future<List<PathLessonAttempt>> getPathLessonAttempts({
+    String? lessonId,
+    int limit = 200,
+  }) async {
+    final rows = await _db.query(
+      'path_lesson_attempts',
+      where: lessonId != null ? 'lesson_id = ?' : null,
+      whereArgs: lessonId != null ? [lessonId] : null,
+      orderBy: 'completed_at DESC, id DESC',
+      limit: limit,
     );
+    return [
+      for (final row in rows)
+        PathLessonAttempt(
+          id: (row['id'] as num?)?.toInt(),
+          lessonId: '${row['lesson_id']}',
+          stars: (row['stars'] as num?)?.toInt() ?? 0,
+          accuracy: (row['accuracy'] as num?)?.toDouble() ?? 0,
+          mistakes: (row['mistakes'] as num?)?.toInt() ?? 0,
+          totalExercises: (row['total_exercises'] as num?)?.toInt() ?? 0,
+          durationSeconds: (row['duration_seconds'] as num?)?.toInt() ?? 0,
+          completedAt: (row['completed_at'] as num?)?.toInt() ?? 0,
+        ),
+    ];
+  }
+
+  Future<int> getPathLessonAttemptCount(String lessonId) async {
+    final rows = await _db.query(
+      'path_lesson_attempts',
+      columns: ['COUNT(*) AS attempt_count'],
+      where: 'lesson_id = ?',
+      whereArgs: [lessonId],
+    );
+    if (rows.isEmpty) return 0;
+    return (rows.first['attempt_count'] as num?)?.toInt() ?? 0;
   }
 
   /// Marks nodes as done without stars. Used when placement starts the learner
@@ -1516,44 +1672,111 @@ class LocalLearningStore {
     );
   }
 
+  static PathWordStat _pathWordStatFromRow(Map<String, Object?> row) {
+    final skills = <PathSkill, PathSkillStat>{};
+    final rawSkills = row['skills_json'] as String?;
+    if (rawSkills != null && rawSkills.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawSkills);
+        if (decoded is Map<String, dynamic>) {
+          for (final entry in decoded.entries) {
+            final value = entry.value;
+            if (value is Map) {
+              skills[PathSkill.fromWire(entry.key)] = PathSkillStat.fromJson(
+                Map<String, dynamic>.from(value),
+              );
+            }
+          }
+        }
+      } catch (_) {
+        // Corrupt skill history must not break the path.
+      }
+    }
+    return PathWordStat(
+      wordId: '${row['word_id']}',
+      seen: (row['seen'] as num?)?.toInt() ?? 0,
+      wrong: (row['wrong'] as num?)?.toInt() ?? 0,
+      lastWrongAt: (row['last_wrong_at'] as num?)?.toInt(),
+      correctStreak: (row['correct_streak'] as num?)?.toInt() ?? 0,
+      lastSeenAt: (row['last_seen_at'] as num?)?.toInt(),
+      dueAt: (row['due_at'] as num?)?.toInt(),
+      intervalDays: (row['interval_days'] as num?)?.toDouble() ?? 0,
+      ease: (row['ease'] as num?)?.toDouble() ?? 2.5,
+      reps: (row['reps'] as num?)?.toInt() ?? 0,
+      lapses: (row['lapses'] as num?)?.toInt() ?? 0,
+      skills: Map.unmodifiable(skills),
+    );
+  }
+
   Future<Map<String, PathWordStat>> getPathWordStats() async {
     final rows = await _db.query('path_word_stats');
     return {
       for (final row in rows)
-        '${row['word_id']}': PathWordStat(
-          wordId: '${row['word_id']}',
-          seen: (row['seen'] as num?)?.toInt() ?? 0,
-          wrong: (row['wrong'] as num?)?.toInt() ?? 0,
-          lastWrongAt: (row['last_wrong_at'] as num?)?.toInt(),
-        ),
+        '${row['word_id']}': _pathWordStatFromRow(row),
     };
   }
 
   Future<void> recordPathWordResult({
     required String wordId,
     required bool correct,
+    PathSkill skill = PathSkill.recognition,
+    DateTime? now,
   }) async {
-    final rows = await _db.query(
-      'path_word_stats',
-      where: 'word_id = ?',
-      whereArgs: [wordId],
-      limit: 1,
-    );
-    final seen = rows.isEmpty ? 0 : (rows.first['seen'] as num?)?.toInt() ?? 0;
-    final wrong = rows.isEmpty
-        ? 0
-        : (rows.first['wrong'] as num?)?.toInt() ?? 0;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    await _db.insert('path_word_stats', {
-      'word_id': wordId,
-      'seen': seen + 1,
-      'wrong': wrong + (correct ? 0 : 1),
-      'last_wrong_at': correct
-          ? rows.isEmpty
-                ? null
-                : rows.first['last_wrong_at']
-          : now,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    final reference = now ?? DateTime.now();
+    final nowMillis = reference.millisecondsSinceEpoch;
+    await _db.transaction((txn) async {
+      final rows = await txn.query(
+        'path_word_stats',
+        where: 'word_id = ?',
+        whereArgs: [wordId],
+        limit: 1,
+      );
+      final existing = rows.isEmpty ? null : _pathWordStatFromRow(rows.first);
+      final nextStreak = correct ? (existing?.correctStreak ?? 0) + 1 : 0;
+      final rating = !correct
+          ? ReviewRating.again
+          : nextStreak >= 3
+          ? ReviewRating.easy
+          : ReviewRating.good;
+      final schedule = scheduleReview(
+        rating: rating,
+        reps: existing?.reps ?? 0,
+        intervalDays: existing?.intervalDays ?? 0,
+        ease: existing?.ease ?? 2.5,
+        lapses: existing?.lapses ?? 0,
+        now: reference,
+      );
+
+      final skills = Map<PathSkill, PathSkillStat>.from(
+        existing?.skills ?? const <PathSkill, PathSkillStat>{},
+      );
+      final previousSkill = skills[skill];
+      skills[skill] = PathSkillStat(
+        seen: (previousSkill?.seen ?? 0) + 1,
+        wrong: (previousSkill?.wrong ?? 0) + (correct ? 0 : 1),
+        correctStreak: correct ? (previousSkill?.correctStreak ?? 0) + 1 : 0,
+        lastSeenAt: nowMillis,
+        lastWrongAt: correct ? previousSkill?.lastWrongAt : nowMillis,
+      );
+
+      await txn.insert('path_word_stats', {
+        'word_id': wordId,
+        'seen': (existing?.seen ?? 0) + 1,
+        'wrong': (existing?.wrong ?? 0) + (correct ? 0 : 1),
+        'last_wrong_at': correct ? existing?.lastWrongAt : nowMillis,
+        'correct_streak': nextStreak,
+        'last_seen_at': nowMillis,
+        'due_at': schedule.dueAt.millisecondsSinceEpoch,
+        'interval_days': schedule.intervalDays,
+        'ease': schedule.ease,
+        'reps': schedule.reps,
+        'lapses': schedule.lapses,
+        'skills_json': jsonEncode({
+          for (final entry in skills.entries)
+            entry.key.wire: entry.value.toJson(),
+        }),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
   }
 
   Future<Map<String, PathJob>> getPathJobs() async {
@@ -1607,6 +1830,25 @@ class LocalLearningStore {
       'session_json': jsonEncode(session),
       'updated_at': DateTime.now().millisecondsSinceEpoch,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<Map<String, Map<String, dynamic>>> getPathSessions() async {
+    final rows = await _db.query('path_sessions');
+    final sessions = <String, Map<String, dynamic>>{};
+    for (final row in rows) {
+      try {
+        final decoded = jsonDecode('${row['session_json']}');
+        if (decoded is Map<String, dynamic>) {
+          sessions['${row['lesson_id']}'] = {
+            ...decoded,
+            'updated_at': (row['updated_at'] as num?)?.toInt(),
+          };
+        }
+      } catch (_) {
+        // Ignore a corrupt session; the lesson simply starts from the top.
+      }
+    }
+    return sessions;
   }
 
   Future<void> clearPathSession(String lessonId) async {

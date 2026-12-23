@@ -64,4 +64,22 @@ void main() {
       expect(calls.first.method, equals('stop'));
     });
   });
+
+  group('JapaneseTts.containsJapanese', () {
+    test('detects hiragana, katakana, and kanji', () {
+      expect(JapaneseTts.containsJapanese('こんにちは'), isTrue);
+      expect(JapaneseTts.containsJapanese('カタカナ'), isTrue);
+      expect(JapaneseTts.containsJapanese('日本語'), isTrue);
+      expect(JapaneseTts.containsJapanese('おはよう!'), isTrue);
+      expect(JapaneseTts.containsJapanese('ヴ'), isTrue);
+    });
+
+    test('rejects English, romaji, and empty text', () {
+      expect(JapaneseTts.containsJapanese(''), isFalse);
+      expect(JapaneseTts.containsJapanese('good morning'), isFalse);
+      expect(JapaneseTts.containsJapanese('ohayou'), isFalse);
+      expect(JapaneseTts.containsJapanese('hello / good afternoon'), isFalse);
+      expect(JapaneseTts.containsJapanese('12345'), isFalse);
+    });
+  });
 }

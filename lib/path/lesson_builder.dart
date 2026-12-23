@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'path_mastery.dart';
 import 'path_models.dart';
 
 /// One step of a path lesson. Exercises are built by [LessonBuilder] from the
@@ -22,6 +23,17 @@ sealed class PathExercise {
 
   /// Ungraded steps (word cards, dialogue) never cost stars.
   final bool graded;
+
+  /// The skill this exercise practises, used for per-skill mastery stats.
+  PathSkill? get skill => switch (kind) {
+    PathExerciseKind.wordCards => null,
+    PathExerciseKind.match => PathSkill.recognition,
+    PathExerciseKind.choice => PathSkill.recognition,
+    PathExerciseKind.listen => PathSkill.listening,
+    PathExerciseKind.sentence => PathSkill.production,
+    PathExerciseKind.cloze => PathSkill.production,
+    PathExerciseKind.dialogue => null,
+  };
 }
 
 class PathWordCardsExercise extends PathExercise {
@@ -149,34 +161,69 @@ abstract final class LessonBuilder {
     required List<PathDialogueLine> dialogue,
     required List<PathWord> knownWords,
     required bool listeningAvailable,
+    int attemptCount = 0,
+    Map<String, PathWordStat> wordStats = const {},
+    DateTime? now,
   }) {
-    final random = math.Random(node.id.hashCode);
+    final reference = now ?? DateTime.now();
+    // Attempts get a fresh shuffle so repeating a lesson does not become a
+    // matter of remembering option positions, while the same attempt remains
+    // deterministic for session resume.
+    final random = math.Random(
+      node.id.hashCode ^ (attemptCount * 7919),
+    );
     final exercises = <PathExercise>[];
     if (words.isEmpty && sentences.isEmpty && dialogue.isEmpty) {
       return exercises;
     }
 
-    if (words.isNotEmpty) {
+    final orderedWords = _prioritizeWords(words, wordStats, reference);
+    final orderedSentences = _prioritizeSentences(
+      sentences,
+      wordStats,
+      reference,
+    );
+
+    if (orderedWords.isNotEmpty) {
       exercises.add(
         PathWordCardsExercise(
           id: '${node.id}_cards',
-          words: words.take(maxCards).toList(growable: false),
+          words: orderedWords.take(maxCards).toList(growable: false),
         ),
       );
     }
 
-    final matchRounds = _matchRounds(node, words);
+    final matchRounds = _matchRounds(node, orderedWords);
     if (matchRounds.isNotEmpty) exercises.add(matchRounds.first);
 
-    exercises.addAll(_choices(node, words, knownWords, random));
+    exercises.addAll(_choices(node, orderedWords, knownWords, random));
 
     if (matchRounds.length > 1) exercises.addAll(matchRounds.skip(1));
 
-    exercises.addAll(_sentenceExercises(node, sentences, random));
+    exercises.addAll(_sentenceExercises(node, orderedSentences, random));
     if (listeningAvailable) {
-      exercises.addAll(_listeningExercises(node, words, knownWords, random));
+      exercises.addAll(
+        _listeningExercises(
+          node,
+          orderedWords,
+          knownWords,
+          random,
+          wordStats: wordStats,
+          now: reference,
+        ),
+      );
     }
-    exercises.addAll(_clozeExercises(node, sentences, words, knownWords, random));
+    exercises.addAll(
+      _clozeExercises(
+        node,
+        orderedSentences,
+        orderedWords,
+        knownWords,
+        random,
+        wordStats: wordStats,
+        now: reference,
+      ),
+    );
 
     if (dialogue.isNotEmpty) {
       exercises.add(
@@ -184,6 +231,61 @@ abstract final class LessonBuilder {
       );
     }
     return exercises;
+  }
+
+  /// Moves due, weak and high-error words to the front while keeping the
+  /// curriculum order for words without statistics.
+  static List<PathWord> _prioritizeWords(
+    List<PathWord> words,
+    Map<String, PathWordStat> wordStats,
+    DateTime now,
+  ) {
+    if (wordStats.isEmpty || words.length < 2) return words;
+    final indexed = words.indexed.toList();
+    indexed.sort((a, b) {
+      final pa = wordStats[a.$2.id]?.priorityAt(now) ?? 0;
+      final pb = wordStats[b.$2.id]?.priorityAt(now) ?? 0;
+      final byPriority = pb.compareTo(pa);
+      return byPriority != 0 ? byPriority : a.$1.compareTo(b.$1);
+    });
+    return [for (final entry in indexed) entry.$2];
+  }
+
+  static double _skillPriority(
+    PathWord word,
+    PathSkill skill,
+    Map<String, PathWordStat> wordStats,
+    DateTime now,
+  ) {
+    final stat = wordStats[word.id];
+    if (stat == null || stat.seen <= 0) return 0;
+    return stat.priorityAt(now) +
+        (1 - stat.skillMasteryAt(skill, now)) * 40;
+  }
+
+  static List<PathSentence> _prioritizeSentences(
+    List<PathSentence> sentences,
+    Map<String, PathWordStat> wordStats,
+    DateTime now,
+  ) {
+    if (wordStats.isEmpty || sentences.length < 2) return sentences;
+    double score(PathSentence sentence) {
+      var best = 0.0;
+      for (final id in sentence.wordIds) {
+        final stat = wordStats[id];
+        if (stat == null || stat.seen <= 0) continue;
+        final priority = stat.priorityAt(now);
+        if (priority > best) best = priority;
+      }
+      return best;
+    }
+
+    final indexed = sentences.indexed.toList();
+    indexed.sort((a, b) {
+      final byPriority = score(b.$2).compareTo(score(a.$2));
+      return byPriority != 0 ? byPriority : a.$1.compareTo(b.$1);
+    });
+    return [for (final entry in indexed) entry.$2];
   }
 
   static List<PathMatchExercise> _matchRounds(
@@ -227,10 +329,15 @@ abstract final class LessonBuilder {
       final word = words[index];
       final toJapanese = index.isOdd && words.length > 2;
       final answer = toJapanese ? word.writing : word.meaning;
+      final known = knownWords.where((candidate) => candidate.id != word.id);
       final options = _distractors(
         answer: answer,
         candidates: [
           for (final candidate in pool)
+            toJapanese ? candidate.writing : candidate.meaning,
+        ],
+        preferredCandidates: [
+          for (final candidate in known)
             toJapanese ? candidate.writing : candidate.meaning,
         ],
         random: random,
@@ -256,17 +363,48 @@ abstract final class LessonBuilder {
     PathNode node,
     List<PathWord> words,
     List<PathWord> knownWords,
-    math.Random random,
-  ) {
+    math.Random random, {
+    Map<String, PathWordStat> wordStats = const {},
+    DateTime? now,
+  }) {
     final pool = _pool(words, knownWords);
     final exercises = <PathExercise>[];
-    final selected = words.where((word) => word.writing.trim().isNotEmpty);
+    final reference = now ?? DateTime.now();
+    final selected = words
+        .where((word) => word.writing.trim().isNotEmpty)
+        .toList();
+    if (wordStats.isNotEmpty && selected.length > 1) {
+      final indexed = selected.indexed.toList();
+      indexed.sort((a, b) {
+        final pa = _skillPriority(
+          a.$2,
+          PathSkill.listening,
+          wordStats,
+          reference,
+        );
+        final pb = _skillPriority(
+          b.$2,
+          PathSkill.listening,
+          wordStats,
+          reference,
+        );
+        final byPriority = pb.compareTo(pa);
+        return byPriority != 0 ? byPriority : a.$1.compareTo(b.$1);
+      });
+      selected
+        ..clear()
+        ..addAll([for (final entry in indexed) entry.$2]);
+    }
     var count = 0;
     for (final word in selected) {
       if (count >= 3) break;
       final options = _distractors(
         answer: word.writing,
         candidates: [for (final candidate in pool) candidate.writing],
+        preferredCandidates: [
+          for (final candidate in knownWords)
+            if (candidate.id != word.id) candidate.writing,
+        ],
         random: random,
       );
       if (options == null) continue;
@@ -316,19 +454,36 @@ abstract final class LessonBuilder {
     List<PathSentence> sentences,
     List<PathWord> words,
     List<PathWord> knownWords,
-    math.Random random,
-  ) {
+    math.Random random, {
+    Map<String, PathWordStat> wordStats = const {},
+    DateTime? now,
+  }) {
     final exercises = <PathExercise>[];
     final pool = _pool(words, knownWords);
+    final reference = now ?? DateTime.now();
     var index = 0;
     for (final sentence in sentences) {
       if (index >= 2) break;
       String? target;
+      PathWord? targetWord;
       for (final word in words) {
         if (word.writing.isEmpty) continue;
-        if (sentence.ja.contains(word.writing)) {
+        if (!sentence.ja.contains(word.writing)) continue;
+        if (targetWord == null ||
+            _skillPriority(
+                  word,
+                  PathSkill.production,
+                  wordStats,
+                  reference,
+                ) >
+                _skillPriority(
+                  targetWord,
+                  PathSkill.production,
+                  wordStats,
+                  reference,
+                )) {
           target = word.writing;
-          break;
+          targetWord = word;
         }
       }
       if (target == null) continue;
@@ -336,6 +491,10 @@ abstract final class LessonBuilder {
         answer: target,
         candidates: [
           for (final candidate in pool) candidate.writing,
+        ],
+        preferredCandidates: [
+          for (final candidate in knownWords)
+            if (candidate.id != targetWord?.id) candidate.writing,
         ],
         random: random,
       );
@@ -370,20 +529,34 @@ abstract final class LessonBuilder {
   static List<String>? _distractors({
     required String answer,
     required List<String> candidates,
+    List<String> preferredCandidates = const [],
     required math.Random random,
   }) {
     final answerTrimmed = answer.trim();
-    final unique = <String>{};
-    for (final candidate in candidates) {
-      final value = candidate.trim();
-      if (value.isEmpty || value == answerTrimmed) continue;
-      if (value.contains(answerTrimmed) ||
-          answerTrimmed.contains(value)) {
-        continue;
+    List<String> uniqueCandidates(Iterable<String> source) {
+      final unique = <String>[];
+      final seen = <String>{};
+      for (final candidate in source) {
+        final value = candidate.trim();
+        if (value.isEmpty || value == answerTrimmed) continue;
+        if (value.contains(answerTrimmed) ||
+            answerTrimmed.contains(value)) {
+          continue;
+        }
+        if (seen.add(value)) unique.add(value);
       }
-      unique.add(value);
+      return unique;
     }
-    final pool = [...unique]..shuffle(random);
+
+    final preferred = uniqueCandidates(preferredCandidates)..shuffle(random);
+    final preferredSet = preferred.toSet();
+    final rest = uniqueCandidates(candidates)
+        .where((value) => !preferredSet.contains(value))
+        .toList()
+      ..shuffle(random);
+    // Prefer words the learner already knows as plausible distractors, then
+    // fill up from the lesson pool when there are not enough known words.
+    final pool = [...preferred, ...rest];
     if (pool.length < 3) return null;
     return pool.take(3).toList(growable: false);
   }

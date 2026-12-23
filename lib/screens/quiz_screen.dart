@@ -3,11 +3,12 @@ import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../data/local_learning_store.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../util/haptics.dart';
+import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 
@@ -34,31 +35,52 @@ class QuizScreen extends StatefulWidget {
   State<QuizScreen> createState() => _QuizScreenState();
 }
 
-enum _Phase { list, detail, session, summary }
-
-enum _OptionStatus { idle, selected, correct, wrong, dimmed }
-
 class _QuizItem {
   const _QuizItem({
     required this.question,
     required this.options,
     required this.answerIndex,
-    required this.explanation,
+    this.explanation = '',
   });
 
   final String question;
   final List<String> options;
   final int answerIndex;
   final String explanation;
-
-  String get answer => options[answerIndex];
 }
 
 class _Mistake {
-  const _Mistake(this.item, this.chosen);
-
+  const _Mistake({required this.item, required this.answer});
   final _QuizItem item;
-  final int chosen;
+  final int answer;
+}
+
+enum _Phase { list, detail, session, summary }
+
+enum _OptionStatus { idle, selected, correct, wrong, dimmed }
+
+class _OptionColors {
+  const _OptionColors({
+    required this.background,
+    required this.border,
+    required this.badge,
+    required this.badgeText,
+    required this.text,
+  });
+
+  final Color background;
+  final Color border;
+  final Color badge;
+  final Color badgeText;
+  final Color text;
+}
+
+double _fontSizeFor(String text) {
+  final length = text.runes.length;
+  if (length <= 24) return 32;
+  if (length <= 60) return 26;
+  if (length <= 120) return 22;
+  return 19;
 }
 
 class _QuizScreenState extends State<QuizScreen> {
@@ -142,120 +164,55 @@ class _QuizScreenState extends State<QuizScreen> {
     if (id == null) return;
     final rows = await widget.store.getQuizQuestions(id);
     if (!mounted) return;
-    HapticFeedback.selectionClick();
+    final parsed = rows.map(_parseItem).whereType<_QuizItem>().toList();
+    if (parsed.length < 2) return;
     setState(() {
-      _set = item;
-      _questions = rows.map(_parseItem).whereType<_QuizItem>().toList();
+      _questions = parsed;
       _phase = _Phase.detail;
+      _set = item;
+      _fullRun = true;
+      _previousBest = _ratioOf(item['best_ratio']);
     });
   }
 
-  Future<void> _resetResults(Map<String, Object?> item) async {
-    final id = item['id'] as String?;
-    if (id == null) return;
-    await widget.store.resetQuizResults(id);
-    await _loadSets();
+  Future<void> _speakOption(String text) async {
+    if (!JapaneseTts.containsJapanese(text)) return;
+    await JapaneseTts.instance.speak(text);
   }
 
-  Future<void> _confirmDelete(Map<String, Object?> item) async {
-    final id = item['id'] as String?;
-    if (id == null) return;
-    final x = _x;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: x.tile,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
-        title: Text(
-          context.l10n.t('Delete this quiz?'),
-          style: TextStyle(color: x.ink, fontWeight: FontWeight.w800),
-        ),
-        content: Text(
-          context.l10n.t('“{title}” and its results will be removed.', {
-            'title': item['title'],
-          }),
-          style: TextStyle(color: x.ink),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.t('Cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: x.practice,
-              foregroundColor: x.onPractice,
-            ),
-            child: Text(context.l10n.t('Delete')),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    await widget.store.deleteQuizSet(id);
-    await _loadSets();
-  }
-
-  // ------------------------------------------------------------- session
-
-  /// Same question with its options in a new random order.
-  _QuizItem _withShuffledOptions(_QuizItem item) {
-    final order = List<int>.generate(item.options.length, (i) => i)
-      ..shuffle(_random);
-    return _QuizItem(
-      question: item.question,
-      options: [for (final i in order) item.options[i]],
-      answerIndex: order.indexOf(item.answerIndex),
-      explanation: item.explanation,
-    );
-  }
-
-  void _startSession({List<_QuizItem>? only}) {
-    final source = only ?? _questions;
-    if (source.isEmpty) return;
-    final queue = source.map(_withShuffledOptions).toList();
-    if (only != null || _shuffleQuestions) queue.shuffle(_random);
-    HapticFeedback.mediumImpact();
+  Future<void> _startSession() async {
+    var items = List<_QuizItem>.from(_questions);
+    if (_shuffleQuestions) items.shuffle(_random);
     setState(() {
-      _previousBest = _ratioOf(_set?['best_ratio']);
-      _queue = queue;
+      _queue = items;
       _index = 0;
       _correct = 0;
       _selected = null;
       _checked = false;
       _mistakes.clear();
-      _fullRun = only == null;
-      _newBest = false;
       _phase = _Phase.session;
     });
   }
 
   void _select(int option) {
     if (_checked) return;
-    HapticFeedback.selectionClick();
+    Haptics.tap();
     setState(() => _selected = option);
   }
 
   void _check() {
-    final chosen = _selected;
-    if (chosen == null || _checked) return;
+    if (_selected == null) return;
+    Haptics.tap();
     final item = _queue[_index];
-    final right = chosen == item.answerIndex;
+    final isCorrect = _selected == item.answerIndex;
     setState(() {
       _checked = true;
-      if (right) {
+      if (isCorrect) {
         _correct++;
       } else {
-        _mistakes.add(_Mistake(item, chosen));
+        _mistakes.add(_Mistake(item: item, answer: _selected!));
       }
     });
-    if (right) {
-      HapticFeedback.lightImpact();
-    } else {
-      HapticFeedback.heavyImpact();
-    }
-    unawaited(widget.store.recordLearningActivity());
   }
 
   void _next() {
@@ -401,241 +358,113 @@ class _QuizScreenState extends State<QuizScreen> {
       padding: const EdgeInsets.only(top: 4, bottom: 16),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(6, 4, 6, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.t('Quizzes'),
-                style: expressiveHeadline(context),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '${context.l10n.count('{count} quiz', '{count} quizzes', _sets.length)} · ${context.l10n.count('{count} question', '{count} questions', questions)}',
-                style: TextStyle(
-                  color: scheme.primary.withValues(alpha: 0.8),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: WavyProgressIndicator(
-                      value: average,
-                      color: scheme.primary,
-                      trackColor: scheme.primary.withValues(alpha: 0.18),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    attempted == 0 ? '–' : '${(average * 100).round()}%',
-                    style: TextStyle(
-                      color: scheme.primary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                attempted == 0
-                    ? context.l10n.t('no quiz taken yet')
-                    : context.l10n.t('average best score'),
-                style: TextStyle(
-                  color: scheme.primary.withValues(alpha: 0.7),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text(
+            context.l10n.t('Your quizzes'),
+            style: expressiveHeadline(context, size: 32),
           ),
         ),
-        for (var i = 0; i < _sets.length; i++)
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: ExpressiveStatTile(
+                icon: Icons.quiz_rounded,
+                value: questions,
+                label: context.l10n.t('Questions'),
+                background: _x.tileAlt,
+                foreground: _x.ink,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ExpressiveStatTile(
+                icon: Icons.trending_up_rounded,
+                value: (average * 100).round(),
+                suffix: '%',
+                label: context.l10n.t('Average best'),
+                background: _x.tile,
+                foreground: _x.ink,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (attempted > 0) ...[
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: StaggeredEntrance(
-              key: ValueKey('quiz_${_sets[i]['id']}'),
-              index: i,
-              child: _setTile(_sets[i], i),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              context.l10n.t('Average best score: {score}%', {'score': (average * 100).round()}),
+              style: TextStyle(
+                color: _scheme.onSurfaceVariant,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
+          const SizedBox(height: 12),
+        ],
+        ..._sets.map((item) {
+          final best = _ratioOf(item['best_ratio']);
+          final last = _ratioOf(item['last_ratio']);
+          final attempts = _count(item['attempt_count']);
+          final total = _count(item['question_count']);
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Dismissible(
+              key: ValueKey(item['id']),
+              direction: DismissDirection.endToStart,
+              background: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 20),
+                decoration: BoxDecoration(
+                  color: _scheme.error,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(Icons.delete_outline, color: _scheme.onError),
+              ),
+              confirmDismiss: (direction) async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text(context.l10n.t('Delete quiz?')),
+                    content: Text(context.l10n.t('This quiz and its results will be removed.')),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: Text(context.l10n.t('Cancel')),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: Text(context.l10n.t('Delete')),
+                      ),
+                    ],
+                  ),
+                );
+                return confirmed == true;
+              },
+              onDismissed: (_) async {
+                if (item['id'] != null) {
+                  await widget.store.deleteQuizSet(item['id'] as String);
+                  _loadSets();
+                }
+              },
+              child: _buildQuizTile(
+                item: item,
+                best: best,
+                last: last,
+                attempts: attempts,
+                total: total,
+                onTap: () => _openSet(item),
+              ),
+            ),
+          );
+        }),
       ],
     );
   }
 
-  Widget _setTile(Map<String, Object?> item, int index) {
-    final scheme = _scheme;
-    final x = _x;
-    final count = _count(item['question_count']);
-    final best = _ratioOf(item['best_ratio']);
-    final even = index.isEven;
-    final radius = even
-        ? const BorderRadius.only(
-            topLeft: Radius.circular(38),
-            topRight: Radius.circular(18),
-            bottomLeft: Radius.circular(18),
-            bottomRight: Radius.circular(38),
-          )
-        : const BorderRadius.only(
-            topLeft: Radius.circular(18),
-            topRight: Radius.circular(38),
-            bottomLeft: Radius.circular(38),
-            bottomRight: Radius.circular(18),
-          );
-    final questionsLabel = context.l10n.count(
-      '{count} question',
-      '{count} questions',
-      count,
-    );
-    final subtitle = best == null
-        ? context.l10n.t('{questions} · not taken yet', {
-            'questions': questionsLabel,
-          })
-        : context.l10n.t('{questions} · best {score}%', {
-            'questions': questionsLabel,
-            'score': (best * 100).round(),
-          });
-
-    return ExpressiveTile(
-      color: even ? x.tile : x.tileAlt,
-      radius: radius,
-      onTap: () => _openSet(item),
-      child: Row(
-        children: [
-          ProgressRing(
-            value: best ?? 0,
-            size: 62,
-            strokeWidth: 8,
-            color: scheme.primary,
-            trackColor: scheme.primary.withValues(alpha: 0.16),
-            child: Text(
-              best == null ? '–' : '${(best * 100).round()}%',
-              style: TextStyle(
-                color: scheme.primary,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${item['title'] ?? context.l10n.t('Quiz')}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: x.ink,
-                    fontSize: 19,
-                    height: 1.15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    color: x.ink.withValues(alpha: 0.7),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          PopupMenuButton<String>(
-            tooltip: context.l10n.t('More'),
-            icon: Icon(Icons.more_vert_rounded, color: x.ink),
-            color: x.tile,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            onSelected: (value) {
-              if (value == 'reset') _resetResults(item);
-              if (value == 'delete') _confirmDelete(item);
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'reset',
-                child: Text(
-                  context.l10n.t('Reset results'),
-                  style: TextStyle(color: x.ink),
-                ),
-              ),
-              PopupMenuItem(
-                value: 'delete',
-                child: Text(
-                  context.l10n.t('Delete quiz'),
-                  style: TextStyle(color: x.ink),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _emptyState() {
-    final scheme = _scheme;
-    final x = _x;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                color: x.tileAlt,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(52),
-                  topRight: Radius.circular(24),
-                  bottomLeft: Radius.circular(24),
-                  bottomRight: Radius.circular(52),
-                ),
-              ),
-              child: Icon(Icons.quiz_rounded, size: 54, color: scheme.primary),
-            ),
-            const SizedBox(height: 22),
-            Text(
-              context.l10n.t('No quizzes yet'),
-              textAlign: TextAlign.center,
-              style: expressiveHeadline(context, size: 28),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              context.l10n.t(
-                'Ask Tutor in the chat to create a quiz. It will show up here.',
-              ),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: scheme.primary.withValues(alpha: 0.8),
-                fontSize: 16,
-                height: 1.35,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 22),
-            FilledButton(
-              onPressed: widget.onBack,
-              style: expressiveTonalButton(context, height: 52),
-              child: Text(context.l10n.t('Back to chat')),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // -------------------------------------------------------------- detail
+  // --------------------------------------------------------------- detail
 
   Widget _detailBody() {
     final item = _set;
@@ -748,11 +577,7 @@ class _QuizScreenState extends State<QuizScreen> {
           Text(
             context.l10n.t('This quiz has no valid questions.'),
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: scheme.primary.withValues(alpha: 0.8),
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 15),
           )
         else
           FilledButton.icon(
@@ -780,14 +605,6 @@ class _QuizScreenState extends State<QuizScreen> {
 
   // ------------------------------------------------------------- session
 
-  static double _fontFor(String text) {
-    final length = text.runes.length;
-    if (length <= 24) return 32;
-    if (length <= 60) return 26;
-    if (length <= 120) return 22;
-    return 19;
-  }
-
   Widget _sessionBody() {
     final scheme = _scheme;
     final x = _x;
@@ -797,45 +614,60 @@ class _QuizScreenState extends State<QuizScreen> {
 
     return Column(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: WavyProgressIndicator(
-                value: answered / _queue.length,
-                color: scheme.primary,
-                trackColor: scheme.primary.withValues(alpha: 0.18),
+        // Fixed header: progress + score chips
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: WavyProgressIndicator(
+                      value: answered / _queue.length,
+                      color: scheme.primary,
+                      trackColor: scheme.primary.withValues(alpha: 0.18),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    '${_index + 1} / ${_queue.length}',
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              '${_index + 1} / ${_queue.length}',
-              style: TextStyle(
-                color: scheme.primary,
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  ExpressiveMiniChip(
+                    icon: Icons.check_rounded,
+                    value: _correct,
+                    foreground: x.know,
+                    background: x.knowContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  ExpressiveMiniChip(
+                    icon: Icons.close_rounded,
+                    value: _mistakes.length,
+                    foreground: x.practice,
+                    background: x.practiceContainer,
+                  ),
+                ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            ExpressiveMiniChip(
-              icon: Icons.check_rounded,
-              value: _correct,
-              foreground: x.know,
-              background: x.knowContainer,
-            ),
-            const SizedBox(width: 8),
-            ExpressiveMiniChip(
-              icon: Icons.close_rounded,
-              value: _mistakes.length,
-              foreground: x.practice,
-              background: x.practiceContainer,
-            ),
-          ],
+        // Fixed prompt area at top - doesn't shift
+        _QuestionPrompt(
+          item: item,
+          index: _index,
+          scheme: scheme,
+          dark: Theme.of(context).brightness == Brightness.dark,
         ),
-        const SizedBox(height: 12),
+        // Scrollable options area
         Expanded(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 340),
@@ -853,38 +685,514 @@ class _QuizScreenState extends State<QuizScreen> {
             ),
             child: KeyedSubtree(
               key: ValueKey(_index),
-              child: _questionPane(item),
+              child: _OptionsList(
+                item: item,
+                checked: _checked,
+                selected: _selected,
+                answerIndex: item.answerIndex,
+                onTap: _checked ? null : _select,
+                onSpeak: _speakOption,
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        FilledButton(
-          onPressed: _checked ? _next : (_selected == null ? null : _check),
-          style: expressivePrimaryButton(context),
-          child: Text(
-            _checked
-                ? (isLast
-                      ? context.l10n.t('See results')
-                      : context.l10n.t('Next question'))
-                : context.l10n.t('Check answer'),
+        // Fixed feedback area
+        AnimatedSize(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _checked ? _feedback(item) : const SizedBox.shrink(),
+        ),
+        // Fixed action button
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: FilledButton(
+            onPressed: _checked ? _next : (_selected == null ? null : _check),
+            style: expressivePrimaryButton(context),
+            child: Text(
+              _checked
+                  ? (isLast
+                        ? context.l10n.t('See results')
+                        : context.l10n.t('Next question'))
+                  : context.l10n.t('Check answer'),
+            ),
           ),
         ),
       ],
     );
   }
 
-  _OptionStatus _statusOf(int option, _QuizItem item) {
-    if (!_checked) {
-      return _selected == option ? _OptionStatus.selected : _OptionStatus.idle;
+  // ------------------------------------------------------------- summary
+
+  Widget _summaryBody() {
+    final scheme = _scheme;
+    final x = _x;
+    final total = _queue.length;
+    final ratio = total == 0 ? 0.0 : _correct / total;
+    final headline = ratio >= 0.9
+        ? context.l10n.t('Excellent!')
+        : ratio >= 0.6
+        ? context.l10n.t('Nice work!')
+        : context.l10n.t('Keep practicing!');
+
+    return Center(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.elasticOut,
+              builder: (context, value, child) =>
+                  Transform.scale(scale: value, child: child),
+              child: Icon(
+                ratio >= 0.9
+                    ? Icons.emoji_events_rounded
+                    : ratio >= 0.6
+                    ? Icons.check_circle_rounded
+                    : Icons.thumb_up_rounded,
+                size: 96,
+                color: ratio >= 0.9
+                    ? scheme.primary
+                    : ratio >= 0.6
+                    ? x.know
+                    : x.practice,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(headline, style: expressiveHeadline(context, size: 34)),
+            if (_newBest) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: x.star.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  context.l10n.t('New best score'),
+                  style: TextStyle(
+                    color: x.ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: ExpressiveStatTile(
+                    icon: Icons.check_circle_rounded,
+                    value: _correct,
+                    label: context.l10n.t('Correct'),
+                    background: x.knowContainer,
+                    foreground: x.know,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ExpressiveStatTile(
+                    icon: Icons.cancel_rounded,
+                    value: _mistakes.length,
+                    label: context.l10n.t('Wrong'),
+                    background: x.practiceContainer,
+                    foreground: x.practice,
+                  ),
+                ),
+              ],
+            ),
+            if (_mistakes.isNotEmpty) ...[
+              const SizedBox(height: 22),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 6, bottom: 10),
+                  child: Text(
+                    context.l10n.t('Review your mistakes:'),
+                    style: TextStyle(
+                      color: _scheme.onSurfaceVariant,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              ..._mistakes.map((m) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+                    child: Card(
+                      child: ListTile(
+                        leading: Icon(Icons.cancel_rounded, color: _scheme.error),
+                        title: Text(m.item.question),
+                        subtitle: Text(
+                          '${context.l10n.t('Your answer')}: ${m.item.options[m.answer]}\n'
+                          '${context.l10n.t('Correct')}: ${m.item.options[m.item.answerIndex]}',
+                        ),
+                        isThreeLine: true,
+                      ),
+                    ),
+                  )),
+            ],
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () {
+                if (_fullRun) {
+                  _loadSets();
+                  setState(() => _phase = _Phase.detail);
+                } else {
+                  _startSession();
+                }
+              },
+              style: expressivePrimaryButton(context),
+              child: Text(_fullRun
+                  ? context.l10n.t('Back to quiz')
+                  : context.l10n.t('Try again')),
+            ),
+            const SizedBox(height: 10),
+            if (_fullRun)
+              OutlinedButton(
+                onPressed: () => _startSession(),
+                child: Text(context.l10n.t('Retry this quiz')),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------- helpers
+
+  Widget _emptyState() {
+    final scheme = _scheme;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.quiz_rounded, size: 54, color: scheme.primary),
+          ),
+          const SizedBox(height: 22),
+          Text(
+            context.l10n.t('No quizzes yet'),
+            textAlign: TextAlign.center,
+            style: expressiveHeadline(context, size: 28),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            context.l10n.t(
+              'Ask Tutor in the chat to create a quiz. It will show up here.',
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: scheme.primary.withValues(alpha: 0.8),
+              fontSize: 16,
+              height: 1.35,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 22),
+          FilledButton(
+            onPressed: widget.onBack,
+            style: expressiveTonalButton(context, height: 52),
+            child: Text(context.l10n.t('Back to chat')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- tiles
+
+  Widget _buildQuizTile({
+    required Map<String, Object?> item,
+    required double? best,
+    required double? last,
+    required int attempts,
+    required int total,
+    required VoidCallback onTap,
+  }) {
+    final scheme = _scheme;
+    final x = _x;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: x.tile,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icons.quiz_rounded, color: scheme.primary, size: 28),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${item['title'] ?? context.l10n.t('Quiz')}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: _x.ink,
+                        fontSize: 16,
+                        height: 1.3,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        if (best != null) ...[
+                          Icon(Icons.emoji_events_rounded, size: 16, color: scheme.primary),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${(best * 100).round()}%',
+                            style: TextStyle(
+                              color: scheme.primary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        Icon(Icons.history_rounded, size: 16, color: scheme.onSurfaceVariant),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$attempts ${context.l10n.t('Attempts')}',
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------- feedback
+
+  Widget _feedback(_QuizItem item) {
+    final x = _x;
+    final right = _selected == item.answerIndex;
+    final foreground = right ? x.know : x.practice;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: right ? x.knowContainer : x.practiceContainer,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                right ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                color: foreground,
+                size: 26,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                right
+                    ? context.l10n.t('Correct!')
+                    : context.l10n.t('Not quite'),
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          if (!right) ...[
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.t('Correct answer: {answer}', {
+                'answer': item.options[item.answerIndex],
+              }),
+              style: TextStyle(
+                color: x.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+          if (item.explanation.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              item.explanation,
+              style: TextStyle(
+                color: x.ink.withValues(alpha: 0.85),
+                fontSize: 15,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Fixed prompt widget at the top of the quiz session.
+class _QuestionPrompt extends StatelessWidget {
+  const _QuestionPrompt({
+    required this.item,
+    required this.index,
+    required this.scheme,
+    required this.dark,
+  });
+
+  final _QuizItem item;
+  final int index;
+  final ColorScheme scheme;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+        decoration: BoxDecoration(
+          color: scheme.primary,
+          borderRadius: BorderRadius.circular(32),
+          boxShadow: [
+            BoxShadow(
+              color: (dark ? Colors.black : scheme.primary).withValues(
+                alpha: dark ? 0.35 : 0.22,
+              ),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: scheme.onPrimary.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Text(
+                context.l10n.t('QUESTION {number}', {'number': index + 1}),
+                style: TextStyle(
+                  color: scheme.onPrimary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              item.question,
+              style: TextStyle(
+                color: scheme.onPrimary,
+                fontSize: _fontSizeFor(item.question),
+                height: 1.3,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Scrollable list of answer options.
+class _OptionsList extends StatelessWidget {
+  const _OptionsList({
+    required this.item,
+    required this.checked,
+    required this.selected,
+    required this.answerIndex,
+    required this.onTap,
+    required this.onSpeak,
+  });
+
+  final _QuizItem item;
+  final bool checked;
+  final int? selected;
+  final int answerIndex;
+  final ValueChanged<int>? onTap;
+  final ValueChanged<String>? onSpeak;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final x = ExpressiveColors.of(context);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      children: [
+        for (var i = 0; i < item.options.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _OptionTile(
+              index: i,
+              text: item.options[i],
+              status: _getStatus(i, item, checked, selected, answerIndex),
+              colors: _getOptionColors(
+                _getStatus(i, item, checked, selected, answerIndex),
+                scheme,
+                x,
+              ),
+              onTap: checked ? null : () => onTap?.call(i),
+              onSpeak: () => onSpeak?.call(item.options[i]),
+            ),
+          ),
+      ],
+    );
+  }
+
+  _OptionStatus _getStatus(int i, _QuizItem item, bool checked, int? selected, int answerIndex) {
+    if (!checked) {
+      return selected == i ? _OptionStatus.selected : _OptionStatus.idle;
     }
-    if (option == item.answerIndex) return _OptionStatus.correct;
-    if (option == _selected) return _OptionStatus.wrong;
+    if (i == answerIndex) return _OptionStatus.correct;
+    if (i == selected) return _OptionStatus.wrong;
     return _OptionStatus.dimmed;
   }
 
-  _OptionColors _optionColors(_OptionStatus status) {
-    final scheme = _scheme;
-    final x = _x;
+  _OptionColors _getOptionColors(_OptionStatus status, ColorScheme scheme, ExpressiveColors x) {
     switch (status) {
       case _OptionStatus.idle:
         return _OptionColors(
@@ -928,408 +1236,9 @@ class _QuizScreenState extends State<QuizScreen> {
         );
     }
   }
-
-  Widget _questionPane(_QuizItem item) {
-    final scheme = _scheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 8),
-      children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(24, 22, 24, 26),
-          decoration: BoxDecoration(
-            color: scheme.primary,
-            borderRadius: BorderRadius.circular(36),
-            boxShadow: [
-              BoxShadow(
-                color: (dark ? Colors.black : scheme.primary).withValues(
-                  alpha: dark ? 0.4 : 0.26,
-                ),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.onPrimary.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  context.l10n.t('QUESTION {number}', {'number': _index + 1}),
-                  style: TextStyle(
-                    color: scheme.onPrimary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.3,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                item.question,
-                style: TextStyle(
-                  color: scheme.onPrimary,
-                  fontSize: _fontFor(item.question),
-                  height: 1.25,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        for (var i = 0; i < item.options.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _OptionTile(
-              index: i,
-              text: item.options[i],
-              status: _statusOf(i, item),
-              colors: _optionColors(_statusOf(i, item)),
-              onTap: _checked ? null : () => _select(i),
-            ),
-          ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: _checked
-              ? _feedback(item)
-              : const SizedBox(width: double.infinity),
-        ),
-      ],
-    );
-  }
-
-  Widget _feedback(_QuizItem item) {
-    final x = _x;
-    final right = _selected == item.answerIndex;
-    final foreground = right ? x.know : x.practice;
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 4),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: right ? x.knowContainer : x.practiceContainer,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                right ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                color: foreground,
-                size: 26,
-              ),
-              const SizedBox(width: 10),
-              Text(
-                right
-                    ? context.l10n.t('Correct!')
-                    : context.l10n.t('Not quite'),
-                style: TextStyle(
-                  color: foreground,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-          if (!right) ...[
-            const SizedBox(height: 8),
-            Text(
-              context.l10n.t('Correct answer: {answer}', {
-                'answer': item.answer,
-              }),
-              style: TextStyle(
-                color: x.ink,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-          if (item.explanation.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              item.explanation,
-              style: TextStyle(
-                color: x.ink.withValues(alpha: 0.85),
-                fontSize: 15,
-                height: 1.35,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  // ------------------------------------------------------------- summary
-
-  Widget _summaryBody() {
-    final scheme = _scheme;
-    final x = _x;
-    final total = _queue.length;
-    final ratio = total == 0 ? 0.0 : _correct / total;
-    final headline = ratio >= 0.9
-        ? context.l10n.t('Excellent!')
-        : ratio >= 0.6
-        ? context.l10n.t('Nice work!')
-        : context.l10n.t('Keep practicing!');
-
-    return Center(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.elasticOut,
-              builder: (context, value, child) =>
-                  Transform.scale(scale: value, child: child),
-              child: ProgressRing(
-                value: ratio,
-                size: 200,
-                strokeWidth: 22,
-                color: scheme.primary,
-                trackColor: scheme.primary.withValues(alpha: 0.15),
-                duration: const Duration(milliseconds: 1100),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${(ratio * 100).round()}%',
-                      style: TextStyle(
-                        color: scheme.primary,
-                        fontSize: 50,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      context.l10n.t('{correct} of {total}', {
-                        'correct': _correct,
-                        'total': total,
-                      }),
-                      style: TextStyle(
-                        color: scheme.primary.withValues(alpha: 0.75),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            if (_newBest) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: x.tileAlt,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.emoji_events_rounded,
-                      size: 20,
-                      color: scheme.primary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      context.l10n.t('New best score'),
-                      style: TextStyle(
-                        color: scheme.primary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            Text(headline, style: expressiveHeadline(context, size: 34)),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: ExpressiveStatTile(
-                    icon: Icons.check_circle_rounded,
-                    value: _correct,
-                    label: context.l10n.t('Correct'),
-                    background: x.knowContainer,
-                    foreground: x.know,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ExpressiveStatTile(
-                    icon: Icons.cancel_rounded,
-                    value: _mistakes.length,
-                    label: context.l10n.t('Wrong'),
-                    background: x.practiceContainer,
-                    foreground: x.practice,
-                  ),
-                ),
-              ],
-            ),
-            if (_mistakes.isNotEmpty) ...[
-              const SizedBox(height: 22),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 6, bottom: 10),
-                  child: Text(
-                    context.l10n.t('Review mistakes'),
-                    style: TextStyle(
-                      color: scheme.primary,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-              for (final mistake in _mistakes) _mistakeCard(mistake),
-            ],
-            const SizedBox(height: 14),
-            if (_mistakes.isNotEmpty) ...[
-              FilledButton.icon(
-                onPressed: () =>
-                    _startSession(only: _mistakes.map((m) => m.item).toList()),
-                icon: const Icon(Icons.replay_rounded, size: 26),
-                label: Text(
-                  context.l10n.t('Retry {count} missed', {
-                    'count': _mistakes.length,
-                  }),
-                ),
-                style: expressivePrimaryButton(context, height: 60),
-              ),
-              const SizedBox(height: 10),
-            ],
-            FilledButton.icon(
-              onPressed: _startSession,
-              icon: const Icon(Icons.quiz_rounded),
-              label: Text(context.l10n.t('Take quiz again')),
-              style: expressiveTonalButton(context),
-            ),
-            const SizedBox(height: 4),
-            TextButton(
-              onPressed: _back,
-              child: Text(
-                context.l10n.t('Back to quiz'),
-                style: TextStyle(
-                  color: scheme.primary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _mistakeCard(_Mistake mistake) {
-    final x = _x;
-    final item = mistake.item;
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: x.tile,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            item.question,
-            style: TextStyle(
-              color: x.ink,
-              fontSize: 16,
-              height: 1.25,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 10),
-          _answerLine(
-            Icons.close_rounded,
-            context.l10n.t('Your answer: {answer}', {
-              'answer': item.options[mistake.chosen],
-            }),
-            x.practice,
-          ),
-          const SizedBox(height: 4),
-          _answerLine(
-            Icons.check_rounded,
-            context.l10n.t('Correct: {answer}', {'answer': item.answer}),
-            x.know,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _answerLine(IconData icon, String text, Color color) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              color: color,
-              fontSize: 14,
-              height: 1.3,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
-class _OptionColors {
-  const _OptionColors({
-    required this.background,
-    required this.border,
-    required this.badge,
-    required this.badgeText,
-    required this.text,
-  });
-
-  final Color background;
-  final Color border;
-  final Color badge;
-  final Color badgeText;
-  final Color text;
-}
-
-/// Answer option with a letter badge. Its corners morph while pressed and a
-/// wrong answer shakes.
+/// Option tile with TTS support for Japanese text.
 class _OptionTile extends StatefulWidget {
   const _OptionTile({
     required this.index,
@@ -1337,6 +1246,7 @@ class _OptionTile extends StatefulWidget {
     required this.status,
     required this.colors,
     required this.onTap,
+    this.onSpeak,
   });
 
   final int index;
@@ -1344,6 +1254,7 @@ class _OptionTile extends StatefulWidget {
   final _OptionStatus status;
   final _OptionColors colors;
   final VoidCallback? onTap;
+  final VoidCallback? onSpeak;
 
   @override
   State<_OptionTile> createState() => _OptionTileState();
@@ -1418,7 +1329,14 @@ class _OptionTileState extends State<_OptionTile> {
                 : (_) => setState(() => _pressed = true),
             onTapUp: (_) => setState(() => _pressed = false),
             onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onTap,
+            onTap: () {
+              if (widget.onTap != null) {
+                widget.onTap!();
+                if (widget.onSpeak != null) {
+                  widget.onSpeak!();
+                }
+              }
+            },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 260),
               curve: Curves.easeOutBack,

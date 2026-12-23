@@ -344,15 +344,24 @@ class _KanaScreenState extends State<KanaScreen> {
       _quizFirstTryCorrect++;
     }
 
-    // SM-2 review rating for the recognised character.
+    // SM-2 review rating for the recognised character. Listening questions
+    // also keep recognition in sync so unlocking and row mastery stay current.
     final rating = item.isFirstAttemptCorrect
         ? ReviewRating.good
         : ReviewRating.again;
+    final isListening = item.question.type == KanaQuestionType.audioToChar;
     await widget.store.saveKanaReview(
       char: item.question.target.char,
-      mode: KanaModes.recognize,
+      mode: isListening ? KanaModes.listening : KanaModes.recognize,
       rating: rating,
     );
+    if (isListening) {
+      await widget.store.saveKanaReview(
+        char: item.question.target.char,
+        mode: KanaModes.recognize,
+        rating: rating,
+      );
+    }
 
     // Give the learner a moment to see the result before moving on.
     await Future<void>.delayed(Duration(milliseconds: isCorrect ? 700 : 1100));

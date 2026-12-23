@@ -91,3 +91,16 @@ abstract final class ExpressiveMetrics {
    - `ResultView`: Einheitliche Abschlussseite mit `StaggeredEntrance` und Kennzahlen.
 3. **Romaji:** Ersatz des unvollständigen `_toRomaji` in `lesson_screen.dart` und der Logik in `placement.dart` durch einen zentralen Hepburn-Konverter in `lib/kana/romaji.dart`.
 4. **Datenanbindung:** Aufruf von `recordPathWordResult` in `LocalLearningStore` aktivieren.
+
+---
+
+## 5. Umsetzungsstand (Dezember 2026)
+
+Alle Befunde aus Abschnitt 4 sind umgesetzt und auf dem Android-Emulator (`Pixel_10_Pro_XL`) gegengeprüft:
+
+- **Farben & Komponenten:** Rohe `Colors.green/red/amber` durch semantische `ExpressiveColors`-Aliase (`success`, `error`, `star`) ersetzt; `PracticeFrame`, `FeedbackBar` und `ResultView` sind die gemeinsamen Bausteine für Lektion, Einstufung und Quiz.
+- **Story Mode Übergänge:** `PageMorph` verbindet Chat/Pfad, Pfad ↔ Lektion/Einstufung, Streak-Overlay und den Lektionsabschluss; `PracticeFrame` animiert Schritte mit Slide + Scale + Fade, füllt die verfügbare Fläche und verankert Inhalte oben, damit kürzere Schritte oder der Romaji-Toggle nichts verschieben.
+- **Kopfzeile:** `AppTopBar` ist 44 dp hoch (einheitlich 368 × 44), Streak-Pille zentriert, Modus-Switcher mit runderen Ecken; der Pfad nutzt einen opaken Top-Scrim, damit gescrollter Inhalt nicht hinter der schwebenden Leiste hervorschaut.
+- **Romaji & Quiz:** Romaji-Toggle ist eine Icon-Pille rechts im `PracticeFrame`-Header (Primary-Highlight aktiv); Quiz-Prompt bleibt oben fixiert; japanische Antwortoptionen werden in Lektion, Einstufung und Quiz über `JapaneseTts` gesprochen (`containsJapanese` verhindert englische/romaji Aussprache).
+- **Einstellungen & Lokalisierung:** Einstellungs-Panel hält langen deutschen Text und ausgeklappte API-Felder ohne Überlappung/Overflow aus (Header 56, Panel ab 72, `Expanded`/`Wrap`/`FittedBox`, 48-dp-Ziele); alle 216 zuvor leeren Übersetzungen in allen Sprachen sind gefüllt.
+- **Verifikation:** `flutter analyze` ohne Befunde, 287 Tests grün, Emulator-Checks für Deutsch/Englisch, Einstellungen, Story-Mode-Lektion und Romaji-Toggle.

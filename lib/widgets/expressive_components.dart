@@ -73,6 +73,9 @@ class ExpressiveRoundButton extends StatelessWidget {
 }
 
 /// Tile whose corners morph while it is pressed.
+///
+/// A null [onTap] renders the tile disabled: it keeps its look but ignores
+/// taps and is announced as disabled to assistive technology.
 class ExpressiveTile extends StatefulWidget {
   const ExpressiveTile({
     required this.color,
@@ -80,14 +83,22 @@ class ExpressiveTile extends StatefulWidget {
     required this.onTap,
     required this.child,
     this.padding = const EdgeInsets.fromLTRB(16, 16, 8, 16),
+    this.semanticLabel,
+    this.selected,
     super.key,
   });
 
   final Color color;
   final BorderRadius radius;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Widget child;
   final EdgeInsets padding;
+
+  /// Optional label that replaces the merged child semantics.
+  final String? semanticLabel;
+
+  /// Selection state announced to assistive technology, e.g. option tiles.
+  final bool? selected;
 
   @override
   State<ExpressiveTile> createState() => _ExpressiveTileState();
@@ -96,41 +107,68 @@ class ExpressiveTile extends StatefulWidget {
 class _ExpressiveTileState extends State<ExpressiveTile> {
   bool _pressed = false;
 
+  void _setPressed(bool value) {
+    if (!mounted || _pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: widget.onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutBack,
-        padding: widget.padding,
-        decoration: BoxDecoration(
-          color: widget.color,
-          borderRadius: _pressed ? BorderRadius.circular(16) : widget.radius,
-        ),
-        child: widget.child,
+    final enabled = widget.onTap != null;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final pressedRadius = BorderRadius.lerp(
+      widget.radius,
+      BorderRadius.circular(16),
+      0.45,
+    )!;
+    final tile = AnimatedContainer(
+      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      padding: widget.padding,
+      decoration: BoxDecoration(
+        color: widget.color,
+        borderRadius: _pressed && enabled ? pressedRadius : widget.radius,
+      ),
+      child: widget.child,
+    );
+    return Semantics(
+      button: enabled,
+      enabled: enabled,
+      selected: widget.selected,
+      label: widget.semanticLabel,
+      excludeSemantics: widget.semanticLabel != null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled ? (_) => _setPressed(true) : null,
+        onTapUp: enabled ? (_) => _setPressed(false) : null,
+        onTapCancel: enabled ? () => _setPressed(false) : null,
+        onTap: widget.onTap,
+        child: tile,
       ),
     );
   }
 }
 
 /// Staggered spring entrance for list items.
+///
+/// Skips the animation when the system asks to reduce motion.
 class StaggeredEntrance extends StatelessWidget {
   const StaggeredEntrance({
     required this.index,
     required this.child,
+    this.enabled = true,
     super.key,
   });
 
   final int index;
   final Widget child;
 
+  /// Set to false for items that are rebuilt in place, e.g. selection tiles.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
+    if (!enabled || MediaQuery.of(context).disableAnimations) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: Duration(milliseconds: 380 + math.min(index, 8) * 70),
@@ -178,6 +216,7 @@ class ExpressiveStatTile extends StatelessWidget {
       height: 1,
       fontWeight: FontWeight.w800,
     );
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -190,7 +229,13 @@ class ExpressiveStatTile extends StatelessWidget {
           Icon(icon, color: foreground, size: 26),
           const SizedBox(height: 10),
           if (placeholder != null)
-            Text(placeholder!, style: style)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(placeholder!, maxLines: 1, style: style),
+            )
+          else if (reduceMotion)
+            Text('$value$suffix', style: style)
           else
             TweenAnimationBuilder<double>(
               tween: Tween<double>(begin: 0, end: value.toDouble()),
@@ -202,6 +247,8 @@ class ExpressiveStatTile extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: foreground,
               fontSize: 14,
@@ -243,7 +290,9 @@ class ExpressiveMiniChip extends StatelessWidget {
           Icon(icon, size: 16, color: foreground),
           const SizedBox(width: 5),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
+            duration: MediaQuery.of(context).disableAnimations
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
             transitionBuilder: (child, animation) =>
                 ScaleTransition(scale: animation, child: child),
             child: Text(
@@ -311,6 +360,7 @@ class _ConnectedGroupButtonState extends State<ConnectedGroupButton> {
             bottomRight: outer,
           );
 
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
     return Semantics(
       button: true,
       label: widget.label,
@@ -321,7 +371,9 @@ class _ConnectedGroupButtonState extends State<ConnectedGroupButton> {
         onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
           curve: Curves.easeOutBack,
           height: 64,
           decoration: BoxDecoration(

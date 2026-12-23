@@ -102,6 +102,18 @@ extension PathCurriculumContent on PathCurriculum {
     return words;
   }
 
+  /// All words taught by a unit, in node order and without duplicates.
+  List<PathWord> wordsInUnit(PathUnit unit) {
+    final seen = <String>{};
+    final words = <PathWord>[];
+    for (final node in unit.nodes) {
+      for (final word in wordsFor(node)) {
+        if (seen.add(word.id)) words.add(word);
+      }
+    }
+    return words;
+  }
+
   /// Sentences used by a lesson node. Review nodes combine the fixed sentences
   /// of the lessons they rehearse.
   List<PathSentence> sentencesFor(PathNode node) {

@@ -32,10 +32,11 @@ abstract final class Romaji {
     'ティ': 'ti', 'ディ': 'di', 'トゥ': 'tu', 'ドゥ': 'du',
     'ファ': 'fa', 'フィ': 'fi', 'フェ': 'fe', 'フォ': 'fo',
     'ウィ': 'wi', 'ウェ': 'we', 'ウォ': 'wo',
-    'ヴァ': 'va', 'ヴィ': 'vi', 'ヴ': 'vu', 'ヴェ': 've', 'ヴォ': 'vo',
+    'ヴァ': 'va', 'ヴィ': 'vi', 'ヴェ': 've', 'ヴォ': 'vo',
   };
 
   static const Map<String, String> _monographs = {
+    'ヴ': 'vu',
     // Hiragana
     'あ': 'a', 'い': 'i', 'う': 'u', 'え': 'e', 'お': 'o',
     'か': 'ka', 'き': 'ki', 'く': 'ku', 'け': 'ke', 'こ': 'ko',
@@ -111,7 +112,7 @@ abstract final class Romaji {
             final firstChar = nextRomaji[0];
             if (nextRomaji.startsWith('ch')) {
               buffer.write('t');
-            } else if (RegExp(r'[b-df-hk-np-tv-z]').hasMatch(firstChar)) {
+            } else if (RegExp(r'[b-df-hj-np-tv-z]').hasMatch(firstChar)) {
               buffer.write(firstChar);
             }
           }

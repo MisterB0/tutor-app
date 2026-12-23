@@ -75,7 +75,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
 | `lib/main.dart` | Starts the app. Warms the SQLite database before `runApp`, optionally logs slow frames, creates `ThemeController` and `LanguageController`, configures `MaterialApp`, locales, system status/navigation bar colours, and sanitises `MediaQuery`. | Flutter, `SchedulerBinding`, `LocalizationsDelegate`. |
-| `lib/app_shell.dart` | The main state owner (`TutorShell`). Decides which screen is visible (onboarding, chat, menu, settings, streak, study library, dictionary, kana trainer, story path, lesson player, placement setup), holds chats/messages/models/downloads/settings, runs generation and streaming, handles attachments, title generation, model load/download/delete, reset user data, reset path mode, unit skipping and navigation transitions. | Largest Dart file (~58 KB). Uses `ChangeNotifier` controllers, `Future`s and the runtime abstraction. |
+| `lib/app_shell.dart` | The main state owner (`TutorShell`). Decides which screen is visible (onboarding, chat, menu, settings, streak, study library, dictionary, kana trainer, story path, lesson player, placement setup), holds chats/messages/models/downloads/settings, runs generation and streaming, handles attachments, title generation, model load/download/delete, reset user data, reset path mode, unit skipping and navigation transitions. All async handlers have `mounted` checks; `_refreshPath` guarded against concurrent calls; `_finishPlacement`/`_resetPathMode`/`_skipToUnit` null-safe; `_streamResponse` cleans up on dispose; `_sendPromptInner` setup moved inside try; `_setHomeMode` re-checks mode after awaits. | Largest Dart file (~58 KB). Uses `ChangeNotifier` controllers, `Future`s and the runtime abstraction. |
 
 ---
 
@@ -85,6 +85,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | --- | --- | --- |
 | `lib/ai/local_model_runtime.dart` | Defines the platform-neutral `LocalModelRuntime` interface plus `RuntimeInfo`, `DeviceBenchmark`, `InstalledModel`, `ModelDownloadStatus`, `ModelDownloadEvent`, and the Android implementation `AndroidLocalModelRuntime`. | `MethodChannel('app.tutor/local_models')` and two `EventChannel`s for download and generation events. |
 | `lib/ai/model_catalog.dart` | Describes the two downloadable models: **Gemma 4 E4B** and **Gemma 4 E2B**. | Pure Dart. |
+| `lib/ai/ai_json.dart` | Shared helpers for reading structured JSON from a local language model. `decodeJsonObject` finds first balanced `{...}` respecting strings/escapes; tries later `{` positions if parsing fails (handles prose braces). | `dart:convert`. |
 
 ---
 
@@ -94,7 +95,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | --- | --- | --- |
 | `lib/chat/chat_message.dart` | Data model for a chat message: role (`user`/`assistant`), text, assistant activity, tool name, action set id, action label and compaction marker. | Plain Dart + JSON serialisation. |
 | `lib/chat/chat_attachment.dart` | Model for an attached image: local file path and display name. | Plain Dart. |
-| `lib/chat/streaming_text_controller.dart` | Paces streamed model output character by character with adaptive fade-in. | `ChangeNotifier`, `Ticker`/`SchedulerBinding`. |
+| `lib/chat/streaming_text_controller.dart` | Paces streamed model output character by character with adaptive fade-in. Surrogate-safe release (holds trailing high surrogate), idle-gap rate reset (prevents playback crawl after pauses), batch prune (`removeRange` instead of `removeAt(0)`). | `ChangeNotifier`, `Ticker`/`SchedulerBinding`. |
 
 ---
 
@@ -102,7 +103,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
-| `lib/data/local_learning_store.dart` | The single SQLite gateway (schema v9). Stores settings, conversations, messages, flashcard sets/cards, quiz sets/questions/attempts, learning days, kana progress, path lessons, word stats, jobs, sessions, and dictionary entries/terms. Implements path lesson completion, path reset, and SM-2 flashcard set export. | `sqflite`, `path`. Tables: `app_settings`, `conversations`, `messages`, `flashcard_sets`, `flashcards`, `quiz_sets`, `quiz_questions`, `quiz_attempts`, `learning_days`, `kana_progress`, `path_lessons`, `path_word_stats`, `path_jobs`, `path_sessions`, `dictionary_entries`, `dictionary_terms`, `dictionary_meta`. |
+| `lib/data/local_learning_store.dart` | The single SQLite gateway (schema v9). Stores settings, conversations, messages, flashcard sets/cards, quiz sets/questions/attempts, learning days, kana progress, path lessons, word stats, jobs, sessions, and dictionary entries/terms. Implements path lesson completion, path reset, and SM-2 flashcard set export. `getPathLesson` parses single row; `completePathLesson`/`savePathLessonProgress`/`recordPathWordResult` use transactions/atomic upserts. `close()` clears singleton. `resetUserData`/`resetPathMode` clear path settings. Vocabulary snapshot `isDue` matches `getDueFlashcards`. | `sqflite`, `path`. Tables: `app_settings`, `conversations`, `messages`, `flashcard_sets`, `flashcards`, `quiz_sets`, `quiz_questions`, `quiz_attempts`, `learning_days`, `kana_progress`, `path_lessons`, `path_word_stats`, `path_jobs`, `path_sessions`, `dictionary_entries`, `dictionary_terms`, `dictionary_meta`. |
 
 ---
 
@@ -136,7 +137,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | --- | --- | --- |
 | `lib/l10n/app_localizations.dart` | `AppLanguage` enum (11 languages), locale resolution, `AppLocalizations` lookup with English fallback. | Flutter `LocalizationsDelegate`. |
 | `lib/l10n/language_controller.dart` | `ChangeNotifier` that loads, remembers and persists the selected UI language. | Uses `LocalLearningStore`. |
-| `lib/l10n/translations.dart` | The translation table: English source string → per-language translation for 11 languages. | Large Dart map (~210 KB). |
+| `lib/l10n/translations.dart` | The translation table: English source string → per-language translation for 11 languages. All Story Mode/Placement keys are translated in every locale (no empty entries); tests verify key parity, non-empty values and preserved `{placeholders}`. | Large Dart map (~210 KB). |
 
 ---
 
@@ -144,12 +145,12 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
-| `lib/study/spaced_repetition.dart` | SM-2-style scheduler: `ReviewRating` (Again/Hard/Good/Easy) and scheduling logic. | Pure Dart, unit-tested. |
+| `lib/study/spaced_repetition.dart` | SM-2-style scheduler: `ReviewRating` (Again/Hard/Good/Easy) and scheduling logic. `safeEase` clamped to `[minimumEase, maximumEase]` on all branches (Good/Easy/Again/Hard) so corrupt legacy eases cannot exceed bounds. | Pure Dart, unit-tested. |
 | `lib/kana/kana_data.dart` | All 46 hiragana and 46 katakana in 10 rows with romaji lookup. | Pure Dart. |
-| `lib/kana/romaji.dart` | Hepburn Romaji converter for Hiragana and Katakana with digraphs, sokuon (っ/ッ), prolonged sound mark (ー), syllabic 'n' (ん/ン), and sentence override support. | Pure Dart, unit-tested against `curriculum.json`. |
+| `lib/kana/romaji.dart` | Hepburn Romaji converter for Hiragana and Katakana with digraphs, sokuon (っ/ッ), prolonged sound mark (ー), syllabic 'n' (ん/ン), and sentence override support. Standalone `ヴ` → `vu` fixed; sokuon consonant class includes `j` for `じゃ/ジャ` → `jja/jja`. | Pure Dart, unit-tested against `curriculum.json`. |
 | `lib/kana/kana_session.dart` | Kana unlocking, 4-option quiz generation, and tracing SM-2 rating mapping. | Pure Dart, unit-tested. |
 | `lib/kana/kana_strokes.dart` | Converts SVG path strings into Flutter `Path` objects via `path_parsing`. | `rootBundle`, `path_parsing`. |
-| `lib/kana/stroke_matcher.dart` | Resamples and matches user-drawn stroke with template path. | `dart:ui` `PathMetric`. |
+| `lib/kana/stroke_matcher.dart` | Resamples and matches user-drawn stroke with template path. `resamplePath` guards `targetCount <= 0` (empty) and `== 1` (single start point) to avoid divide-by-zero/NaN. | `dart:ui` `PathMetric`. |
 
 ---
 
@@ -157,8 +158,8 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
-| `lib/theme/app_theme.dart` | Defines `AppThemeId` (Sakura, Olive, Sea), `AppAppearance` (System/Light/Dark), `ExpressiveColors` theme extension with semantic color aliases (`success`, `error`), and `ThemeController`. | Material 3 `ColorScheme`, `ThemeExtension`. |
-| `lib/theme/expressive_metrics.dart` | Central radii (`radiusS`..`radiusPill`), spacings (`spacingXS`..`spacingXXL`), minimum touch target (48 dp), and standard typography styles for Expressive M3 components. | Pure Dart. |
+| `lib/theme/app_theme.dart` | Defines `AppThemeId` (Sakura, Olive, Sea), `AppAppearance` (System/Light/Dark), `ExpressiveColors` theme extension with semantic color aliases (`success`, `error`, `star`), and `ThemeController`. | Material 3 `ColorScheme`, `ThemeExtension`. |
+| `lib/theme/expressive_metrics.dart` | Central radii (`radiusS`..`radiusPill`), spacings (`spacingXS`..`spacingXXL`), minimum touch target (48 dp), page/sheet padding constants (`pageHorizontal`, `pagePadding`, `sheetPadding`), and standard typography styles for Expressive M3 components. | Pure Dart. |
 
 ---
 
@@ -166,18 +167,18 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
-| `lib/screens/path_screen.dart` | Guided learning path view: S-curve path track with unit header cards, nodes (locked/current/done/kana), unit statistics sheet with vocabulary list, practice weak words banner, and jump-to-unit modal. | `ListView`, `PathTrack`, `PathNodeWidget`, `WavyProgressIndicator`. |
-| `lib/screens/lesson_screen.dart` | Interactive lesson player: 7 exercise types using `PracticeFrame`, `FeedbackBar`, `ResultView`, `Romaji.toRomaji`, error stats tracking (`recordPathWordResult`), failed exercise repetition, star rating, and automatic SM-2 flashcard set creation. | Material 3 Expressive, `JapaneseTts`, `LessonBuilder`. |
-| `lib/screens/placement_screen.dart` | Path onboarding screen: level selection with experience-tailored steps (skips quiz for beginners), interests multi-select, back-button step navigation, and placement quiz powered by `PracticeFrame` and `FeedbackBar`. | Material 3 Expressive, `StaggeredEntrance`, `Placement`. |
+| `lib/screens/path_screen.dart` | Guided learning path view: S-curve path track with unit header cards, nodes (locked/current/done/kana), unit statistics sheet with vocabulary list (overflow-safe, reading hidden when equal to writing), practice weak words banner, and jump-to-unit modal. Uses `ExpressiveMetrics.pageHorizontal`/`sheetPadding`/`borderRadius` constants for consistent spacing/radii; `Semantics` on tappable headers/chips; double-tap modal guards; opaque top scrim keeps scrolled content from peeking behind the floating top bar. | `ListView`, `PathTrack`, `PathNodeWidget`, `WavyProgressIndicator`. |
+| `lib/screens/lesson_screen.dart` | Interactive lesson player: 7 exercise types using `PracticeFrame`, `FeedbackBar`, `ResultView`, `Romaji.toRomaji`, error stats tracking (`recordPathWordResult`), failed exercise repetition (deduped by exercise id), star rating (SM-2 based on first-attempt mistakes), automatic SM-2 flashcard set creation, mounted/race guards on Romaji toggle/close/complete, localized exercise UI, `_progress` accounts for repeat queue, match exercise state hoisted per exercise. Speaks Japanese answer options via `JapaneseTts` (guarded by `containsJapanese`); morphs into the completion screen with `PageMorph`. | Material 3 Expressive, `JapaneseTts`, `LessonBuilder`. |
+| `lib/screens/placement_screen.dart` | Path onboarding screen: level selection with experience-tailored steps (skips quiz for beginners), interests multi-select, back-button step navigation (rolls back correct-answer count), placement quiz powered by `PracticeFrame` and `FeedbackBar` with localized strings; option tiles disabled after answer; proper progress math for beginner vs advanced; leave-confirm dialog; speaks Japanese answer options (guarded by `containsJapanese`). | Material 3 Expressive, `StaggeredEntrance`, `Placement`. |
 | `lib/screens/chat_screen.dart` | Main chat view: header with menu/streak buttons, message list, streaming assistant bubble, attachments, and markdown rendering. | `ListView`, `flutter_markdown_plus`. |
 | `lib/screens/menu_screen.dart` | Slide-out menu: mode toggle (Chat \| Path), new chat, past chats, dictionary, kana trainer, flashcards, quizzes, settings, streak. | Material widgets, `FigmaAsset`. |
-| `lib/screens/settings_overlay.dart` | Full scrollable settings panel: appearance mode, Sakura/Olive/Sea theme tiles, language picker, Story Mode model selector, haptics toggle, Wi-Fi-only downloads, system prompt dialog, Reset Path button, version footer (`1.4.2 Dev`). | Custom frosted panel, `SingleChildScrollView`. |
+| `lib/screens/settings_overlay.dart` | Full scrollable settings panel: appearance mode, Sakura/Olive/Sea theme tiles, language picker, Story Mode model selector, haptics toggle, Wi-Fi-only downloads, system prompt dialog, Reset Path button, version footer (`1.4.2 Dev`). Header height 56, panel starts at 72; labels share rows with toggles via `Expanded`/`Wrap` and theme tiles scale down with `FittedBox`, so long locales (e.g. German) and expanded API fields do not overlap or overflow; 48 dp action targets. | Custom frosted panel, `SingleChildScrollView`. |
 | `lib/screens/kana_screen.dart` | Kana trainer: stroke-order playback, recognition quiz, tracing session, SM-2 rating. | `StrokeCanvasPreview`, `StrokeCanvasWriter`. |
 | `lib/screens/onboarding_screen.dart` | Intro slides and model benchmark/recommendation page. | `PageView`, `LocalModelRuntime`. |
 | `lib/screens/streak_screen.dart` | Streak overview with monthly calendar and stats. | Custom calendar painting, `StreakStats`. |
 | `lib/screens/dictionary_library_screen.dart` | Offline dictionary search, download flow, and "Add to deck" action. | `JmDictRepository`, `LocalLearningStore`. |
 | `lib/screens/flashcards_screen.dart` | Flashcards experience: deck list, review session (Again/Hard/Good/Easy), flip animation. | `SpringSimulation`, `SpacedRepetition`. |
-| `lib/screens/quiz_screen.dart` | Quiz experience: question session, options, mistakes review, result saving. | Material 3 Expressive. |
+| `lib/screens/quiz_screen.dart` | Quiz experience: question session, options, mistakes review, result saving. Question prompt is pinned to the top outside the scrolling options; selecting a Japanese option speaks it via `JapaneseTts` (gated by `containsJapanese`); localized feedback; "New best score" badge uses `ExpressiveColors.star`. | Material 3 Expressive. |
 | `lib/screens/study_library_screen.dart` | Router for FlashcardsScreen and QuizScreen. | Plain Flutter. |
 
 ---
@@ -186,16 +187,16 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
-| `lib/widgets/practice_frame.dart` | Common layout frame for practice exercises (Lessons, Placement) with wavy progress indicator, header chips (Romaji toggle), step transitions, and bottom slot. | Material 3 Expressive, `WavyProgressIndicator`. |
-| `lib/widgets/feedback_bar.dart` | Bottom feedback banner shown after answering a question in a practice step with semantic colors, haptics (`Haptics.tap`/`warning`), and continue button. | Material 3 Expressive. |
-| `lib/widgets/result_view.dart` | Unified result screen component for completed lessons and placement tests with staggered entrance, stars/percentage score, metrics grid, and primary/secondary actions. | Material 3 Expressive, `StaggeredEntrance`, `ExpressiveStatTile`. |
-| `lib/widgets/mode_toggle.dart` | Responsive two-segment switch between Chat and Path modes fitting 320 dp screens and up to 2.0x font scaling. | Material 3 Expressive. |
-| `lib/widgets/app_top_bar.dart` | Responsive top bar with menu on left, mode toggle in middle, and streak on right with 48x48 min touch targets. | Material 3 Expressive. |
+| `lib/widgets/practice_frame.dart` | Common layout frame for practice exercises (Lessons, Placement) with wavy progress indicator, header chips, icon-only Romaji pill on the right (primary highlight when active), step transitions (slide + scale + fade) and bottom slot. Header title/chips row overflow-safe at large text scale; `AnimatedSwitcher` fills the available area and anchors content at the top so shorter steps or toggling Romaji never shift the layout; `RepaintBoundary` around body; metrics-based padding; respects reduce-motion. | Material 3 Expressive, `WavyProgressIndicator`. |
+| `lib/widgets/feedback_bar.dart` | Bottom feedback banner shown after answering a question in a practice step with semantic colors, haptics (`Haptics.tap`/`warning`), and continue button. Localized defaults (`Correct!`, `Not quite`, `Continue`); text scale overflow safe; `ConstrainedBox` minimum height; uses `ExpressiveMetrics`. | Material 3 Expressive. |
+| `lib/widgets/result_view.dart` | Unified result screen component for completed lessons and placement tests with staggered entrance, stars/percentage score (uses `ExpressiveColors.star`), metrics grid (flexible widths, wrap-safe at 2.0x text scale), and primary/secondary actions. Localized `Result` label; minimum-height buttons. | Material 3 Expressive, `StaggeredEntrance`, `ExpressiveStatTile`. |
+| `lib/widgets/mode_toggle.dart` | Responsive two-segment switch between Chat and Path modes fitting 320 dp screens and up to 2.0x font scaling. Rounder corners (`radiusPill + 3` outer, `radiusPill` segments), 36 dp minimum height. | Material 3 Expressive. |
+| `lib/widgets/app_top_bar.dart` | Responsive top bar (44 dp high, matching chat/path geometry) with menu on left, mode toggle in middle, and centered streak pill on right with 48x48 min touch targets and localized semantics. | Material 3 Expressive. |
 | `lib/widgets/figma_asset.dart` | Renders bundled SVGs at fixed size. | `flutter_svg`. |
-| `lib/widgets/page_morph.dart` | Animated page transition: slide + scale + fade. | `AnimationController`. |
+| `lib/widgets/page_morph.dart` | Animated page transition: slide + scale + fade with direction, optional opaque background/fade, `RepaintBoundary`, frozen outgoing page (`TickerMode`/`IgnorePointer`) and reduce-motion support. Drives shell navigation (Chat/Path, Path ↔ Lesson/Placement, Streak overlay) and Story Mode lesson completion. | `AnimatedSwitcher`. |
 | `lib/widgets/bottom_morph.dart` | Bottom composer pill bar with Settings button morph. Available in both Chat and Path modes. | `AnimatedContainer`, `ModelPicker`. |
 | `lib/widgets/model_picker.dart` | Model selector split button and expandable list of models. | `LocalModelRuntime`, `ModelCatalog`. |
-| `lib/widgets/expressive_components.dart` | Expressive building blocks: primary pill button, `ExpressiveRoundButton`, `ExpressiveTile`, `StaggeredEntrance`, `ExpressiveStatTile`, `ExpressiveMiniChip`, `ConnectedGroupButton`. | Flutter animations, `ThemeExtension`. |
+| `lib/widgets/expressive_components.dart` | Expressive building blocks: primary pill button, `ExpressiveRoundButton`, `ExpressiveTile` (disabled state, semantics, selected state, pressed radius morph, reduce-motion), `StaggeredEntrance` (enabled flag, reduce-motion), `ExpressiveStatTile` (FittedBox overflow safety, reduce-motion count-up), `ExpressiveMiniChip` (reduce-motion), `ConnectedGroupButton` (reduce-motion). | Flutter animations, `ThemeExtension`. |
 | `lib/widgets/expressive_progress.dart` | `WavyProgressIndicator` and `ProgressRing`. | `CustomPainter`, `AnimationController`. |
 | `lib/widgets/stroke_canvas.dart` | KanjiVG stroke order animation and tracing surface with stroke matcher. | `CustomPainter`, `PathMetric`, `StrokeMatcher`. |
 | `lib/widgets/chat_history_sheet.dart` | Searchable past-chat sheet with delete and export. | `ShareText`, `ChatTitle`. |
@@ -204,17 +205,25 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 ---
 
-## 14. Documentation (`docs/`)
+## 14. Utilities (`lib/util/`)
 
-| File | Purpose |
-| --- | --- |
-| `docs/polish-audit.md` | Detailed UI & architecture audit of all 10 screens, metrics, and raw color usages. |
+| File | Purpose | Technology / notes |
+| --- | --- | --- |
+| `lib/util/japanese_tts.dart` | Platform channel bridge (`app.tutor/tts`) to Android's Japanese TTS engine. `containsJapanese(text)` detects hiragana, katakana and kanji so callers only speak Japanese text and never send English or romaji options to the Japanese voice. | `MethodChannel`. |
 
 ---
 
-## 15. Tests (`test/`)
+## 15. Documentation (`docs/`)
 
-The test suite has **278 tests** covering unit logic, widgets, theme rendering, contrast ratios, Romaji conversion, and path mechanics.
+| File | Purpose |
+| --- | --- |
+| `docs/polish-audit.md` | Detailed UI & architecture audit of all 10 screens, metrics, and raw color usages, plus the implementation status of the polish pass. |
+
+---
+
+## 16. Tests (`test/`)
+
+The test suite has **287 tests** covering unit logic, widgets, theme rendering, contrast ratios, Romaji conversion, path mechanics, streaming text, TTS guards, PracticeFrame layout stability, German settings layout, and localization key parity/completeness.
 
 ```sh
 flutter test

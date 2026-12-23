@@ -277,6 +277,37 @@ class PathCurriculum {
 
   PathLesson? lessonById(String id) => nodeById(id)?.lesson;
 
+  /// Every unique word in the curriculum, in teaching order.
+  List<PathWord> get allWords {
+    final seen = <String>{};
+    final words = <PathWord>[];
+    for (final node in nodes) {
+      final lesson = node.lesson;
+      if (lesson == null) continue;
+      final nodeWords = <PathWord>[];
+      if (lesson.isReview) {
+        for (final id in lesson.reviewOf) {
+          final source = lessonById(id);
+          if (source != null) nodeWords.addAll(source.words);
+        }
+      } else {
+        nodeWords.addAll(lesson.words);
+      }
+      for (final word in nodeWords) {
+        if (seen.add(word.id)) words.add(word);
+      }
+    }
+    return words;
+  }
+
+  /// Looks up a curriculum word by its stable id.
+  PathWord? wordById(String id) {
+    for (final word in allWords) {
+      if (word.id == id) return word;
+    }
+    return null;
+  }
+
   /// Words learned in the lessons before [node], used for distractors.
   List<PathWord> wordsBefore(PathNode node) {
     final result = <PathWord>[];
@@ -353,12 +384,75 @@ class PathLessonProgress {
   }
 }
 
+/// The skill a path exercise practises. Used to adapt exercise selection and to
+/// keep separate mastery scores for recognition, listening and production.
+enum PathSkill {
+  recognition('recognition'),
+  listening('listening'),
+  production('production');
+
+  const PathSkill(this.wire);
+
+  /// Stable key used in the stored skill statistics JSON.
+  final String wire;
+
+  static PathSkill fromWire(String? value) {
+    for (final skill in values) {
+      if (skill.wire == value) return skill;
+    }
+    return recognition;
+  }
+}
+
+/// Per-skill answer history for one path word.
+class PathSkillStat {
+  const PathSkillStat({
+    this.seen = 0,
+    this.wrong = 0,
+    this.correctStreak = 0,
+    this.lastSeenAt,
+    this.lastWrongAt,
+  });
+
+  final int seen;
+  final int wrong;
+  final int correctStreak;
+  final int? lastSeenAt;
+  final int? lastWrongAt;
+
+  double get errorRate => seen == 0 ? 0 : wrong / seen;
+
+  factory PathSkillStat.fromJson(Map<String, dynamic> json) => PathSkillStat(
+    seen: (json['seen'] as num?)?.toInt() ?? 0,
+    wrong: (json['wrong'] as num?)?.toInt() ?? 0,
+    correctStreak: (json['correct_streak'] as num?)?.toInt() ?? 0,
+    lastSeenAt: (json['last_seen_at'] as num?)?.toInt(),
+    lastWrongAt: (json['last_wrong_at'] as num?)?.toInt(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'seen': seen,
+    'wrong': wrong,
+    'correct_streak': correctStreak,
+    'last_seen_at': lastSeenAt,
+    'last_wrong_at': lastWrongAt,
+  };
+}
+
 class PathWordStat {
   const PathWordStat({
     required this.wordId,
     this.seen = 0,
     this.wrong = 0,
     this.lastWrongAt,
+    this.correctStreak = 0,
+    this.lastSeenAt,
+    this.dueAt,
+    this.intervalDays = 0,
+    this.ease = 2.5,
+    this.reps = 0,
+    this.lapses = 0,
+    this.skills = const {},
   });
 
   final String wordId;
@@ -366,7 +460,54 @@ class PathWordStat {
   final int wrong;
   final int? lastWrongAt;
 
+  /// Consecutive correct answers since the last mistake.
+  final int correctStreak;
+
+  /// Last time the word was answered, in milliseconds since epoch.
+  final int? lastSeenAt;
+
+  /// Next scheduled review, in milliseconds since epoch.
+  final int? dueAt;
+
+  /// SM-2 scheduling fields shared with the flashcard and kana schedulers.
+  final double intervalDays;
+  final double ease;
+  final int reps;
+  final int lapses;
+
+  /// Answer history split by practised skill.
+  final Map<PathSkill, PathSkillStat> skills;
+
   double get errorRate => seen == 0 ? 0 : wrong / seen;
+
+  PathSkillStat? skillStat(PathSkill skill) => skills[skill];
+}
+
+/// One completed path lesson attempt, used for accuracy trends and study time.
+class PathLessonAttempt {
+  const PathLessonAttempt({
+    this.id,
+    required this.lessonId,
+    required this.stars,
+    required this.accuracy,
+    required this.mistakes,
+    required this.totalExercises,
+    required this.durationSeconds,
+    required this.completedAt,
+  });
+
+  final int? id;
+  final String lessonId;
+  final int stars;
+
+  /// Share of graded exercises answered correctly on the first attempt (0..1).
+  final double accuracy;
+  final int mistakes;
+  final int totalExercises;
+  final int durationSeconds;
+
+  /// Completion time, in milliseconds since epoch.
+  final int completedAt;
 }
 
 class PathJob {

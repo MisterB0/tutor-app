@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
@@ -31,6 +32,7 @@ class ResultView extends StatelessWidget {
     this.stars = 0,
     this.scorePercentage,
     this.metrics = const [],
+    this.extra,
     this.secondaryActionLabel,
     this.onSecondaryAction,
     super.key,
@@ -47,6 +49,10 @@ class ResultView extends StatelessWidget {
 
   /// List of metrics (e.g. Time, Mistakes, New Words).
   final List<ResultMetric> metrics;
+
+  /// Optional content shown between the metrics and the action buttons, such
+  /// as missed words or the next-up review queue.
+  final Widget? extra;
 
   final String primaryActionLabel;
   final VoidCallback onPrimaryAction;
@@ -110,7 +116,7 @@ class ResultView extends StatelessWidget {
                       child: Icon(
                         isEarned ? Icons.star_rounded : Icons.star_outline_rounded,
                         size: 52,
-                        color: isEarned ? const Color(0xFFFFB800) : scheme.outlineVariant,
+                        color: isEarned ? x.star : scheme.outlineVariant,
                       ),
                     );
                   }),
@@ -139,7 +145,7 @@ class ResultView extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Ergebnis',
+                        context.l10n.t('Result'),
                         style: TextStyle(
                           color: scheme.onSurfaceVariant,
                           fontSize: 14,
@@ -179,12 +185,19 @@ class ResultView extends StatelessWidget {
               ),
             const SizedBox(height: ExpressiveMetrics.spacingXXL),
 
+            if (extra != null) ...[
+              StaggeredEntrance(
+                index: 3,
+                child: SizedBox(width: double.infinity, child: extra),
+              ),
+              const SizedBox(height: ExpressiveMetrics.spacingXXL),
+            ],
+
             // Index 3: Primary Action
             StaggeredEntrance(
               index: 3,
               child: SizedBox(
                 width: double.infinity,
-                height: ExpressiveMetrics.minTouchTarget + 4,
                 child: FilledButton(
                   onPressed: () {
                     Haptics.tap();
@@ -193,6 +206,9 @@ class ResultView extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: scheme.primary,
                     foregroundColor: scheme.onPrimary,
+                    minimumSize: const Size.fromHeight(
+                      ExpressiveMetrics.minTouchTarget + 4,
+                    ),
                     shape: const RoundedRectangleBorder(
                       borderRadius: ExpressiveMetrics.borderRadiusL,
                     ),
@@ -200,6 +216,7 @@ class ResultView extends StatelessWidget {
                   ),
                   child: Text(
                     primaryActionLabel,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
@@ -216,7 +233,6 @@ class ResultView extends StatelessWidget {
                 index: 4,
                 child: SizedBox(
                   width: double.infinity,
-                  height: ExpressiveMetrics.minTouchTarget,
                   child: TextButton(
                     onPressed: () {
                       Haptics.tap();
@@ -224,12 +240,16 @@ class ResultView extends StatelessWidget {
                     },
                     style: TextButton.styleFrom(
                       foregroundColor: scheme.onSurfaceVariant,
+                      minimumSize: const Size.fromHeight(
+                        ExpressiveMetrics.minTouchTarget,
+                      ),
                       shape: const RoundedRectangleBorder(
                         borderRadius: ExpressiveMetrics.borderRadiusL,
                       ),
                     ),
                     child: Text(
                       secondaryActionLabel!,
+                      textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,

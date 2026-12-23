@@ -8,7 +8,7 @@ import 'expressive_progress.dart';
 /// Common layout frame for practice exercises (Lessons, Placement, etc.).
 ///
 /// Provides a unified header with close button, wavy progress indicator,
-/// optional header chips (e.g. Romaji toggle), animated content area,
+/// optional header chips (e.g. Romaji toggle on the right), animated content area,
 /// and a bottom slot for feedback/actions.
 class PracticeFrame extends StatelessWidget {
   const PracticeFrame({
@@ -19,6 +19,8 @@ class PracticeFrame extends StatelessWidget {
     this.title,
     this.headerChips,
     this.bottomBar,
+    this.showRomaji,
+    this.onRomajiToggle,
     super.key,
   });
 
@@ -38,19 +40,26 @@ class PracticeFrame extends StatelessWidget {
   /// Optional bottom bar (e.g. [FeedbackBar]).
   final Widget? bottomBar;
 
+  /// Whether Romaji is currently shown (for header chip).
+  final bool? showRomaji;
+
+  /// Callback when Romaji toggle is pressed.
+  final VoidCallback? onRomajiToggle;
+
   @override
   Widget build(BuildContext context) {
     final x = ExpressiveColors.of(context);
     final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final scheme = Theme.of(context).colorScheme;
 
     final bar = bottomBar;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: scheme.surface,
       body: SafeArea(
         child: Column(
           children: [
-            // Header Row: Close Button + Wavy Progress Indicator (+ Header Chips)
+            // Header Row: Close Button + Wavy Progress Indicator + Romaji Toggle (right)
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: ExpressiveMetrics.spacingM,
@@ -76,33 +85,46 @@ class PracticeFrame extends StatelessWidget {
                       Expanded(
                         child: WavyProgressIndicator(
                           value: progress.clamp(0.0, 1.0),
-                          color: Theme.of(context).colorScheme.primary,
+                          color: scheme.primary,
                           trackColor: x.tileAlt,
                           height: 14,
                         ),
                       ),
+                      // Romaji toggle on the right
+                      if (showRomaji != null && onRomajiToggle != null) ...[
+                        const SizedBox(width: ExpressiveMetrics.spacingS),
+                        _RomajiToggle(
+                          showRomaji: showRomaji!,
+                          onToggle: onRomajiToggle!,
+                        ),
+                      ],
                     ],
                   ),
-                  if (title != null || (headerChips != null && headerChips!.isNotEmpty)) ...[
+                  if (title != null) ...[
                     const SizedBox(height: ExpressiveMetrics.spacingS),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        if (title != null)
-                          Expanded(
-                            child: Text(
-                              title!,
-                              style: ExpressiveMetrics.subtitle(context),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          )
-                        else
-                          const Spacer(),
-                        if (headerChips != null && headerChips!.isNotEmpty)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: headerChips!,
+                        Expanded(
+                          child: Text(
+                            title!,
+                            style: ExpressiveMetrics.subtitle(context),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
+                        ),
+                        if (headerChips != null && headerChips!.isNotEmpty) ...[
+                          const SizedBox(width: ExpressiveMetrics.spacingS),
+                          Flexible(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              reverse: true,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: headerChips!,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ],
@@ -113,40 +135,124 @@ class PracticeFrame extends StatelessWidget {
 
             // Content Area with smooth step transition
             Expanded(
-              child: disableAnimations
-                  ? SizedBox(
-                      key: stepKey,
-                      width: double.infinity,
-                      child: body,
-                    )
-                  : AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (child, animation) {
-                        final slideIn = Tween<Offset>(
-                          begin: const Offset(0.05, 0.0),
-                          end: Offset.zero,
-                        ).animate(animation);
-                        return FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: slideIn,
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: SizedBox(
+              child: RepaintBoundary(
+                child: disableAnimations
+                    ? SizedBox(
                         key: stepKey,
                         width: double.infinity,
                         child: body,
+                      )
+                    : AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 350),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        // Fill the available area and anchor content at the top,
+                        // so shorter steps and the romaji toggle never shift the
+                        // layout vertically.
+                        layoutBuilder: (current, previous) => Stack(
+                          fit: StackFit.expand,
+                          children: <Widget>[...previous, ?current],
+                        ),
+                        transitionBuilder: (child, animation) {
+                          final curved = CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOutCubic,
+                          );
+                          final slideIn = Tween<Offset>(
+                            begin: const Offset(0.04, 0.0),
+                            end: Offset.zero,
+                          ).animate(curved);
+                          final scaleIn = Tween<double>(
+                            begin: 0.985,
+                            end: 1.0,
+                          ).animate(curved);
+                          return FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: slideIn,
+                              child: ScaleTransition(
+                                scale: scaleIn,
+                                child: child,
+                              ),
+                            ),
+                          );
+                        },
+                        child: SizedBox(
+                          key: stepKey,
+                          width: double.infinity,
+                          child: body,
+                        ),
                       ),
-                    ),
+              ),
             ),
 
             // Bottom Area for FeedbackBar or Main Action
             ?bar,
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pill-style Romaji toggle with icon only, switches to primary color when active.
+class _RomajiToggle extends StatelessWidget {
+  const _RomajiToggle({
+    required this.showRomaji,
+    required this.onToggle,
+  });
+
+  final bool showRomaji;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Semantics(
+      toggled: showRomaji,
+      button: true,
+      label: showRomaji
+          ? 'Romaji: On'
+          : 'Romaji: Off',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onToggle,
+          borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusPill),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(
+              minWidth: ExpressiveMetrics.minTouchTarget,
+              minHeight: ExpressiveMetrics.minTouchTarget,
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: ExpressiveMetrics.spacingM,
+              vertical: ExpressiveMetrics.spacingS,
+            ),
+            decoration: BoxDecoration(
+              color: showRomaji ? scheme.primary : scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusPill),
+              border: Border.all(
+                color: showRomaji ? scheme.primary : scheme.outlineVariant,
+                width: 1.5,
+              ),
+            ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+              child: Icon(
+                showRomaji
+                    ? Icons.translate_rounded
+                    : Icons.g_translate_outlined,
+                key: ValueKey(showRomaji),
+                size: 20,
+                color: showRomaji ? scheme.onPrimary : scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         ),
       ),
     );

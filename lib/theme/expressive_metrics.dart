@@ -29,6 +29,23 @@ abstract final class ExpressiveMetrics {
   // --- Touch Target ---
   static const double minTouchTarget = 48.0;
 
+  // --- Seiten-Layout ---
+  /// Horizontaler Standardabstand für Story-Mode-Seiten.
+  static const double pageHorizontal = 20.0;
+
+  /// Standard-Seitenrand für scrollbare Inhalte.
+  static const EdgeInsets pagePadding = EdgeInsets.symmetric(
+    horizontal: pageHorizontal,
+  );
+
+  /// Innenabstand für Bottom-Sheets.
+  static const EdgeInsets sheetPadding = EdgeInsets.fromLTRB(
+    pageHorizontal,
+    12,
+    pageHorizontal,
+    pageHorizontal,
+  );
+
   // --- Standard Text-Styles ---
   static TextStyle titleLarge(BuildContext context) {
     final x = ExpressiveColors.of(context);

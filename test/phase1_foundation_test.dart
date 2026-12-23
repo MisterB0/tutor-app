@@ -128,12 +128,75 @@ void main() {
     }
   });
 
+  group('Phase 1: PracticeFrame layout stability', () {
+    testWidgets('content stays top-aligned when its height changes', (
+      tester,
+    ) async {
+      var tall = true;
+      late StateSetter setState;
+      await tester.pumpWidget(
+        _buildTestApp(
+          child: StatefulBuilder(
+            builder: (context, setter) {
+              setState = setter;
+              return PracticeFrame(
+                progress: 0.5,
+                onClose: () {},
+                body: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Headline'),
+                      if (tall) const SizedBox(height: 200),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      final before = tester.getTopLeft(find.text('Headline')).dy;
+      setState(() => tall = false);
+      await tester.pump();
+      final after = tester.getTopLeft(find.text('Headline')).dy;
+      expect(after, before);
+    });
+
+    testWidgets('romaji toggle switches icon when pressed', (tester) async {
+      var show = true;
+      late StateSetter setState;
+      await tester.pumpWidget(
+        _buildTestApp(
+          child: StatefulBuilder(
+            builder: (context, setter) {
+              setState = setter;
+              return PracticeFrame(
+                progress: 0.5,
+                onClose: () {},
+                showRomaji: show,
+                onRomajiToggle: () => setState(() => show = !show),
+                body: const SizedBox.expand(),
+              );
+            },
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.translate_rounded), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.translate_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byIcon(Icons.g_translate_outlined), findsOneWidget);
+    });
+  });
+
   group('Phase 1: FeedbackBar Widget Tests', () {
     for (final themeId in AppThemeId.values) {
       for (final brightness in [Brightness.light, Brightness.dark]) {
         for (final textScale in [1.0, 2.0]) {
           testWidgets(
-            'FeedbackBar rendert korrekt Richtig (${themeId.name}, ${brightness.name}, scale $textScale)',
+            'FeedbackBar rendert korrekt Correct (${themeId.name}, ${brightness.name}, scale $textScale)',
             (tester) async {
               var continued = false;
               await tester.pumpWidget(
@@ -150,16 +213,18 @@ void main() {
                 ),
               );
 
-              expect(find.text('Richtig!'), findsOneWidget);
-              expect(find.text('Weiter'), findsOneWidget);
+              // Test runs under plain MaterialApp (no localization delegate) so
+              // context.l10n resolves to English key fallbacks.
+              expect(find.text('Correct!'), findsOneWidget);
+              expect(find.text('Continue'), findsOneWidget);
 
-              await tester.tap(find.text('Weiter'));
+              await tester.tap(find.text('Continue'));
               expect(continued, isTrue);
             },
           );
 
           testWidgets(
-            'FeedbackBar rendert korrekt Falsch (${themeId.name}, ${brightness.name}, scale $textScale)',
+            'FeedbackBar rendert korrekt Wrong (${themeId.name}, ${brightness.name}, scale $textScale)',
             (tester) async {
               await tester.pumpWidget(
                 _buildTestApp(
@@ -169,7 +234,7 @@ void main() {
                   child: Scaffold(
                     bottomNavigationBar: FeedbackBar(
                       isCorrect: false,
-                      correctAnswerTitle: 'Richtige Antwort',
+                      correctAnswerTitle: 'Correct answer',
                       correctAnswerSubtitle: 'きょう (kyou)',
                       onContinue: () {},
                     ),
@@ -177,7 +242,7 @@ void main() {
                 ),
               );
 
-              expect(find.text('Richtige Antwort'), findsOneWidget);
+              expect(find.text('Correct answer'), findsOneWidget);
               expect(find.text('きょう (kyou)'), findsOneWidget);
             },
           );

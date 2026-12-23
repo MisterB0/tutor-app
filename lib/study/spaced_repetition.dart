@@ -67,7 +67,7 @@ ReviewSchedule scheduleReview({
   final safeInterval = intervalDays.isFinite && intervalDays > 0
       ? intervalDays
       : 0.0;
-  final safeEase = ease.isFinite && ease > 0 ? ease : 2.5;
+  final safeEase = _clampEase(ease.isFinite && ease > 0 ? ease : 2.5);
   final safeLapses = lapses < 0 ? 0 : lapses;
   final isNew = safeReps == 0;
 

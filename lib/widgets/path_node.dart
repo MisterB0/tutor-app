@@ -34,12 +34,31 @@ class PathNodeButton extends StatelessWidget {
     final percent = (snapshot.kanaRatio * 100).round();
 
     final circle = switch (snapshot.state) {
-      PathNodeState.done => _nodeCircle(
+      PathNodeState.needsReview => _nodeCircle(
         context,
         background: scheme.primary,
         foreground: scheme.onPrimary,
         icon: _iconFor(node.kind, scheme.onPrimary),
+        ring: x.star,
+        badgeIcon: Icons.refresh_rounded,
+        badgeColor: x.star,
       ),
+      PathNodeState.done => snapshot.isSkipped
+          ? _nodeCircle(
+              context,
+              background: x.tileAlt,
+              foreground: scheme.onSurfaceVariant,
+              icon: _iconFor(node.kind, scheme.onSurfaceVariant),
+              border: scheme.outlineVariant,
+              badgeIcon: Icons.fast_forward_rounded,
+              badgeColor: scheme.onSurfaceVariant,
+            )
+          : _nodeCircle(
+              context,
+              background: scheme.primary,
+              foreground: scheme.onPrimary,
+              icon: _iconFor(node.kind, scheme.onPrimary),
+            ),
       PathNodeState.current => _nodeCircle(
         context,
         background: scheme.primary,
@@ -113,6 +132,18 @@ class PathNodeButton extends StatelessWidget {
                           ),
                         ),
                       )
+                    : snapshot.isSkipped
+                    ? Center(
+                        child: Text(
+                          context.l10n.t('Skipped'),
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 10,
+                            height: 1,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      )
                     : Center(child: _Stars(count: snapshot.stars)),
               ),
             ],
@@ -130,6 +161,8 @@ class PathNodeButton extends StatelessWidget {
     Color? ring,
     Color? border,
     bool lockBadge = false,
+    IconData? badgeIcon,
+    Color? badgeColor,
   }) {
     final scheme = context.scheme;
     return SizedBox(
@@ -176,6 +209,28 @@ class PathNodeButton extends StatelessWidget {
                   color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
                 ),
               ),
+            )
+          else if (badgeIcon != null)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: badgeColor ?? scheme.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: scheme.surface, width: 2),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  badgeIcon,
+                  size: 12,
+                  color: badgeColor == null
+                      ? scheme.onSurface
+                      : scheme.surface,
+                ),
+              ),
             ),
         ],
       ),
@@ -204,6 +259,12 @@ class PathNodeButton extends StatelessWidget {
     final title = snapshot.node.title;
     if (snapshot.isLocked) {
       return context.l10n.t('{title}, locked', {'title': title});
+    }
+    if (snapshot.isSkipped) {
+      return context.l10n.t('{title}, skipped', {'title': title});
+    }
+    if (snapshot.isNeedsReview) {
+      return context.l10n.t('{title}, needs review', {'title': title});
     }
     final percent = (snapshot.kanaRatio * 100).round();
     if (snapshot.node.isKana) {
