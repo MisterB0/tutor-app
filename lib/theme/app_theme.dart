@@ -1,5 +1,8 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/local_learning_store.dart';
 
@@ -424,6 +427,7 @@ class ThemeController extends ChangeNotifier {
         }
       }
       if (changed && !_disposed) notifyListeners();
+      unawaited(_syncIcon());
     } catch (_) {
       // Keep the defaults if storage is not available.
     }
@@ -437,11 +441,23 @@ class ThemeController extends ChangeNotifier {
     _id = id;
     _rebuild();
     notifyListeners();
+    unawaited(_syncIcon());
     try {
       final store = await LocalLearningStore.open();
       await store.setSetting(_settingKey, id.name);
     } catch (_) {
       // The theme still applies for this session.
+    }
+  }
+
+  /// The launcher icon takes the theme's colour once the app is left.
+  Future<void> _syncIcon() async {
+    try {
+      await const MethodChannel(
+        'app.tutor/app',
+      ).invokeMethod('setIcon', _id.name);
+    } catch (_) {
+      // No launcher icon here (tests, desktop).
     }
   }
 

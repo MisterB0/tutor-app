@@ -2,6 +2,7 @@ package com.misterb0.tutor
 
 import android.Manifest
 import android.app.ActivityManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -113,6 +114,35 @@ class MainActivity : FlutterActivity() {
             window.attributes = params
         } catch (error: Throwable) {
             android.util.Log.w("Tutor", "Could not request a high refresh rate", error)
+        }
+    }
+
+    /**
+     * Switched only when the app is left: changing the launcher entry of a
+     * visible app can close it on some devices.
+     */
+    override fun onStop() {
+        super.onStop()
+        applyIcon()
+    }
+
+    private fun applyIcon() {
+        val theme = getSharedPreferences("icon", MODE_PRIVATE).getString("theme", null) ?: return
+        val aliases = mapOf("sakura" to "IconSakura", "olive" to "IconOlive", "sea" to "IconSea")
+        val wanted = aliases[theme] ?: return
+        // The new entry is enabled first, so there is never none.
+        for (alias in aliases.values.sortedBy { it != wanted }) {
+            val component = ComponentName(this, "$packageName.$alias")
+            val enabled = if (alias == wanted) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            } else {
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            }
+            val current = packageManager.getComponentEnabledSetting(component)
+            val isDefault = current == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+            // Untouched entries already match the manifest: only Sakura is on.
+            if (current == enabled || isDefault && (alias == "IconSakura") == (alias == wanted)) continue
+            packageManager.setComponentEnabledSetting(component, enabled, PackageManager.DONT_KILL_APP)
         }
     }
 
@@ -260,6 +290,11 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/app")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "setIcon" -> {
+                        getSharedPreferences("icon", MODE_PRIVATE).edit()
+                            .putString("theme", call.arguments as? String).apply()
+                        result.success(null)
+                    }
                     "reset" -> resetApp(keepModels = call.argument<Boolean>("keepModels") ?: true)
                     else -> result.notImplemented()
                 }
