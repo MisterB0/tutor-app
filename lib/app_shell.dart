@@ -1171,7 +1171,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     String? basePrompt,
   }) async {
     final rawBase =
-        '${chatLanguageRule(_appLanguageName)}\n\n${(basePrompt ?? _systemPrompt).trim()}';
+        '$chatLanguageRule\n\n${(basePrompt ?? _systemPrompt).trim()}';
     if (store == null) return rawBase;
 
     final snapshot = await store.getVocabularySnapshot();

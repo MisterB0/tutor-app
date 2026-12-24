@@ -147,7 +147,7 @@ Schrittweise, nach jedem Schritt testen:
 - [x] Fehler behoben: Nach „Lernpfad zurücksetzen“ blieb das Menü über dem neuen Einstieg liegen
 
 ## Version 1.5.1 (24.12.2026)
-- [~] Gemma lädt wieder: LiteRT-LM 0.21.0 statt 0.18.1. Die Modelldatei vom 14.12.2026 speichert Gewichte in eigenen Abschnitten und braucht mindestens 0.19. Auf dem Handy noch zu bestätigen
+- [x] Gemma lädt wieder: LiteRT-LM 0.21.0 statt 0.18.1. Die Modelldatei vom 14.12.2026 speichert Gewichte in eigenen Abschnitten und braucht mindestens 0.19. Auf dem A024 bestätigt
 - [x] Modell-Downloads auf eine feste Version gesetzt, damit ein neues Format die App nicht wieder überrascht
 - [x] Kurze Fehlermeldungen mit „Details“
 - [x] Ausgewähltes Modell mit Rahmen, Modellauswahl und Chat-Eingabe im Pfad ausgeblendet
