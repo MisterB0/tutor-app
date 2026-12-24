@@ -260,7 +260,7 @@ class _PathScreenState extends State<PathScreen> {
                               ),
                             ),
                             const SizedBox(width: ExpressiveMetrics.spacingM),
-                            Flexible(
+                            Expanded(
                               child: Text(
                                 word.meaning,
                                 textAlign: TextAlign.right,

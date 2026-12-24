@@ -67,7 +67,11 @@ class PathNodeButton extends StatelessWidget {
       ),
       PathNodeState.locked => _nodeCircle(
         context,
-        background: x.tileAlt.withValues(alpha: 0.55),
+        // Opaque, so the path line does not shine through the node.
+        background: Color.alphaBlend(
+          x.tileAlt.withValues(alpha: 0.55),
+          scheme.surface,
+        ),
         foreground: x.ink.withValues(alpha: 0.4),
         icon: _iconFor(node.kind, x.ink.withValues(alpha: 0.4)),
         border: scheme.outlineVariant.withValues(alpha: 0.5),

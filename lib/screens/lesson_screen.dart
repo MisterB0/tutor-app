@@ -878,7 +878,7 @@ class _LessonScreenState extends State<LessonScreen> {
                           ),
                         ),
                         const SizedBox(width: ExpressiveMetrics.spacingM),
-                        Flexible(
+                        Expanded(
                           child: Text(
                             word.meaning,
                             textAlign: TextAlign.right,

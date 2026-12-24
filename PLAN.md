@@ -114,3 +114,10 @@ Schrittweise, nach jedem Schritt testen:
 - [x] Phase 12 – On-Device-Prüfung & Tests: Android-Emulator `Pixel_10_Pro_XL` (Deutsch/Englisch, Einstellungen, Story-Mode-Lektion, Romaji-Toggle); neue Tests für TTS-Guard, Übersetzungsvollständigkeit, `PracticeFrame`-Layoutstabilität und deutsche Einstellungen; 287 Tests grün, `flutter analyze` sauber.
 - [x] Phase 13 – Doku: `README.md`, `PROJECT_GUIDE.md`, `PLAN.md` und `docs/polish-audit.md` für den UI-Feinschliff aktualisiert.
 
+## Story-Modus: Generierung im Hintergrund (24.12.2026)
+- [x] Prüfung der KI-Sätze (`LessonValidator`), Einbau in die Lektion, „Fehler melden“ mit Rückfall auf den festen Text
+- [~] Generator, Warteschlange (`path_jobs`, 2 Lektionen voraus, 3 Versuche) und Koordinator mit Vorrang für den Chat. Logik mit Fake-Modell getestet, noch nicht mit echtem Modell
+- [~] Abbruch stoppt jetzt auch nativ die Generierung (`cancelProcess`), betrifft auch den Stop-Knopf im Chat
+- [x] Politur: gemeinsamer Aktionsknopf, gleiche Ränder, Knoten wechseln animiert ihren Zustand, Quiz nutzt `PageMorph`
+- [ ] Auf echtem Gerät prüfen: Job mit E2B und E4B, Chat senden während eines Jobs, Dauer, Akku und Wärme, Qualität der Sätze
+- [ ] Japanisch-Inhalte in `curriculum.json` von einer Person mit Japanischkenntnissen prüfen lassen

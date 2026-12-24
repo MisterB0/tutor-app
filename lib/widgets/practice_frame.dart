@@ -106,6 +106,12 @@ class PracticeFrame extends StatelessWidget {
                     const SizedBox(height: ExpressiveMetrics.spacingS),
                     Row(
                       children: [
+                        // Same left edge as the step content below.
+                        const SizedBox(
+                          width:
+                              ExpressiveMetrics.pageHorizontal -
+                              ExpressiveMetrics.spacingM,
+                        ),
                         Expanded(
                           child: Text(
                             title!,
