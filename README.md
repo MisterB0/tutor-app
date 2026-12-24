@@ -1,8 +1,29 @@
 # Tutor
 
-A language learning app for Android with an AI tutor that runs entirely on your phone. Japanese is available today, more languages are planned.
+## What's new in 1.5: Story Mode
 
-No account and no cloud AI. Once the model is downloaded, you can learn offline.
+Tutor is now two apps in one. Next to the free chat there is a guided **learning path**, and the switch at the top slides between the two.
+
+**Story Mode**
+- 8 units from hiragana to finding your way, with 24 lessons, reviews, 7 kinds of exercises, stars and flashcards for the words you learned. All of it works offline and without an AI model.
+- **Lessons made for you:** while you learn, the AI writes new sentences and a dialogue for the next two lessons, based on your interests, your difficulties and the words you get wrong. Every sentence is checked twice. If it is not good enough, the fixed lesson stays, and you can report mistakes.
+- **A start that gets to know you:** the tutor finds your starting point in a short chat and reacts to every answer. A quick test is there too.
+- Small signs on the path show whether a lesson is planned, being written or ready.
+
+**AI**
+- **Bring your own AI (optional):** connect OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral, Groq, DeepSeek or any OpenAI-compatible server. Your key is stored encrypted on the phone.
+- **Favorite models:** hold a model to pin it to the top. The model in use is clearly marked.
+- **Speaks your language:** the tutor explains in the language you write in and teaches only Japanese.
+- Works with the current Gemma 4 files again, and the stop button really stops the model.
+
+**Design**
+- One top bar for everything, morphing transitions, a streak page that grows out of its bubble, a tidier settings page and short error messages with details on request.
+
+> The APK under Releases is still 1.0.0. Until a new one is published, [build from source](#build-from-source) to get these features.
+
+A language learning app for Android with an AI tutor that runs on your phone. Japanese is available today, more languages are planned.
+
+No account and no cloud needed. Once the model is downloaded, you can learn offline. An external AI is optional.
 
 ## Installation
 
