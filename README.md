@@ -87,6 +87,12 @@ flutter pub get
 flutter run --release
 ```
 
+## AI Use Note
+
+The base of the project was written by human. To enhance the quality of new updates Claude is used. The code is still being tested on multiple devices and carefully tested by humans. To keep performance and quality AI is used to enhance code and implement new features.
+
+
+
 See [PROJECT_GUIDE.md](PROJECT_GUIDE.md) for what each file does.
 
 ## License and attribution
