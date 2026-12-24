@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_bg_sakura">#E8DEF8</color>
+    <color name="splash_glyph_sakura">#6750A4</color>
+    <color name="splash_bg_olive">#E3EDD8</color>
+    <color name="splash_glyph_olive">#2D4E2C</color>
+    <color name="splash_bg_sea">#DEE3FF</color>
+    <color name="splash_glyph_sea">#3B47B2</color>
+</resources>

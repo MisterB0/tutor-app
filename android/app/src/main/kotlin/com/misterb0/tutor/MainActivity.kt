@@ -126,6 +126,18 @@ class MainActivity : FlutterActivity() {
         applyIcon()
     }
 
+    /** Android 13+ remembers the splash theme for the next starts. */
+    private fun applySplash(theme: String?) {
+        if (Build.VERSION.SDK_INT < 33) return
+        splashScreen.setSplashScreenTheme(
+            when (theme) {
+                "olive" -> R.style.LaunchTheme_Olive
+                "sea" -> R.style.LaunchTheme_Sea
+                else -> R.style.LaunchTheme
+            }
+        )
+    }
+
     private fun applyIcon() {
         val theme = getSharedPreferences("icon", MODE_PRIVATE).getString("theme", null) ?: return
         val aliases = mapOf("sakura" to "IconSakura", "olive" to "IconOlive", "sea" to "IconSea")
@@ -293,6 +305,7 @@ class MainActivity : FlutterActivity() {
                     "setIcon" -> {
                         getSharedPreferences("icon", MODE_PRIVATE).edit()
                             .putString("theme", call.arguments as? String).apply()
+                        applySplash(call.arguments as? String)
                         result.success(null)
                     }
                     "reset" -> resetApp(keepModels = call.argument<Boolean>("keepModels") ?: true)
