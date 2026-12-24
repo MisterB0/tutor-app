@@ -151,3 +151,38 @@ Schrittweise, nach jedem Schritt testen:
 - [x] Modell-Downloads auf eine feste Version gesetzt, damit ein neues Format die App nicht wieder überrascht
 - [x] Kurze Fehlermeldungen mit „Details“
 - [x] Ausgewähltes Modell mit Rahmen, Modellauswahl und Chat-Eingabe im Pfad ausgeblendet
+
+## Phase Tempo – schnellere KI, auch auf schwächeren Handys (geplant am 24.12.2026)
+
+Stand im Code (`MainActivity.kt`, litertlm-android 0.21.0): GPU mit CPU-Rückfall, `cacheDir` gesetzt,
+eine Unterhaltung wird über die Nachrichten wiederverwendet. Nicht genutzt: Speculative Decoding (MTP),
+`BenchmarkInfo`, `maxNumTokens`. Vision läuft beim Laden immer mit, auch ohne Bild.
+Testgerät A024: Snapdragon SM8735, 12 GB RAM. Ob die GPU dort wirklich genutzt wird, ist nicht gemessen.
+
+### Messen (zuerst, vor jeder Änderung)
+- [ ] `ExperimentalFlags.enableBenchmark = true`; nach jeder Antwort mit Tag `Tutor` loggen:
+      Backend, Ladezeit, Zeit bis zum ersten Token, Prefill- und Decode-Tokens/s (`BenchmarkInfo`).
+- [ ] Drei feste Prompts (kurze Frage, Erklärung mit ~300 Wörtern, Karteikarten als JSON), je 3 Läufe,
+      E2B und E4B, GPU und einmal erzwungen CPU. Handy kühl, nicht am Ladekabel, Median notieren.
+- [ ] RAM während der Antwort: `adb shell dumpsys meminfo com.misterb0.tutor`.
+- [ ] Ablesen: `adb logcat -s Tutor`. Danach immer nur EINE Änderung und erneut messen.
+
+### Änderungen, nach erwartetem Nutzen
+- [ ] 1. MTP an: `EngineConfig(speculativeDecodingConfig = ...)` (in 0.21.0 vorhanden; die Google-Doku
+      zeigt noch das ältere `ExperimentalFlags.enableSpeculativeDecoding`). Google nennt bis 2,2x Decode
+      auf Handy-GPU, bis 1,5x auf CPU. Auf der CPU bei E2B laut Google teils etwas langsamer: dort nur
+      nach Messung. Prüfen: JSON für Karten/Quiz/Lektionen bleibt gültig, Tool-Aufrufe funktionieren,
+      Modelldatei enthält den Drafter (sonst ggf. neu laden: vorher Bennet fragen).
+- [ ] 2. Backend sichtbar machen und GPU-Rückfall prüfen. Google (S26 Ultra): Prefill GPU ~7x CPU.
+- [ ] 3. Weniger Prefill: Wie oft wird die Unterhaltung zurückgesetzt (Kompaktierung, Lektionen im
+      Hintergrund, Titel)? System-Prompt kürzen, Tools nur bei Bedarf, Titel auf schwachen Geräten
+      aus den ersten Wörtern bilden. Danach ggf. Session-API mit `clone()` für einen vorberechneten Anfang.
+- [ ] 4. Vision erst laden, wenn ein Bild angehängt ist (Effekt unbekannt: messen).
+- [ ] 5. Schwache Geräte: E2B empfehlen, `maxNumTokens` begrenzen, Modell bei Speicherwarnung entladen.
+
+Nicht übernehmbar aus Colibri: das Nachladen einzelner MoE-Experten von der Platte. Das setzt ein
+Mixture-of-Experts-Modell und eine eigene Engine voraus; Gemma E2B/E4B mit LiteRT-LM ist beides nicht.
+
+Quellen: https://developers.google.com/edge/litert-lm/models/gemma-4 ,
+https://developers.google.com/edge/litert-lm/android , https://github.com/JustVugg/colibri
+Bekannter Haken: MTP war laut Issue auf Tensor G6 langsamer (LiteRT-LM #2227).
