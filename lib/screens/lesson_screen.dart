@@ -474,6 +474,10 @@ class _LessonScreenState extends State<LessonScreen> {
       PathChoiceExercise(:final options, :final answerIndex) =>
         options[answerIndex],
       PathListenExercise(:final word) => '${word.writing} (${word.meaning})',
+      PathTypeExercise(:final word) =>
+        word.reading.isEmpty || word.reading == word.writing
+            ? '${word.writing} (${Romaji.toRomaji(word.writing)})'
+            : '${word.writing} (${word.reading})',
       PathSentenceExercise(:final answer) => answer.join(' '),
       PathClozeExercise(:final options, :final answerIndex) =>
         options[answerIndex],
@@ -638,6 +642,20 @@ class _LessonScreenState extends State<LessonScreen> {
       if (!isCorrect) {
         _recordMistake();
       }
+    });
+  }
+
+  /// An empty answer means "I don't know" and counts as a mistake.
+  void _answerTyped(PathTypeExercise exercise, String input) {
+    if (_answered) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    unawaited(JapaneseTts.instance.speak(exercise.word.writing));
+    final isCorrect = exercise.accepts(input);
+    _recordAnswerResult(exercise, isCorrect);
+    setState(() {
+      _answered = true;
+      _answeredCorrectly = isCorrect;
+      if (!isCorrect) _recordMistake();
     });
   }
 
@@ -899,6 +917,35 @@ class _LessonScreenState extends State<LessonScreen> {
                   ),
                 ),
               ),
+          ],
+        );
+
+      case PathTypeExercise(:final word):
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildExerciseHeader(
+              context,
+              context.l10n.t('Type it in Japanese'),
+              subtitle: context.l10n.t('Kana or romaji both work.'),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingXL),
+            Text(
+              word.meaning,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 28,
+                height: 1.25,
+                fontWeight: FontWeight.w800,
+                color: x.ink,
+              ),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingXL),
+            _TypedAnswer(
+              key: ValueKey('typed_${_currentIndex}_${exercise.id}'),
+              enabled: !_answered,
+              onSubmit: (input) => _answerTyped(exercise, input),
+            ),
           ],
         );
 
@@ -1758,4 +1805,58 @@ class _LessonScreenState extends State<LessonScreen> {
       ],
     );
   }
+}
+
+class _TypedAnswer extends StatefulWidget {
+  const _TypedAnswer({required this.enabled, required this.onSubmit, super.key});
+
+  final bool enabled;
+  final ValueChanged<String> onSubmit;
+
+  @override
+  State<_TypedAnswer> createState() => _TypedAnswerState();
+}
+
+class _TypedAnswerState extends State<_TypedAnswer> {
+  final TextEditingController _input = TextEditingController();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_input.text.trim().isNotEmpty) widget.onSubmit(_input.text);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        controller: _input,
+        enabled: widget.enabled,
+        autocorrect: false,
+        enableSuggestions: false,
+        textAlign: TextAlign.center,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        decoration: const InputDecoration(
+          border: OutlineInputBorder(
+            borderRadius: ExpressiveMetrics.borderRadiusL,
+          ),
+        ),
+      ),
+      if (widget.enabled) ...[
+        const SizedBox(height: ExpressiveMetrics.spacingM),
+        FilledButton(onPressed: _submit, child: Text(context.l10n.t('Check'))),
+        TextButton(
+          onPressed: () => widget.onSubmit(''),
+          child: Text(context.l10n.t('I don’t know')),
+        ),
+      ],
+    ],
+  );
 }

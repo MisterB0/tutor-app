@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
+import '../dictionary/japanese_query.dart' show hiraganaToKatakana;
+import '../kana/romaji.dart';
 import 'path_mastery.dart';
 import 'path_models.dart';
 
 /// One step of a path lesson. Exercises are built by [LessonBuilder] from the
 /// fixed content only, so a lesson works without a model or a network.
-enum PathExerciseKind { wordCards, match, choice, listen, sentence, cloze, dialogue }
+enum PathExerciseKind { wordCards, match, choice, listen, sentence, cloze, dialogue, type }
 
 sealed class PathExercise {
   const PathExercise({
@@ -32,6 +34,7 @@ sealed class PathExercise {
     PathExerciseKind.listen => PathSkill.listening,
     PathExerciseKind.sentence => PathSkill.production,
     PathExerciseKind.cloze => PathSkill.production,
+    PathExerciseKind.type => PathSkill.production,
     PathExerciseKind.dialogue => null,
   };
 }
@@ -85,6 +88,43 @@ class PathChoiceExercise extends PathExercise {
   final int answerIndex;
 
   String get answer => options[answerIndex];
+}
+
+/// A word the learner already knows: typed from memory, in kana or romaji.
+class PathTypeExercise extends PathExercise {
+  PathTypeExercise({required super.id, required this.word, this.synonyms = const []})
+    : super(kind: PathExerciseKind.type, wordIds: [word.id]);
+
+  final PathWord word;
+
+  /// Other words with the same meaning, which are just as right.
+  final List<PathWord> synonyms;
+
+  bool accepts(String input) {
+    final typed = _plain(input);
+    if (typed.isEmpty) return false;
+    for (final candidate in [word, ...synonyms]) {
+      final kana = candidate.reading.isEmpty
+          ? candidate.writing
+          : candidate.reading;
+      final romaji = _plain(Romaji.toRomaji(kana));
+      if (typed == _plain(candidate.writing) ||
+          typed == _plain(kana) ||
+          typed == romaji ||
+          // The greetings end in は, which is said and typed as "wa".
+          (kana.startsWith('こん') &&
+              kana.endsWith('は') &&
+              typed == '${romaji.substring(0, romaji.length - 2)}wa')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static final RegExp _ignored = RegExp(r"[\s。、！？!?.,'’\-]");
+
+  static String _plain(String text) =>
+      hiraganaToKatakana(text.toLowerCase().replaceAll(_ignored, ''));
 }
 
 class PathListenExercise extends PathExercise {
@@ -196,7 +236,9 @@ abstract final class LessonBuilder {
     final matchRounds = _matchRounds(node, orderedWords);
     if (matchRounds.isNotEmpty) exercises.add(matchRounds.first);
 
-    exercises.addAll(_choices(node, orderedWords, knownWords, random));
+    exercises.addAll(
+      _choices(node, orderedWords, knownWords, random, wordStats),
+    );
 
     if (matchRounds.length > 1) exercises.addAll(matchRounds.skip(1));
 
@@ -322,11 +364,26 @@ abstract final class LessonBuilder {
     List<PathWord> words,
     List<PathWord> knownWords,
     math.Random random,
+    Map<String, PathWordStat> wordStats,
   ) {
     final exercises = <PathExercise>[];
     final pool = _pool(words, knownWords);
     for (var index = 0; index < words.length; index++) {
       final word = words[index];
+      // Right twice in a row: recall it instead of picking it from a list.
+      if ((wordStats[word.id]?.correctStreak ?? 0) >= 2) {
+        exercises.add(
+          PathTypeExercise(
+            id: '${node.id}_type_$index',
+            word: word,
+            synonyms: [
+              for (final other in pool)
+                if (other.id != word.id && other.meaning == word.meaning) other,
+            ],
+          ),
+        );
+        continue;
+      }
       final toJapanese = index.isOdd && words.length > 2;
       final answer = toJapanese ? word.writing : word.meaning;
       final known = knownWords.where((candidate) => candidate.id != word.id);

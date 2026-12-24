@@ -65,6 +65,8 @@ void main() {
               _expectOptions(exercise.options, exercise.answer);
               expect(exercise.display, contains('＿＿'));
               expect(exercise.display, isNot(contains(exercise.answer)));
+            case PathTypeExercise():
+              expect(exercise.accepts(exercise.word.writing), isTrue);
             case PathMatchExercise():
               expect(
                 exercise.pairs.map((pair) => pair.left).toSet().length,
@@ -103,6 +105,47 @@ void main() {
             }
           }
         }
+      }
+    });
+
+    test('a word answered right twice is typed from memory', () {
+      final node = curriculum.nodes.firstWhere((node) => node.id == 'u2_l1');
+      final word = curriculum.wordsFor(node)[1];
+      final exercises = LessonBuilder.build(
+        node: node,
+        words: curriculum.wordsFor(node),
+        sentences: const [],
+        dialogue: const [],
+        knownWords: curriculum.knownWordsBefore(node),
+        listeningAvailable: false,
+        wordStats: {
+          word.id: PathWordStat(wordId: word.id, seen: 2, correctStreak: 2),
+        },
+      );
+      final typed = exercises.whereType<PathTypeExercise>().single;
+      expect(typed.word.id, word.id);
+      expect(
+        exercises.whereType<PathChoiceExercise>().any(
+          (choice) => choice.wordIds.contains(word.id),
+        ),
+        isFalse,
+      );
+    });
+
+    test('typed answers accept kana, katakana and romaji', () {
+      PathTypeExercise typed(String writing, String reading) => PathTypeExercise(
+        id: 't',
+        word: PathWord(id: 'w', writing: writing, reading: reading, meaning: 'x'),
+      );
+      final hello = typed('こんにちは', 'こんにちは');
+      for (final input in ['こんにちは', 'Konnichiwa!', 'konnichiha', 'コンニチハ']) {
+        expect(hello.accepts(input), isTrue, reason: input);
+      }
+      expect(typed('コーヒー', 'コーヒー').accepts('koohii'), isTrue);
+      expect(typed('水', 'みず').accepts('mizu'), isTrue);
+      expect(typed('水', 'みず').accepts('水'), isTrue);
+      for (final input in ['', '?', 'misu']) {
+        expect(typed('水', 'みず').accepts(input), isFalse, reason: input);
       }
     });
 

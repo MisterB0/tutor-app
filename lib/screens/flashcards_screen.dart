@@ -10,6 +10,7 @@ import '../data/local_learning_store.dart';
 import '../l10n/app_localizations.dart';
 import '../study/spaced_repetition.dart';
 import '../theme/app_theme.dart';
+import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 
@@ -306,9 +307,27 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     if (_busy) return;
     HapticFeedback.selectionClick();
     setState(() => _flipped = !_flipped);
+    // Turning the card reads its Japanese side, so the word is heard.
+    if (_flipped) {
+      final card = _queue[_index];
+      final back = '${card['back']}';
+      _speak(JapaneseTts.containsJapanese(back) ? back : '${card['front']}');
+    }
     _flip.animateWith(
       SpringSimulation(_spring, _flip.value, _flipped ? 1 : 0, _flip.velocity),
     );
+  }
+
+  static final RegExp _japaneseRuns = RegExp(
+    r'[\u3040-\u30ff\u3400-\u9fff々][\u3000-\u30ff\u3400-\u9fff々！？]*',
+  );
+
+  /// Reads only the Japanese parts; the meaning is not for a Japanese voice.
+  void _speak(String text) {
+    final japanese = _japaneseRuns.allMatches(text).map((m) => m[0]).join('、');
+    if (JapaneseTts.containsJapanese(japanese)) {
+      unawaited(JapaneseTts.instance.speak(japanese));
+    }
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
@@ -1369,29 +1388,38 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
           child: SizedBox.expand(
             child: Column(
               children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: foreground.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      isBack
-                          ? context.l10n.t('ANSWER')
-                          : context.l10n.t('QUESTION'),
-                      style: TextStyle(
-                        color: foreground,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3,
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: foreground.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        isBack
+                            ? context.l10n.t('ANSWER')
+                            : context.l10n.t('QUESTION'),
+                        style: TextStyle(
+                          color: foreground,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.3,
+                        ),
                       ),
                     ),
-                  ),
+                    const Spacer(),
+                    if (JapaneseTts.containsJapanese(text))
+                      IconButton(
+                        onPressed: () => _speak(text),
+                        tooltip: context.l10n.t('Read aloud'),
+                        color: foreground,
+                        icon: const Icon(Icons.volume_up_rounded, size: 28),
+                      ),
+                  ],
                 ),
                 Expanded(
                   child: Center(
