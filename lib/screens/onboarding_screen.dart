@@ -5,6 +5,7 @@ import '../ai/local_model_runtime.dart';
 import '../ai/model_catalog.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../widgets/reminder_rows.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
@@ -278,49 +279,55 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     return _buildModelRecommendation();
                   }
                   final slide = _slides[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 34),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 178,
-                          height: 178,
-                          decoration: BoxDecoration(
-                            color: scheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(54),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              slide.icon,
-                              size: 82,
-                              color: scheme.primary,
+                  // Scrolls on small screens, centred otherwise.
+                  return Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 34),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 178,
+                            height: 178,
+                            decoration: BoxDecoration(
+                              color: scheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(54),
+                            ),
+                            child: Center(
+                              child: Icon(
+                                slide.icon,
+                                size: 82,
+                                color: scheme.primary,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 42),
-                        Text(
-                          context.l10n.t(slide.title),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: scheme.primary,
-                            fontSize: 28,
-                            height: 1.15,
-                            fontWeight: FontWeight.w800,
+                          const SizedBox(height: 42),
+                          Text(
+                            context.l10n.t(slide.title),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: scheme.primary,
+                              fontSize: 28,
+                              height: 1.15,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          context.l10n.t(slide.body),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 17,
-                            height: 1.45,
-                            fontWeight: FontWeight.w500,
+                          const SizedBox(height: 14),
+                          Text(
+                            context.l10n.t(slide.body),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 17,
+                              height: 1.45,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                      ],
+                          // The practice slide is where a daily habit fits.
+                          if (slide.icon == Icons.style_rounded)
+                            const ReminderCard(),
+                        ],
+                      ),
                     ),
                   );
                 },
