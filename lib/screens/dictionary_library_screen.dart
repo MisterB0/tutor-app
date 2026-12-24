@@ -69,6 +69,7 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
           DateTime.now().millisecondsSinceEpoch - updatedAt >=
               const Duration(days: 30).inMilliseconds;
     });
+    if (ready) await _loadSuggestions();
   }
 
   Future<void> _install() async {
@@ -381,63 +382,52 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
     );
   }
 
-  /// Words worth knowing first, offered while nothing is searched. The
-  /// meanings are English like the rest of the dictionary.
-  static const List<(String, String, String)> _important = [
-    ('私', 'わたし', 'I, me'),
-    ('人', 'ひと', 'person'),
-    ('水', 'みず', 'water'),
-    ('食べる', 'たべる', 'to eat'),
-    ('飲む', 'のむ', 'to drink'),
-    ('行く', 'いく', 'to go'),
-    ('来る', 'くる', 'to come'),
-    ('見る', 'みる', 'to see'),
-    ('話す', 'はなす', 'to speak'),
-    ('今日', 'きょう', 'today'),
-    ('明日', 'あした', 'tomorrow'),
-    ('時間', 'じかん', 'time'),
-    ('好き', 'すき', 'liked'),
-    ('大きい', 'おおきい', 'big'),
-    ('小さい', 'ちいさい', 'small'),
-    ('友達', 'ともだち', 'friend'),
-    ('学校', 'がっこう', 'school'),
-    ('仕事', 'しごと', 'work'),
-    ('駅', 'えき', 'station'),
-    ('ありがとう', 'ありがとう', 'thank you'),
+  /// Well-known words, shown as cards while nothing is searched.
+  static const List<(String, String)> _important = [
+    ('私', 'わたし'),
+    ('水', 'みず'),
+    ('食べる', 'たべる'),
+    ('行く', 'いく'),
+    ('今日', 'きょう'),
+    ('友達', 'ともだち'),
+    ('学校', 'がっこう'),
+    ('ありがとう', 'ありがとう'),
   ];
 
-  Widget _suggestions() {
-    final scheme = context.scheme;
-    return ListView(
-      padding: const EdgeInsets.only(top: 10, bottom: 8),
-      children: [
-        Text(
-          context.l10n.t('Important words to start with'),
-          style: TextStyle(
-            color: scheme.onSurface,
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        for (final (word, reading, meaning) in _important)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              word == reading ? word : '$word · $reading',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            subtitle: Text(meaning),
-            trailing: Icon(Icons.search_rounded, color: scheme.primary),
-            onTap: () {
-              Haptics.tap();
-              _controller.text = word;
-              setState(() {});
-              _search(word);
-            },
-          ),
-      ],
-    );
+  List<Map<String, Object?>> _suggested = [];
+
+  Future<void> _loadSuggestions() async {
+    final found = <Map<String, Object?>>[];
+    for (final (word, reading) in _important) {
+      final rows = await widget.store.searchDictionary(word, limit: 30);
+      // Many entries share a spelling; take the one with this word and reading.
+      final row = rows
+          .where(
+            (row) =>
+                (row['readings'] as List).contains(reading) &&
+                (word == reading || (row['kanji'] as List).contains(word)),
+          )
+          .firstOrNull;
+      if (row != null) found.add(row);
+    }
+    if (mounted) setState(() => _suggested = found);
   }
+
+  Widget _suggestions() => ListView.separated(
+    padding: const EdgeInsets.only(top: 6, bottom: 8),
+    itemCount: _suggested.length + 1,
+    separatorBuilder: (_, _) => const SizedBox(height: 9),
+    itemBuilder: (context, index) => index == 0
+        ? Text(
+            context.l10n.t('Suggested'),
+            style: TextStyle(
+              color: context.scheme.onSurfaceVariant,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          )
+        : _entryCard(_suggested[index - 1]),
+  );
 
   Widget _entryCard(Map<String, Object?> row) {
     final scheme = context.scheme;

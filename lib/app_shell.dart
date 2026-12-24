@@ -2254,8 +2254,6 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                 onLookUp: _lookUpWords,
                                 onSuggestion: (text) =>
                                     unawaited(_sendPrompt(text)),
-                                onOpenPath: () =>
-                                    unawaited(_setHomeMode(HomeMode.path)),
                                 composerHeight: composerHeight,
                                 messages: List<ChatMessage>.unmodifiable(
                                   _messages,

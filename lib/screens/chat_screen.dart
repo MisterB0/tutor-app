@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 // ignore: deprecated_member_use
@@ -21,7 +22,6 @@ class ChatScreen extends StatefulWidget {
     this.composerHeight = 66,
     this.onLookUp,
     this.onSuggestion,
-    this.onOpenPath,
     super.key,
   });
 
@@ -32,9 +32,8 @@ class ChatScreen extends StatefulWidget {
   /// Called with the Japanese text the learner tapped in an answer.
   final ValueChanged<String>? onLookUp;
 
-  /// Sends one of the ideas offered while the chat is empty.
+  /// Sends the idea offered while the chat is empty.
   final ValueChanged<String>? onSuggestion;
-  final VoidCallback? onOpenPath;
 
   /// Height of the prompt composer, so the message list can keep clear of it.
   final double composerHeight;
@@ -217,10 +216,7 @@ class _ChatScreenState extends State<ChatScreen> {
             left: 16,
             right: 16,
             bottom: widget.composerHeight + 87,
-            child: _Suggestions(
-              onSuggestion: widget.onSuggestion!,
-              onOpenPath: widget.onOpenPath,
-            ),
+            child: _Suggestion(onSuggestion: widget.onSuggestion!),
           ),
         if (widget.messages.isNotEmpty)
           AnimatedPositioned(
@@ -288,13 +284,18 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
-/// Ideas for a learner who does not know what to ask.
-class _Suggestions extends StatelessWidget {
-  const _Suggestions({required this.onSuggestion, this.onOpenPath});
+/// One idea for a learner who does not know what to ask. It changes every few
+/// seconds, so there is something new without a wall of buttons.
+class _Suggestion extends StatefulWidget {
+  const _Suggestion({required this.onSuggestion});
 
   final ValueChanged<String> onSuggestion;
-  final VoidCallback? onOpenPath;
 
+  @override
+  State<_Suggestion> createState() => _SuggestionState();
+}
+
+class _SuggestionState extends State<_Suggestion> {
   static const List<String> _ideas = [
     'Teach me how to introduce myself.',
     'Teach me everyday greetings.',
@@ -302,38 +303,46 @@ class _Suggestions extends StatelessWidget {
     'Teach me how to count.',
   ];
 
+  late final Timer _timer;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => setState(() => _index = (_index + 1) % _ideas.length),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
-    Widget chip(String label, VoidCallback onTap, {IconData? icon}) =>
-        ActionChip(
-          avatar: icon == null
-              ? null
-              : Icon(icon, size: 18, color: scheme.onPrimary),
-          label: Text(label),
+    final text = context.l10n.t(_ideas[_index]);
+    return Center(
+      child: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 350),
+        child: ActionChip(
+          key: ValueKey(text),
+          label: Text(text),
           labelStyle: TextStyle(
-            color: icon == null ? scheme.primary : scheme.onPrimary,
-            fontWeight: FontWeight.w700,
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
           ),
-          backgroundColor: icon == null
-              ? scheme.primary.withValues(alpha: 0.1)
-              : scheme.primary,
+          backgroundColor: scheme.onSurface.withValues(alpha: 0.05),
           side: BorderSide.none,
           shape: const StadiumBorder(),
-          onPressed: onTap,
-        );
-    return Wrap(
-      spacing: 8,
-      children: [
-        for (final idea in _ideas)
-          chip(context.l10n.t(idea), () => onSuggestion(context.l10n.t(idea))),
-        if (onOpenPath != null)
-          chip(
-            context.l10n.t('Continue on the path'),
-            onOpenPath!,
-            icon: Icons.route_rounded,
-          ),
-      ],
+          onPressed: () => widget.onSuggestion(text),
+        ),
+      ),
     );
   }
 }
