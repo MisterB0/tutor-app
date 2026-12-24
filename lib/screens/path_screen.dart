@@ -13,6 +13,7 @@ import '../widgets/app_top_bar.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 import '../widgets/path_track.dart';
+import '../widgets/practice_frame.dart';
 
 /// The guided learning path: unit cards and their nodes, with the current node
 /// scrolled into view on open.
@@ -327,7 +328,7 @@ class _PathScreenState extends State<PathScreen> {
                               Navigator.of(sheetContext).pop();
                               start(node);
                             },
-                      style: expressivePrimaryButton(sheetContext),
+                      style: PracticeActionBar.buttonStyle(sheetContext),
                       child: Text(
                         start == null
                             ? sheetContext.l10n.t('Close')
@@ -415,18 +416,7 @@ class _PathScreenState extends State<PathScreen> {
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: () => Navigator.of(sheetContext).pop(),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: scheme.primary,
-                        foregroundColor: scheme.onPrimary,
-                        minimumSize: const Size.fromHeight(
-                          ExpressiveMetrics.minTouchTarget,
-                        ),
-                        shape: const StadiumBorder(),
-                        textStyle: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                      style: PracticeActionBar.buttonStyle(sheetContext),
                       child: Text(sheetContext.l10n.t('Got it')),
                     ),
                   ),

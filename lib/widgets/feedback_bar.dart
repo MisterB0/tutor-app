@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
+import 'practice_frame.dart';
 
 /// Bottom feedback banner shown after answering a question in a practice step.
 ///
@@ -71,7 +72,9 @@ class _FeedbackBarState extends State<FeedbackBar> {
     final buttonText = widget.buttonText ?? l10n.t('Continue');
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: const BorderRadius.vertical(
@@ -79,8 +82,8 @@ class _FeedbackBarState extends State<FeedbackBar> {
         ),
       ),
       padding: EdgeInsets.only(
-        left: ExpressiveMetrics.spacingL,
-        right: ExpressiveMetrics.spacingL,
+        left: ExpressiveMetrics.pageHorizontal,
+        right: ExpressiveMetrics.pageHorizontal,
         top: ExpressiveMetrics.spacingM,
         bottom: MediaQuery.of(context).padding.bottom + ExpressiveMetrics.spacingM,
       ),
@@ -136,35 +139,16 @@ class _FeedbackBarState extends State<FeedbackBar> {
             ],
           ),
           const SizedBox(height: ExpressiveMetrics.spacingM),
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: ExpressiveMetrics.minTouchTarget,
+          FilledButton(
+            onPressed: () {
+              Haptics.tap();
+              widget.onContinue();
+            },
+            style: PracticeActionBar.buttonStyle(context).copyWith(
+              backgroundColor: WidgetStatePropertyAll(fgColor),
+              foregroundColor: WidgetStatePropertyAll(onBtnColor),
             ),
-            child: FilledButton(
-              onPressed: () {
-                Haptics.tap();
-                widget.onContinue();
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: fgColor,
-                foregroundColor: onBtnColor,
-                minimumSize: const Size.fromHeight(
-                  ExpressiveMetrics.minTouchTarget,
-                ),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: ExpressiveMetrics.borderRadiusM,
-                ),
-                elevation: 0,
-              ),
-              child: Text(
-                buttonText,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+            child: Text(buttonText, textAlign: TextAlign.center),
           ),
         ],
       ),

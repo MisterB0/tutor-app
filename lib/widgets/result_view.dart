@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
 import 'expressive_components.dart';
+import 'practice_frame.dart';
 
 /// Stat metric model for displaying metrics on the result screen.
 class ResultMetric {
@@ -203,25 +204,8 @@ class ResultView extends StatelessWidget {
                     Haptics.tap();
                     onPrimaryAction();
                   },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: scheme.primary,
-                    foregroundColor: scheme.onPrimary,
-                    minimumSize: const Size.fromHeight(
-                      ExpressiveMetrics.minTouchTarget + 4,
-                    ),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: ExpressiveMetrics.borderRadiusL,
-                    ),
-                    elevation: 0,
-                  ),
-                  child: Text(
-                    primaryActionLabel,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  style: PracticeActionBar.buttonStyle(context),
+                  child: Text(primaryActionLabel, textAlign: TextAlign.center),
                 ),
               ),
             ),
@@ -243,9 +227,7 @@ class ResultView extends StatelessWidget {
                       minimumSize: const Size.fromHeight(
                         ExpressiveMetrics.minTouchTarget,
                       ),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: ExpressiveMetrics.borderRadiusL,
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     child: Text(
                       secondaryActionLabel!,

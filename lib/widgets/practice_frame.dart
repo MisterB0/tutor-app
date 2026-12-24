@@ -1,8 +1,10 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
+import 'expressive_components.dart';
 import 'expressive_progress.dart';
 
 /// Common layout frame for practice exercises (Lessons, Placement, etc.).
@@ -195,6 +197,39 @@ class PracticeFrame extends StatelessWidget {
   }
 }
 
+/// Bottom bar with one main action, for steps without feedback. Lines up with
+/// the button of the feedback bar, so it stays put from step to step.
+class PracticeActionBar extends StatelessWidget {
+  const PracticeActionBar({
+    required this.label,
+    required this.onPressed,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  static const double buttonHeight = 56;
+
+  static ButtonStyle buttonStyle(BuildContext context) =>
+      expressivePrimaryButton(context, height: buttonHeight, fontSize: 16);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      ExpressiveMetrics.pageHorizontal,
+      ExpressiveMetrics.spacingM,
+      ExpressiveMetrics.pageHorizontal,
+      MediaQuery.paddingOf(context).bottom + ExpressiveMetrics.spacingM,
+    ),
+    child: FilledButton(
+      onPressed: onPressed,
+      style: buttonStyle(context),
+      child: Text(label, textAlign: TextAlign.center),
+    ),
+  );
+}
+
 /// Pill-style Romaji toggle with icon only, switches to primary color when active.
 class _RomajiToggle extends StatelessWidget {
   const _RomajiToggle({
@@ -208,13 +243,14 @@ class _RomajiToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
 
     return Semantics(
       toggled: showRomaji,
       button: true,
-      label: showRomaji
-          ? 'Romaji: On'
-          : 'Romaji: Off',
+      label: context.l10n.t('Show romaji'),
       excludeSemantics: true,
       child: Material(
         color: Colors.transparent,
@@ -222,7 +258,7 @@ class _RomajiToggle extends StatelessWidget {
           onTap: onToggle,
           borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusPill),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+            duration: duration,
             curve: Curves.easeOutCubic,
             constraints: const BoxConstraints(
               minWidth: ExpressiveMetrics.minTouchTarget,
@@ -241,7 +277,7 @@ class _RomajiToggle extends StatelessWidget {
               ),
             ),
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: duration,
               transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
               child: Icon(
                 showRomaji

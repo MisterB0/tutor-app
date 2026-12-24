@@ -59,12 +59,24 @@ class PathTrack extends StatelessWidget {
                   ),
                 ),
               ),
+              // The scroll target is its own box: a moving key on the nodes
+              // would rebuild them and cut off their state animation.
+              for (var index = 0; index < nodes.length; index++)
+                if (nodes[index].isCurrent)
+                  Positioned(
+                    key: const ValueKey('current-target'),
+                    left: centreFor(index, width).dx - 48,
+                    top: centreFor(index, width).dy - 32,
+                    child: IgnorePointer(
+                      child: SizedBox(key: currentKey, width: 96, height: 64),
+                    ),
+                  ),
               for (var index = 0; index < nodes.length; index++)
                 Positioned(
+                  key: ValueKey(nodes[index].node.id),
                   left: centreFor(index, width).dx - 48,
                   top: centreFor(index, width).dy - 32,
                   child: PathNodeButton(
-                    key: nodes[index].isCurrent ? currentKey : null,
                     snapshot: nodes[index],
                     onTap: () => onNodeTap(nodes[index]),
                   ),

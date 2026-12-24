@@ -11,6 +11,7 @@ import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
+import '../widgets/page_morph.dart';
 
 /// Quiz experience in the style of Material 3 Expressive. All colours come
 /// from the active theme, so it follows the selected theme and the device's
@@ -293,20 +294,9 @@ class _QuizScreenState extends State<QuizScreen> {
             ),
             const SizedBox(height: 10),
             Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 320),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeIn,
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: ScaleTransition(
-                    scale: Tween<double>(
-                      begin: 0.96,
-                      end: 1,
-                    ).animate(animation),
-                    child: child,
-                  ),
-                ),
+              child: PageMorph(
+                direction: _phase == _Phase.list ? -1 : 1,
+                fadeOutgoing: true,
                 child: KeyedSubtree(
                   key: ValueKey(_phase),
                   child: RepaintBoundary(child: _body()),

@@ -214,7 +214,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       coordinator: _coordinator,
       modelId: _lessonModelId,
       isForeground: () => _inForeground,
-      onContentSaved: _refreshPath,
+      onContentSaved: () async {
+        // A tool refreshes the path when it closes.
+        if (_activeTool == null) await _refreshPath();
+      },
     );
     runner.addListener(() {
       if (mounted) setState(() {});
@@ -1921,8 +1924,9 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
         store: _store!,
         onBack: _closeStudyTool,
         onRecordActivity: () {
+          // The path itself is refreshed on return, so the finished node can
+          // change in front of the learner.
           unawaited(_recordLearningActivity());
-          unawaited(_refreshPath());
           unawaited(_lessonRunner?.plan());
         },
         attemptCount: attemptCount,

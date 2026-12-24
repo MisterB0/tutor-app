@@ -206,6 +206,53 @@ void main() {
     expect(find.text('Personalization is off'), findsNothing);
   });
 
+  testWidgets('a finished node morphs instead of being rebuilt', (
+    tester,
+  ) async {
+    Widget page(Set<String> done) => MaterialApp(
+      theme: AppThemes.build(AppThemeId.sakura, Brightness.light),
+      home: Scaffold(
+        body: _screen(
+          curriculum,
+          PathProgress.build(
+            curriculum: curriculum,
+            progress: {
+              for (final id in done)
+                id: PathLessonProgress(lessonId: id, status: 'done', stars: 3),
+            },
+          ),
+        ),
+      ),
+    );
+    final first = find.byKey(const ValueKey('u1_kana_a'));
+    // The progress wave never stops, so wait for fixed times.
+    bool scaling() => tester
+        .widgetList<ScaleTransition>(
+          find.descendant(of: first, matching: find.byType(ScaleTransition)),
+        )
+        .any((transition) => transition.scale.value != 1);
+    await tester.pumpWidget(page({}));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(scaling(), isFalse);
+    final before = tester.element(
+      find.descendant(of: first, matching: find.byType(PathNodeButton)),
+    );
+    await tester.pumpWidget(page({'u1_kana_a'}));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(scaling(), isTrue);
+    expect(
+      tester.element(
+        find.descendant(of: first, matching: find.byType(PathNodeButton)),
+      ),
+      same(before),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(scaling(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a lesson in preparation shows a quiet chip', (tester) async {
     final snapshot = PathProgress.build(
       curriculum: curriculum,

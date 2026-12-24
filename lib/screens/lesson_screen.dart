@@ -320,7 +320,7 @@ class _LessonScreenState extends State<LessonScreen> {
           title: Text(dialogContext.l10n.t('Leave lesson?')),
           content: Text(
             dialogContext.l10n.t(
-              'Your progress in this lesson will be lost.',
+              'Your progress is saved. You can continue this lesson later.',
             ),
           ),
           actions: [
@@ -439,44 +439,15 @@ class _LessonScreenState extends State<LessonScreen> {
     final buttonLabel = _isLastStep
         ? l10n.t('Finish')
         : l10n.t('Continue');
-    final bottomInset = MediaQuery.of(context).padding.bottom;
 
     final ungraded =
         !exercise.graded ||
         exercise is PathWordCardsExercise ||
         exercise is PathDialogueExercise;
     if (ungraded) {
-      final scheme = Theme.of(context).colorScheme;
-      return Container(
-        padding: EdgeInsets.fromLTRB(
-          ExpressiveMetrics.pageHorizontal,
-          ExpressiveMetrics.spacingM,
-          ExpressiveMetrics.pageHorizontal,
-          bottomInset + ExpressiveMetrics.spacingM,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: ExpressiveMetrics.minTouchTarget,
-          ),
-          child: FilledButton(
-            onPressed: _saving ? null : _onNext,
-            style: FilledButton.styleFrom(
-              backgroundColor: scheme.primary,
-              foregroundColor: scheme.onPrimary,
-              minimumSize: const Size.fromHeight(
-                ExpressiveMetrics.minTouchTarget,
-              ),
-              shape: const RoundedRectangleBorder(
-                borderRadius: ExpressiveMetrics.borderRadiusM,
-              ),
-            ),
-            child: Text(
-              buttonLabel,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
+      return PracticeActionBar(
+        label: buttonLabel,
+        onPressed: _saving ? null : _onNext,
       );
     }
 

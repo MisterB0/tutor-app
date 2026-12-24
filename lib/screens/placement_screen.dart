@@ -176,40 +176,9 @@ class _PlacementScreenState extends State<PlacementScreen> {
   Widget? _buildBottomBar(BuildContext context) {
     final l10n = context.l10n;
     if (_step < 2) {
-      final scheme = Theme.of(context).colorScheme;
-      final label = _step == _maxStep
-          ? l10n.t('Finish')
-          : l10n.t('Next');
-      return Container(
-        padding: EdgeInsets.fromLTRB(
-          ExpressiveMetrics.pageHorizontal,
-          ExpressiveMetrics.spacingM,
-          ExpressiveMetrics.pageHorizontal,
-          MediaQuery.of(context).padding.bottom + ExpressiveMetrics.spacingM,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: ExpressiveMetrics.minTouchTarget,
-          ),
-          child: FilledButton(
-            onPressed: _onNext,
-            style: FilledButton.styleFrom(
-              backgroundColor: scheme.primary,
-              foregroundColor: scheme.onPrimary,
-              minimumSize: const Size.fromHeight(
-                ExpressiveMetrics.minTouchTarget,
-              ),
-              shape: const RoundedRectangleBorder(
-                borderRadius: ExpressiveMetrics.borderRadiusM,
-              ),
-            ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
+      return PracticeActionBar(
+        label: _step == _maxStep ? l10n.t('Finish') : l10n.t('Next'),
+        onPressed: _onNext,
       );
     }
 
@@ -259,7 +228,7 @@ class _PlacementScreenState extends State<PlacementScreen> {
         PlacementLevel.advanced,
         'Already experienced',
         'Numbers, food & everyday verbs',
-        Icons.auto_awesome_outlined,
+        Icons.school_outlined,
       ),
     ];
 

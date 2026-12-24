@@ -29,7 +29,6 @@ class PathNodeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.scheme;
     final x = ExpressiveColors.of(context);
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
     final node = snapshot.node;
     final percent = (snapshot.kanaRatio * 100).round();
 
@@ -90,27 +89,36 @@ class PathNodeButton extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.topCenter,
             children: [
-              if (snapshot.isCurrent)
-                Positioned(
-                  top: -34,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: _StartBubble(color: scheme.secondary, onColor: scheme.onSecondary),
+              Positioned(
+                top: -34,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: _morphDuration(context),
+                    switchInCurve: Curves.easeOutBack,
+                    switchOutCurve: Curves.easeIn,
+                    transitionBuilder: (child, animation) => ScaleTransition(
+                      scale: animation,
+                      alignment: Alignment.bottomCenter,
+                      child: child,
+                    ),
+                    child: snapshot.isCurrent
+                        ? _StartBubble(
+                            color: scheme.secondary,
+                            onColor: scheme.onSecondary,
+                          )
+                        : const SizedBox.shrink(),
                   ),
                 ),
+              ),
               Positioned(
                 top: 0,
-                child: snapshot.isCurrent && !reduceMotion
-                    ? TweenAnimationBuilder<double>(
-                        tween: Tween<double>(begin: 0.86, end: 1),
-                        duration: const Duration(milliseconds: 780),
-                        curve: Curves.elasticOut,
-                        builder: (context, scale, child) =>
-                            Transform.scale(scale: scale, child: child),
-                        child: circle,
-                      )
-                    : circle,
+                child: _StatePop(
+                  state: snapshot.state,
+                  popOnEnter: snapshot.isCurrent,
+                  child: circle,
+                ),
               ),
               Positioned(
                 top: size + 2,
@@ -144,7 +152,18 @@ class PathNodeButton extends StatelessWidget {
                           ),
                         ),
                       )
-                    : Center(child: _Stars(count: snapshot.stars)),
+                    : Center(
+                        child: AnimatedSwitcher(
+                          duration: _morphDuration(context),
+                          switchInCurve: Curves.easeOutBack,
+                          transitionBuilder: (child, animation) =>
+                              ScaleTransition(scale: animation, child: child),
+                          child: _Stars(
+                            key: ValueKey(snapshot.stars),
+                            count: snapshot.stars,
+                          ),
+                        ),
+                      ),
               ),
             ],
           ),
@@ -171,16 +190,29 @@ class PathNodeButton extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          if (ring != null)
-            Positioned(
-              left: -7,
-              top: -7,
-              child: CustomPaint(
-                size: Size(size + 14, size + 14),
-                painter: _WavyRingPainter(color: ring),
-              ),
+          Positioned(
+            left: -7,
+            top: -7,
+            width: size + 14,
+            height: size + 14,
+            child: AnimatedSwitcher(
+              duration: _morphDuration(context),
+              switchInCurve: Curves.easeOutBack,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, animation) =>
+                  ScaleTransition(scale: animation, child: child),
+              child: ring == null
+                  ? const SizedBox.shrink()
+                  : CustomPaint(
+                      key: ValueKey(ring),
+                      size: Size(size + 14, size + 14),
+                      painter: _WavyRingPainter(color: ring),
+                    ),
             ),
-          Container(
+          ),
+          AnimatedContainer(
+            duration: _morphDuration(context),
+            curve: Curves.easeOutCubic,
             width: size,
             height: size,
             decoration: BoxDecoration(
@@ -288,6 +320,71 @@ class PathNodeButton extends StatelessWidget {
   }
 }
 
+/// Time a node takes to change from one state to the next.
+Duration _morphDuration(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context)
+    ? Duration.zero
+    : const Duration(milliseconds: 520);
+
+/// Lets a node spring once when its state changes, for example when a lesson
+/// was finished or the next one opened.
+class _StatePop extends StatefulWidget {
+  const _StatePop({
+    required this.state,
+    required this.popOnEnter,
+    required this.child,
+  });
+
+  final PathNodeState state;
+  final bool popOnEnter;
+  final Widget child;
+
+  @override
+  State<_StatePop> createState() => _StatePopState();
+}
+
+class _StatePopState extends State<_StatePop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 780),
+    value: 1,
+  );
+  late final Animation<double> _scale = Tween<double>(
+    begin: 0.86,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
+  bool _entered = false;
+
+  void _pop() {
+    if (!MediaQuery.disableAnimationsOf(context)) _controller.forward(from: 0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_entered) return;
+    _entered = true;
+    if (widget.popOnEnter) _pop();
+  }
+
+  @override
+  void didUpdateWidget(covariant _StatePop oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state != widget.state) _pop();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ScaleTransition(scale: _scale, child: widget.child);
+}
+
 class _StartBubble extends StatelessWidget {
   const _StartBubble({required this.color, required this.onColor});
 
@@ -334,7 +431,7 @@ class _StartBubble extends StatelessWidget {
 }
 
 class _Stars extends StatelessWidget {
-  const _Stars({required this.count});
+  const _Stars({required this.count, super.key});
 
   final int count;
 
