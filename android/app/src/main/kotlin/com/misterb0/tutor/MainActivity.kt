@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -12,6 +13,7 @@ import android.media.ExifInterface
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -35,7 +37,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -59,6 +60,7 @@ class MainActivity : FlutterActivity() {
     private var conversation: Conversation? = null
     private var loadedModelId: String? = null
     private var customSystemPrompt: String? = null
+    private var toolsEnabled = true
     private var ttsService: JapaneseTtsService? = null
 
     /** Serializes everything that replaces or closes the engine. */
@@ -66,6 +68,28 @@ class MainActivity : FlutterActivity() {
 
     private suspend fun <T> withEngine(block: () -> T): T =
         engineMutex.withLock { withContext(Dispatchers.IO) { block() } }
+
+    /**
+     * Cancels a running generation. Cancelling the coroutine only stops listening, so the native
+     * process has to be told as well; otherwise it keeps the engine busy for the next prompt.
+     */
+    private fun cancelGeneration() {
+        val job = generationJob ?: return
+        if (!job.isActive) return
+        job.cancel()
+        try {
+            conversation?.cancelProcess()
+        } catch (error: Throwable) {
+            android.util.Log.w("Tutor", "Could not cancel the generation", error)
+        }
+    }
+
+    /** Cancels a running generation and waits until it no longer uses the conversation. */
+    private suspend fun stopGeneration() {
+        cancelGeneration()
+        generationJob?.join()
+        generationJob = null
+    }
 
     private val modelDirectory: File
         get() = ModelStorage.dir(this)
@@ -152,7 +176,11 @@ class MainActivity : FlutterActivity() {
                     "loadModel" -> loadModel(call.argument<String>("modelId"), result)
                     "unloadModel" -> unloadModel(result)
                     "deleteModel" -> deleteModel(call.argument<String>("modelId"), result)
-                    "setSystemPrompt" -> setSystemPrompt(call.argument<String>("prompt"), result)
+                    "setSystemPrompt" -> setSystemPrompt(
+                        call.argument<String>("prompt"),
+                        call.argument<Boolean>("tools") ?: true,
+                        result,
+                    )
                     "resetConversation" -> resetConversation(result)
                     "generateTitle" -> generateTitle(
                         call.argument<String>("prompt"),
@@ -207,7 +235,10 @@ class MainActivity : FlutterActivity() {
                     }
                 }
 
-                override fun onCancel(arguments: Any?) { generationSink = null; generationJob?.cancel(); generationJob = null }
+                override fun onCancel(arguments: Any?) {
+                    generationSink = null
+                    cancelGeneration()
+                }
             })
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, attachmentChannelName)
@@ -222,6 +253,14 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "isWifiConnected" -> result.success(isWifiConnected())
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/power")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getPowerState" -> result.success(powerState())
                     else -> result.notImplemented()
                 }
             }
@@ -250,6 +289,18 @@ class MainActivity : FlutterActivity() {
         } catch (_: Throwable) {
             false
         }
+    }
+
+    /** Battery level in percent (-1 when unknown) and whether the phone is plugged in. */
+    private fun powerState(): Map<String, Any> {
+        val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val plugged = battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+        return mapOf(
+            "level" to if (level >= 0 && scale > 0) level * 100 / scale else -1,
+            "charging" to (plugged != 0),
+        )
     }
 
     private fun shareText(title: String, text: String, result: MethodChannel.Result) {
@@ -473,8 +524,7 @@ class MainActivity : FlutterActivity() {
             try {
                 engineMutex.withLock {
                     // A running generation still uses the engine that is about to be replaced.
-                    generationJob?.cancelAndJoin()
-                    generationJob = null
+                    stopGeneration()
                     withContext(Dispatchers.IO) {
                         if (loadedModelId == modelId && engine != null && conversation != null) {
                             return@withContext
@@ -527,6 +577,7 @@ class MainActivity : FlutterActivity() {
         }
         scope.launch {
             try {
+                stopGeneration()
                 withEngine {
                     if (loadedModelId == modelId) {
                         conversation?.close(); conversation = null
@@ -543,7 +594,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun setSystemPrompt(prompt: String?, result: MethodChannel.Result) {
+    private fun setSystemPrompt(prompt: String?, tools: Boolean, result: MethodChannel.Result) {
         val cleaned = prompt?.trim().orEmpty()
         if (cleaned.length < 20 || cleaned.length > 8000) {
             result.error("invalid_argument", "The system prompt must contain 20 to 8000 characters.", null)
@@ -551,8 +602,10 @@ class MainActivity : FlutterActivity() {
         }
         scope.launch {
             try {
+                stopGeneration()
                 withEngine {
                     customSystemPrompt = cleaned
+                    toolsEnabled = tools
                     conversation?.close()
                     conversation = engine?.let(::createTutorConversation)
                 }
@@ -566,6 +619,7 @@ class MainActivity : FlutterActivity() {
     private fun resetConversation(result: MethodChannel.Result) {
         scope.launch {
             try {
+                stopGeneration()
                 withEngine {
                     conversation?.close()
                     conversation = engine?.let(::createTutorConversation)
@@ -578,31 +632,33 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun generate(prompt: String, imagePaths: List<String> = emptyList()) {
-        generationJob?.cancel()
+        cancelGeneration()
+        // Bound to this request, so a cancelled run can never end the stream of the next one.
+        val sink = generationSink
         generationJob = scope.launch {
             if (engineMutex.isLocked) {
-                generationSink?.error("model_loading", "The model is still loading. Please try again in a moment.", null)
+                sink?.error("model_loading", "The model is still loading. Please try again in a moment.", null)
                 return@launch
             }
             val activeEngine = engine
             val activeConversation = conversation
             if (activeEngine == null || activeConversation == null || loadedModelId == null) {
-                generationSink?.error("model_not_loaded", "Load a downloaded model before sending a prompt.", null)
+                sink?.error("model_not_loaded", "Load a downloaded model before sending a prompt.", null)
                 return@launch
             }
             try {
                 activeConversation.sendMessageAsync(buildContents(prompt, imagePaths))
-                    .catch { error -> generationSink?.error("generation_failed", error.message, null) }
+                    .catch { error -> sink?.error("generation_failed", error.message, null) }
                     .collect { message ->
                         val text = message.contents.contents
                             .filterIsInstance<Content.Text>()
                             .joinToString(separator = "") { it.text }
-                        if (text.isNotEmpty()) generationSink?.success(text)
+                        if (text.isNotEmpty()) sink?.success(text)
                     }
             } catch (error: Throwable) {
-                generationSink?.error("generation_failed", error.message, null)
+                sink?.error("generation_failed", error.message, null)
             } finally {
-                generationSink?.endOfStream()
+                sink?.endOfStream()
             }
         }
     }
@@ -664,10 +720,14 @@ class MainActivity : FlutterActivity() {
     private fun createTutorConversation(activeEngine: Engine): Conversation = activeEngine.createConversation(
         ConversationConfig(
             systemInstruction = Contents.of(customSystemPrompt ?: DEFAULT_SYSTEM_PROMPT),
-            tools = listOf(
-                tool(JapaneseDictionaryTool(getDatabasePath("tutor_learning.db").absolutePath)),
-                tool(LearnerProfileTool(getDatabasePath("tutor_learning.db").absolutePath)),
-            ),
+            tools = if (toolsEnabled) {
+                listOf(
+                    tool(JapaneseDictionaryTool(getDatabasePath("tutor_learning.db").absolutePath)),
+                    tool(LearnerProfileTool(getDatabasePath("tutor_learning.db").absolutePath)),
+                )
+            } else {
+                emptyList()
+            },
         ),
     )
 

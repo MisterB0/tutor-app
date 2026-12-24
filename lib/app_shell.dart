@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MissingPluginException;
 
 import 'ai/ai_json.dart';
+import 'ai/generation_coordinator.dart';
 import 'ai/local_model_runtime.dart';
 import 'ai/model_catalog.dart';
 import 'chat/chat_attachment.dart';
@@ -16,6 +17,7 @@ import 'data/network_status.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_controller.dart';
 import 'path/curriculum.dart';
+import 'path/path_job_runner.dart';
 import 'path/path_mastery.dart';
 import 'path/path_models.dart';
 import 'path/path_progress.dart';
@@ -99,6 +101,22 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   final List<ChatAttachment> _pendingAttachments = [];
   String _systemPrompt = _defaultSystemPrompt;
   final TutorRuntime _runtime = TutorRuntime();
+  late final GenerationCoordinator _coordinator = GenerationCoordinator(
+    runtime: _runtime,
+    buildChatPrompt: () async =>
+        _store == null ? null : await _buildEffectiveSystemPrompt(_store),
+    ensureModelLoaded: _ensureModelLoaded,
+    chatModelId: () => _loadedModelId,
+    isChatBusy: () => _sendBusy || _isGenerating || _titleTask != null,
+    onChatContextLost: () {
+      // A message that is being sent already carries the transcript.
+      if (_messages.isNotEmpty && !_isGenerating) _restoreContext = true;
+    },
+  );
+
+  /// Prepares upcoming path lessons. Null until storage is open.
+  PathJobRunner? _lessonRunner;
+  bool _inForeground = true;
   final TextEditingController _promptController = TextEditingController();
   LearnerProfileNotes _learnerProfile = const LearnerProfileNotes();
   String _selectedModel = ModelCatalog.gemma4E4b.id;
@@ -134,6 +152,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _downloadSubscription = _runtime.downloadEvents.listen(
       _onDownloadEvent,
       onError: (Object error) {
@@ -149,6 +168,69 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       StartupTrace.mark('first frame');
       _openLearningStore();
     });
+  }
+
+  /// Lessons are only prepared while the app is visible.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        _inForeground = true;
+        unawaited(_lessonRunner?.run());
+      case AppLifecycleState.hidden ||
+          AppLifecycleState.paused ||
+          AppLifecycleState.detached:
+        _inForeground = false;
+        unawaited(_coordinator.yieldToChat());
+      case AppLifecycleState.inactive:
+        break;
+    }
+  }
+
+  /// The model for lessons: the one chosen for the path if it is installed,
+  /// otherwise the chat's. Null while no model is ready.
+  String? _lessonModelId() {
+    final downloading = _downloadStates.values.any(
+      (event) =>
+          event.status == ModelDownloadStatus.started ||
+          event.status == ModelDownloadStatus.progress,
+    );
+    if (!_startupLoad.isCompleted || _loadedModelId == null || downloading) {
+      return null;
+    }
+    final chosen = _pathModelId;
+    return chosen != null && _installedModelIds.contains(chosen)
+        ? chosen
+        : _loadedModelId;
+  }
+
+  Future<void> _startLessonRunner(
+    LocalLearningStore store,
+    PathCurriculum curriculum,
+  ) {
+    final runner = PathJobRunner(
+      store: store,
+      curriculum: curriculum,
+      coordinator: _coordinator,
+      modelId: _lessonModelId,
+      isForeground: () => _inForeground,
+      onContentSaved: _refreshPath,
+    );
+    runner.addListener(() {
+      if (mounted) setState(() {});
+    });
+    _lessonRunner = runner;
+    return runner.recover();
+  }
+
+  /// The model is free again after an answer or a title.
+  Future<void> _afterChatTurn() async {
+    try {
+      await _coordinator.chatIdle();
+    } catch (error) {
+      debugPrint('Could not refresh the system prompt: $error');
+    }
+    await _lessonRunner?.run();
   }
 
   Future<void> _openLearningStore() async {
@@ -233,11 +315,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       unawaited(_refreshDueFlashcards());
       // Attach the learner's vocabulary snapshot before preloading the model so
       // initial inference already has context on known and due items.
-      final effectivePrompt = await _buildEffectiveSystemPrompt(
-        store,
-        basePrompt: savedPrompt ?? _defaultSystemPrompt,
-      );
-      await _runtime.setSystemPrompt(effectivePrompt);
+      await _coordinator.syncChatPrompt();
+      if (pathCurriculum != null) {
+        await _startLessonRunner(store, pathCurriculum);
+      }
       // Let the first frames render before the heavy model load starts.
       // Changed 400ms to 1200ms so Animations and Screen can load first.
       await Future<void>.delayed(const Duration(milliseconds: 1200));
@@ -254,6 +335,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       }
     } finally {
       if (!_startupLoad.isCompleted) _startupLoad.complete();
+      unawaited(_lessonRunner?.run());
     }
   }
 
@@ -328,6 +410,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _activeLessonNode = node;
       _returnToPathAfterTool = true;
     });
+    unawaited(_lessonRunner?.plan(openNodeId: node.id));
   }
 
   /// Starts a temporary adaptive review node built from [words]. The node is
@@ -367,9 +450,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     });
   }
 
+  /// Runs [action] while no lesson is being prepared.
+  Future<void> _withoutLessonJobs(Future<void> Function() action) =>
+      _lessonRunner?.whilePaused(action) ?? action();
+
   Future<void> _resetPathMode() async {
     Haptics.success();
-    await _store?.resetPathMode();
+    await _withoutLessonJobs(() async => _store?.resetPathMode());
     setState(() {
       _pathPreferences = _pathPreferences.copyWith(
         startUnitId: null,
@@ -412,6 +499,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _returnToPathAfterTool = true;
       _pendingStudySetId = null;
     });
+    unawaited(_lessonRunner?.plan(openNodeId: node.id));
   }
 
   /// The path's "Personalization is off" chip leads to the existing model
@@ -561,7 +649,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     if (_isGenerating) {
       _pendingConversationReset = true;
     } else {
-      await _runtime.resetConversation();
+      await _coordinator.resetChat();
       // Refresh learner progress so the new chat starts with up-to-date mastery.
       await _syncEffectiveSystemPrompt();
     }
@@ -575,7 +663,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     if (_isGenerating) {
       _pendingConversationReset = true;
     } else {
-      await _runtime.resetConversation();
+      await _coordinator.resetChat();
     }
     final messages = records
         .map(
@@ -705,7 +793,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _chatViewRevision++;
       _navDirection = 1;
     });
-    unawaited(_runtime.resetConversation());
+    unawaited(_coordinator.resetChat());
     unawaited(_syncEffectiveSystemPrompt());
   }
 
@@ -715,8 +803,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     if (store == null) return;
     try {
       _stopGeneration();
-      await _runtime.resetConversation();
-      await store.resetUserData();
+      await _coordinator.resetChat();
+      await _withoutLessonJobs(store.resetUserData);
+      _pathPreferences = _pathPreferences.copyWith(
+        interests: const [],
+        placementDone: false,
+      );
+      await _refreshPath();
       // Clear stale learner progress from the runtime prompt after wiping flashcards.
       await _syncEffectiveSystemPrompt();
       Haptics.success();
@@ -751,6 +844,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _lessonRunner?.dispose();
     _downloadSubscription?.cancel();
     _generationSubscription?.cancel();
     _promptController.dispose();
@@ -870,7 +965,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       l10n.t('Loading {name} on this device…', {'name': _modelName(id)}),
     );
     try {
-      await _ensureModelLoaded(id);
+      await _coordinator.runForChat(() => _ensureModelLoaded(id));
       if (!mounted) return;
       setState(() {
         _selectedModel = id;
@@ -908,6 +1003,12 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
 
   Future<void> _saveSystemPrompt(String prompt) async {
     final l10n = context.l10n;
+    // A new prompt starts a new native conversation, which would cut off the
+    // answer that is being written.
+    if (_isGenerating) {
+      _showMessage(l10n.t('Please wait for the current answer to finish.'));
+      return;
+    }
     try {
       final cleaned = prompt.trim();
       // Inject current vocabulary mastery into the runtime prompt without
@@ -916,7 +1017,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _store,
         basePrompt: cleaned,
       );
-      await _runtime.setSystemPrompt(effectivePrompt);
+      await _coordinator.applyChatPrompt(effectivePrompt);
       await _store?.setSetting('system_prompt', cleaned);
       if (mounted) {
         setState(() {
@@ -981,12 +1082,7 @@ ${profileLines.join('\n')}
 
   /// Refreshes the runtime system prompt with the latest learner progress
   /// while keeping [_systemPrompt] untouched for the settings editor.
-  Future<void> _syncEffectiveSystemPrompt() async {
-    final store = _store;
-    if (store == null) return;
-    final effectivePrompt = await _buildEffectiveSystemPrompt(store);
-    await _runtime.setSystemPrompt(effectivePrompt);
-  }
+  Future<void> _syncEffectiveSystemPrompt() => _coordinator.syncChatPrompt();
 
   Future<void> _resetSystemPrompt() async =>
       _saveSystemPrompt(_defaultSystemPrompt);
@@ -994,7 +1090,7 @@ ${profileLines.join('\n')}
   Future<void> _deleteModel(String modelId) async {
     final l10n = context.l10n;
     try {
-      await _runtime.deleteModel(modelId);
+      await _coordinator.runForChat(() => _runtime.deleteModel(modelId));
       if (_loadedModelId == modelId) _loadedModelId = null;
       final remaining = {..._installedModelIds}..remove(modelId);
       if (_selectedModel == modelId) {
@@ -1081,6 +1177,7 @@ ${profileLines.join('\n')}
       });
       unawaited(_refreshDueFlashcards());
       unawaited(_refreshPath());
+      unawaited(_lessonRunner?.plan());
       return;
     }
     setState(() {
@@ -1372,6 +1469,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
       await _sendPromptInner();
     } finally {
       _sendBusy = false;
+      unawaited(_afterChatTurn());
     }
   }
 
@@ -1399,6 +1497,13 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
     FocusManager.instance.primaryFocus?.unfocus();
     final toolName = _toolForPrompt(prompt);
     if (toolName != null) Haptics.tool();
+    // The chat has priority: stop a lesson that is being prepared. That job
+    // replaced the native conversation, so this message brings the transcript.
+    await _coordinator.promptSettled();
+    if (_coordinator.isBackgroundActive) {
+      if (_messages.isNotEmpty) _restoreContext = true;
+      unawaited(_coordinator.yieldToChat());
+    }
     final store = _store ?? await LocalLearningStore.open();
     _store = store;
     final isFirstMessage = _conversationId == null || _messages.isEmpty;
@@ -1480,6 +1585,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
     try {
       // The model may still be warming up (or a title is being generated).
       await _startupLoad.future;
+      await _coordinator.yieldToChat();
       await _waitForModelReady();
       final pendingTitle = _titleTask;
       if (pendingTitle != null) await pendingTitle;
@@ -1686,6 +1792,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
         task = _refineTitle(store, conversationId, prompt, assistantText)
             .whenComplete(() {
               if (identical(_titleTask, task)) _titleTask = null;
+              unawaited(_afterChatTurn());
             });
         _titleTask = task;
       }
@@ -1813,7 +1920,11 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
         curriculum: _pathCurriculum!,
         store: _store!,
         onBack: _closeStudyTool,
-        onRecordActivity: _recordLearningActivity,
+        onRecordActivity: () {
+          unawaited(_recordLearningActivity());
+          unawaited(_refreshPath());
+          unawaited(_lessonRunner?.plan());
+        },
         attemptCount: attemptCount,
         wordStats: _pathSnapshot?.wordStats ?? const {},
         progress: _pathSnapshot?.lessons[_activeLessonNode!.id],
@@ -1917,6 +2028,8 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                           : null,
                                       showPersonalizationOff:
                                           _installedModelIds.isEmpty,
+                                      preparingNext:
+                                          _lessonRunner?.isPreparing ?? false,
                                       onOpenModelPicker:
                                           _openModelPickerFromPath,
                                     )

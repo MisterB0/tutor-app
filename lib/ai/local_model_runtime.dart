@@ -29,7 +29,9 @@ abstract interface class LocalModelRuntime {
 
   Future<void> deleteModel(String modelId);
 
-  Future<void> setSystemPrompt(String prompt);
+  /// Installs [prompt] on a new conversation. [tools] gives the model access to
+  /// the dictionary and the learner profile.
+  Future<void> setSystemPrompt(String prompt, {bool tools = true});
 
   Future<void> resetConversation();
 
@@ -219,8 +221,11 @@ class AndroidLocalModelRuntime implements LocalModelRuntime {
       _methods.invokeMethod<void>('deleteModel', {'modelId': modelId});
 
   @override
-  Future<void> setSystemPrompt(String prompt) =>
-      _methods.invokeMethod<void>('setSystemPrompt', {'prompt': prompt});
+  Future<void> setSystemPrompt(String prompt, {bool tools = true}) =>
+      _methods.invokeMethod<void>('setSystemPrompt', {
+        'prompt': prompt,
+        'tools': tools,
+      });
 
   @override
   Future<void> resetConversation() =>

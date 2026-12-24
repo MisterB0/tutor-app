@@ -35,6 +35,7 @@ PathScreen _screen(
   void Function(PathNode node)? onStartKana,
   void Function(PathNode node)? onStartLesson,
   bool personalizationOff = false,
+  bool preparingNext = false,
 }) {
   return PathScreen(
     curriculum: curriculum,
@@ -47,6 +48,7 @@ PathScreen _screen(
     onStartLesson: onStartLesson,
     streakCount: 3,
     showPersonalizationOff: personalizationOff,
+    preparingNext: preparingNext,
   );
 }
 
@@ -202,6 +204,22 @@ void main() {
     await tester.pumpWidget(_wrap(_screen(curriculum, snapshot)));
     await tester.pump();
     expect(find.text('Personalization is off'), findsNothing);
+  });
+
+  testWidgets('a lesson in preparation shows a quiet chip', (tester) async {
+    final snapshot = PathProgress.build(
+      curriculum: curriculum,
+      progress: const {},
+    );
+    await tester.pumpWidget(
+      _wrap(_screen(curriculum, snapshot, preparingNext: true)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Preparing the next lesson'), findsOneWidget);
+
+    await tester.pumpWidget(_wrap(_screen(curriculum, snapshot)));
+    await tester.pump();
+    expect(find.text('Preparing the next lesson'), findsNothing);
   });
 
   testWidgets('mode toggle reports the selected mode', (tester) async {

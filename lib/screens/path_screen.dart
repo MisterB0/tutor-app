@@ -30,6 +30,7 @@ class PathScreen extends StatefulWidget {
     this.onSkipToUnit,
     this.streakCount,
     this.showPersonalizationOff = false,
+    this.preparingNext = false,
     this.onOpenModelPicker,
     super.key,
   });
@@ -53,6 +54,9 @@ class PathScreen extends StatefulWidget {
 
   /// Shown as a subtle chip when no local model is installed.
   final bool showPersonalizationOff;
+
+  /// Shown as a subtle chip while the next lesson is written in the background.
+  final bool preparingNext;
   final VoidCallback? onOpenModelPicker;
 
   @override
@@ -453,6 +457,7 @@ class _PathScreenState extends State<PathScreen> {
                 completed: snapshot.completed,
                 total: snapshot.total,
                 showPersonalizationOff: widget.showPersonalizationOff,
+                preparingNext: widget.preparingNext,
                 onOpenModelPicker: widget.onOpenModelPicker,
               ),
               if (snapshot.inProgress != null &&
@@ -642,6 +647,7 @@ class _PathIntro extends StatelessWidget {
     required this.completed,
     required this.total,
     required this.showPersonalizationOff,
+    required this.preparingNext,
     required this.onOpenModelPicker,
   });
 
@@ -649,6 +655,7 @@ class _PathIntro extends StatelessWidget {
   final int completed;
   final int total;
   final bool showPersonalizationOff;
+  final bool preparingNext;
   final VoidCallback? onOpenModelPicker;
 
   @override
@@ -733,45 +740,118 @@ class _PathIntro extends StatelessWidget {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     widthFactor: 1,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: x.tile,
-                        borderRadius: ExpressiveMetrics.borderRadiusM,
+                    child: _PathChip(
+                      leading: Icon(
+                        Icons.tune_rounded,
+                        size: 14,
+                        color: scheme.onSurfaceVariant,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: ExpressiveMetrics.spacingM,
-                          vertical: ExpressiveMetrics.spacingS,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.auto_awesome_outlined,
-                              size: 14,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: ExpressiveMetrics.spacingXS + 2),
-                            Flexible(
-                              child: Text(
-                                l10n.t('Personalization is off'),
-                                style: TextStyle(
-                                  color: scheme.onSurfaceVariant,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      label: l10n.t('Personalization is off'),
                     ),
                   ),
                 ),
               ),
             ),
+          ] else if (preparingNext) ...[
+            const SizedBox(height: ExpressiveMetrics.spacingS),
+            _PathChip(
+              leading: _PulsingDot(color: scheme.primary),
+              label: l10n.t('Preparing the next lesson'),
+            ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// A quiet status chip below the path progress.
+class _PathChip extends StatelessWidget {
+  const _PathChip({required this.leading, required this.label});
+
+  final Widget leading;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: ExpressiveColors.of(context).tile,
+        borderRadius: ExpressiveMetrics.borderRadiusM,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: ExpressiveMetrics.spacingM,
+          vertical: ExpressiveMetrics.spacingS,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            leading,
+            const SizedBox(width: ExpressiveMetrics.spacingXS + 2),
+            Flexible(
+              child: Text(label, style: ExpressiveMetrics.caption(context)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A dot that slowly breathes. Stands still when animations are turned off.
+class _PulsingDot extends StatefulWidget {
+  const _PulsingDot({required this.color});
+
+  final Color color;
+
+  @override
+  State<_PulsingDot> createState() => _PulsingDotState();
+}
+
+class _PulsingDotState extends State<_PulsingDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    value: 1,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: 14,
+      child: Center(
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.55, end: 1).animate(
+            CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+          ),
+          child: SizedBox.square(
+            dimension: 9,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: widget.color,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
