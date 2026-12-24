@@ -185,7 +185,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | `lib/screens/placement_chat_screen.dart` | Chat onboarding for the path, shown when a model is installed. Offers the fixed `PlacementScreen` as quick test. | `PlacementInterview`, `PracticeFrame`. |
 | `lib/screens/chat_screen.dart` | Main chat view: header with menu/streak buttons, message list, streaming assistant bubble, attachments, and markdown rendering. | `ListView`, `flutter_markdown_plus`. |
 | `lib/screens/menu_screen.dart` | Slide-out menu: mode toggle (Chat \| Path), new chat, past chats, dictionary, kana trainer, flashcards, quizzes, settings, streak. | Material widgets, `FigmaAsset`. |
-| `lib/screens/settings_overlay.dart` | Settings panel in one scroll view: appearance, language and feedback, models and external API, profile and prompt, resets, version footer (`1.5.3 Dev`). All rows share one height and groups are separated by dividers. | `PageTitleBar`, `SmoothSize`. |
+| `lib/screens/settings_overlay.dart` | Settings panel in one scroll view: appearance, language and feedback, models and external API, profile and prompt, resets, version footer (`1.5.3`). All rows share one height and groups are separated by dividers. | `PageTitleBar`, `SmoothSize`. |
 | `lib/screens/kana_screen.dart` | Kana trainer: stroke-order playback, recognition quiz, tracing session, SM-2 rating. | `StrokeCanvasPreview`, `StrokeCanvasWriter`. |
 | `lib/screens/onboarding_screen.dart` | Intro slides and model benchmark/recommendation page. | `PageView`, `LocalModelRuntime`. |
 | `lib/screens/streak_screen.dart` | Streak overview with monthly calendar and stats. | Custom calendar painting, `StreakStats`. |

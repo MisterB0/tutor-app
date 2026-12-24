@@ -19,7 +19,7 @@ Tutor is now two apps in one. Next to the free chat there is a guided **learning
 **Design**
 - One top bar for everything, morphing transitions, a streak page that grows out of its bubble, a tidier settings page and short error messages with details on request.
 
-> The APK under Releases is still 1.0.0. Until a new one is published, [build from source](#build-from-source) to get these features.
+> Get it from the [latest release](https://github.com/MisterB0/tutor-app/releases/latest).
 
 A language learning app for Android with an AI tutor that runs on your phone. Japanese is available today, more languages are planned.
 
