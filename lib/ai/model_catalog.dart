@@ -3,6 +3,7 @@ class ModelDescriptor {
     required this.id,
     required this.name,
     required this.repo,
+    required this.revision,
     required this.fileName,
     required this.approximateSizeBytes,
     required this.recommendation,
@@ -11,13 +12,18 @@ class ModelDescriptor {
   final String id;
   final String name;
   final String repo;
+
+  /// Commit of the model repository. The file at `main` can change to a format
+  /// that the LiteRT-LM version of the app cannot read, as it did on
+  /// 2026-12-14. Raise both together.
+  final String revision;
   final String fileName;
   final int approximateSizeBytes;
   final String recommendation;
 
   Uri get downloadUri => Uri.https(
     'huggingface.co',
-    '$repo/resolve/main/$fileName',
+    '$repo/resolve/$revision/$fileName',
     {'download': 'true'},
   );
 
@@ -25,8 +31,9 @@ class ModelDescriptor {
     id: 'gemma-4-E4B-it',
     name: 'Gemma 4 E4B',
     repo: 'litert-community/gemma-4-E4B-it-litert-lm',
+    revision: 'b36a48015f01c40eb6f973fc4dd3b7e67d1f734e',
     fileName: 'gemma-4-E4B-it.litertlm',
-    approximateSizeBytes: 3654 * 1024 * 1024,
+    approximateSizeBytes: 3486040064,
     recommendation: 'Best quality',
   );
 
@@ -34,8 +41,9 @@ class ModelDescriptor {
     id: 'gemma-4-E2B-it',
     name: 'Gemma 4 E2B',
     repo: 'litert-community/gemma-4-E2B-it-litert-lm',
+    revision: 'c6a1202a829ddd234650c1adaebfa7215c935c8b',
     fileName: 'gemma-4-E2B-it.litertlm',
-    approximateSizeBytes: 2600 * 1024 * 1024,
+    approximateSizeBytes: 2481831936,
     recommendation: 'For more devices',
   );
 

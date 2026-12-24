@@ -6,7 +6,7 @@ plugins {
 
 dependencies {
     // Pinned to the LiteRT-LM release documented for the matching Kotlin API.
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.1")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
     implementation("androidx.core:core-ktx:1.15.0")
 }
 

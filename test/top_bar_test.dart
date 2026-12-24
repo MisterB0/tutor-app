@@ -2,11 +2,15 @@ import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:tutor_app/ai/external_api.dart';
+import 'package:tutor_app/ai/model_catalog.dart';
 import 'package:tutor_app/path/path_settings.dart';
 import 'package:tutor_app/theme/app_theme.dart';
 import 'package:tutor_app/util/app_info.dart';
+import 'package:tutor_app/util/problem.dart';
 import 'package:tutor_app/widgets/app_top_bar.dart';
 import 'package:tutor_app/widgets/bubble_reveal.dart';
 import 'package:tutor_app/widgets/mode_toggle.dart';
@@ -126,6 +130,46 @@ void main() {
     expect(find.text('0-0'), findsNothing);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey(0)), findsNothing);
+  });
+
+  test('errors are explained without technical text', () {
+    final problem = describeProblem(
+      PlatformException(
+        code: 'model_load_failed',
+        message: 'Failed to create engine: UNKNOWN: executor.cc:236',
+      ),
+    );
+    expect(problem.message, 'The model could not be started on this device.');
+    expect(problem.details, contains('executor.cc:236'));
+    expect(
+      describeProblem(
+        PlatformException(
+          code: 'model_load_failed',
+          message: 'RESOURCE_EXHAUSTED: buffer',
+        ),
+      ).message,
+      contains('memory'),
+    );
+    expect(
+      describeProblem(
+        PlatformException(
+          code: 'model_load_failed',
+          message: 'Offset (143753216) is greater than file size (27462977).',
+        ),
+      ).message,
+      contains('incomplete'),
+    );
+    expect(describeProblem(const NoModelReadyException()).details, isNull);
+    expect(describeProblem(ExternalApiException.rejected).details, isNull);
+    expect(describeProblem(StateError('x')).message, 'Something went wrong.');
+  });
+
+  test('model downloads are fixed to one version of the file', () {
+    for (final model in ModelCatalog.all) {
+      expect(model.revision, matches(RegExp(r'^[0-9a-f]{40}$')));
+      expect(model.downloadUri.path, contains('/resolve/${model.revision}/'));
+      expect(model.downloadUri.path, endsWith('.litertlm'));
+    }
   });
 
   test('the version in the settings matches pubspec.yaml', () {

@@ -531,6 +531,9 @@ void main() {
     expect(held, ['api:openai:gpt']);
     expect(tapped, ['api:openai:gpt']);
     expect(find.byIcon(Icons.star_rounded), findsNothing);
+    // Exactly one row is marked as the one in use.
+    expect(find.text('On this device · Selected'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
 
     await tester.pumpWidget(picker(['api:openai:gpt']));
     await tester.pumpAndSettle();

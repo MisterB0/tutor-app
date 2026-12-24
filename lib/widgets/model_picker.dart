@@ -36,7 +36,7 @@ class ModelPicker extends StatelessWidget {
   final Map<String, ModelDownloadEvent> downloadStates;
 
   static const double buttonHeight = 48;
-  static const double _rowHeight = 48;
+  static const double _rowHeight = 52;
   static const double _searchHeight = 52;
   static const double _hintHeight = 28;
   static const double _padding = 8;
@@ -309,9 +309,11 @@ class _ModelRow extends StatelessWidget {
     final progress = total == null
         ? null
         : (event!.bytesDownloaded / total).clamp(0.0, 1.0);
-    final color = scheme.onPrimary.withValues(alpha: selected ? 1 : 0.8);
+    // A model that still has to be downloaded cannot be in use.
+    final inUse = selected && model.available;
+    final color = scheme.onPrimary.withValues(alpha: inUse ? 1 : 0.8);
     return Semantics(
-      selected: selected,
+      selected: inUse,
       onLongPressHint: l10n.t(
         model.favorite ? 'Remove from favorites' : 'Mark as favorite',
       ),
@@ -322,8 +324,21 @@ class _ModelRow extends StatelessWidget {
             ? null
             : () => onDownload(model.id),
         onLongPress: () => onToggleFavorite(model.id),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: scheme.onPrimary.withValues(alpha: inUse ? 0.16 : 0),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              width: 2,
+              color: scheme.onPrimary.withValues(alpha: inUse ? 1 : 0),
+            ),
+          ),
           child: Row(
             children: [
               SmoothSize(
@@ -354,15 +369,16 @@ class _ModelRow extends StatelessWidget {
                         color: color,
                         fontSize: 16,
                         height: 1.2,
-                        fontWeight: selected
+                        fontWeight: inUse
                             ? FontWeight.w800
                             : FontWeight.w600,
                       ),
                     ),
                     Text(
-                      model.provider == null
-                          ? l10n.t('On this device')
-                          : l10n.t(model.provider!),
+                      [
+                        l10n.t(model.provider ?? 'On this device'),
+                        if (inUse) l10n.t('Selected'),
+                      ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -402,7 +418,7 @@ class _ModelRow extends StatelessWidget {
                   height: 19,
                   color: scheme.onPrimary,
                 )
-              else if (selected)
+              else if (inUse)
                 Icon(
                   Icons.check_circle_rounded,
                   color: scheme.onPrimary,

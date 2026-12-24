@@ -44,6 +44,7 @@ import 'theme/app_theme.dart';
 import 'util/chat_title.dart';
 import 'util/context_compressor.dart';
 import 'util/haptics.dart';
+import 'util/problem.dart';
 import 'util/shell_metrics.dart';
 import 'util/startup_trace.dart';
 import 'widgets/app_top_bar.dart';
@@ -53,6 +54,7 @@ import 'widgets/chat_history_sheet.dart';
 import 'widgets/mode_toggle.dart';
 import 'widgets/model_setup_dialog.dart';
 import 'widgets/page_morph.dart';
+import 'widgets/problem_details.dart';
 
 class TutorShell extends StatefulWidget {
   const TutorShell({this.themeController, this.languageController, super.key});
@@ -186,9 +188,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _onDownloadEvent,
       onError: (Object error) {
         if (mounted) {
-          _showMessage(
-            context.l10n.t('Model download error: {error}', {'error': error}),
-          );
+          _showProblem('Model download error: {error}', error);
         }
       },
     );
@@ -294,7 +294,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       final savedPrompt = settings['system_prompt'];
       final savedModel = settings['selected_model'];
       final pathModelVal = settings['path_model_id']?.trim();
-      _pathModelId = pathModelVal == null || pathModelVal.isEmpty ? null : pathModelVal;
+      _pathModelId = pathModelVal == null || pathModelVal.isEmpty
+          ? null
+          : pathModelVal;
       final onboardingCompleted = settings['onboarding_completed'] == 'true';
       final streakEnabled = settings['streak_enabled'] != 'false';
       final wifiEnabled = settings['wifi_only_downloads'] != 'false';
@@ -364,11 +366,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       StartupTrace.mark('model preload finished');
     } catch (error) {
       if (mounted) {
-        _showMessage(
-          context.l10n.t('Could not open local learning storage: {error}', {
-            'error': error,
-          }),
-        );
+        _showProblem('Could not open local learning storage: {error}', error);
       }
     } finally {
       if (!_startupLoad.isCompleted) _startupLoad.complete();
@@ -411,6 +409,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   Future<void> _setHomeMode(HomeMode mode) async {
     if (mode == _homeMode) return;
     Haptics.select();
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _homeMode = mode;
       _pathPreferences = _pathPreferences.copyWith(homeMode: mode);
@@ -525,7 +524,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     if (profile != null) _learnerProfile = profile;
     unawaited(_syncEffectiveSystemPrompt());
 
-    final skippedIds = PathProgress.nodesBeforeUnit(_pathCurriculum!, result.startUnit.id);
+    final skippedIds = PathProgress.nodesBeforeUnit(
+      _pathCurriculum!,
+      result.startUnit.id,
+    );
     await _store?.markPathNodesDone(skippedIds);
 
     await _refreshPath();
@@ -566,7 +568,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     await _store?.markPathNodesDone(skippedIds);
     await _store?.setSetting('path_start_unit', unit.id);
     await _store?.setSetting('path_placement_done', '1');
-    _pathPreferences = _pathPreferences.copyWith(startUnitId: unit.id, placementDone: true);
+    _pathPreferences = _pathPreferences.copyWith(
+      startUnitId: unit.id,
+      placementDone: true,
+    );
     await _refreshPath();
     setState(() {});
   }
@@ -927,9 +932,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _showMessage(context.l10n.t('All user data was reset.'));
     } catch (error) {
       Haptics.warning();
-      _showMessage(
-        context.l10n.t('Could not reset user data: {error}', {'error': error}),
-      );
+      _showProblem('Could not reset user data: {error}', error);
     }
   }
 
@@ -1041,10 +1044,6 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     if (local != null) unawaited(_selectModel(local));
   }
 
-  /// Provider problems have texts of their own; others are shown as they are.
-  Object _errorText(Object error) =>
-      error is ExternalApiException ? context.l10n.t(error.message) : error;
-
   Future<void> _downloadModel(String id) async {
     final l10n = context.l10n;
     final model = ModelCatalog.all.where((item) => item.id == id).firstOrNull;
@@ -1076,9 +1075,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       );
     } catch (error) {
       Haptics.warning();
-      _showMessage(
-        l10n.t('Could not start download: {error}', {'error': error}),
-      );
+      _showProblem('Could not start download: {error}', error);
     }
   }
 
@@ -1107,7 +1104,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       await _store?.setSetting('selected_model', id);
       _showMessage(l10n.t('{name} is ready.', {'name': _modelName(id)}));
     } catch (error) {
-      _showMessage(l10n.t('Could not load model: {error}', {'error': _errorText(error)}));
+      _showProblem('Could not load model: {error}', error);
     }
   }
 
@@ -1160,9 +1157,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       }
       _showMessage(l10n.t('System prompt updated.'));
     } catch (error) {
-      _showMessage(
-        l10n.t('Could not update system prompt: {error}', {'error': error}),
-      );
+      _showProblem('Could not update system prompt: {error}', error);
     }
   }
 
@@ -1239,7 +1234,7 @@ ${profileLines.join('\n')}
         await _refreshInstalledModels(autoLoad: true);
       }
     } catch (error) {
-      _showMessage(l10n.t('Could not remove model: {error}', {'error': error}));
+      _showProblem('Could not remove model: {error}', error);
     }
   }
 
@@ -1356,9 +1351,7 @@ ${profileLines.join('\n')}
       );
     } catch (error) {
       Haptics.warning();
-      _showMessage(
-        l10n.t('Could not attach that image: {error}', {'error': error}),
-      );
+      _showProblem('Could not attach that image: {error}', error);
     } finally {
       _pickingAttachment = false;
     }
@@ -1397,17 +1390,12 @@ ${profileLines.join('\n')}
   }
 
   Future<void> _waitForModelReady() async {
-    final l10n = context.l10n;
     final deadline = DateTime.now().add(const Duration(minutes: 3));
     while (_loadingModel && DateTime.now().isBefore(deadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
     if (_loadedModelId == null) {
-      throw Exception(
-        l10n.t(
-          'No model is ready yet. Open the model picker to download or select one.',
-        ),
-      );
+      throw const NoModelReadyException();
     }
   }
 
@@ -1590,6 +1578,33 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
+  }
+
+  /// Says in plain words what failed. [template] is a UI key with an `{error}`
+  /// placeholder. The technical text waits behind a button.
+  void _showProblem(String template, Object error) {
+    if (!mounted) return;
+    final l10n = context.l10n;
+    final problem = describeProblem(error);
+    final details = problem.details;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 7),
+          persist: false,
+          content: Text(l10n.t(template, {'error': l10n.t(problem.message)})),
+          action: details == null
+              ? null
+              : SnackBarAction(
+                  label: l10n.t('Details'),
+                  textColor: context.scheme.onInverseSurface,
+                  onPressed: () =>
+                      unawaited(showProblemDetails(context, details)),
+                ),
+        ),
       );
   }
 
@@ -1947,11 +1962,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
           ),
         );
       }
-      _showMessage(
-        l10n.t('Could not generate a response: {error}', {
-          'error': _errorText(error),
-        }),
-      );
+      _showProblem('Could not generate a response: {error}', error);
     } finally {
       stream?.finish();
       if (mounted) {
@@ -2027,9 +2038,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
 
   Widget _buildActiveTool(BuildContext context, ColorScheme scheme) {
     if (_store == null) {
-      return Center(
-        child: CircularProgressIndicator(color: scheme.primary),
-      );
+      return Center(child: CircularProgressIndicator(color: scheme.primary));
     }
     if (_activeTool == 'Dictionary') {
       return DictionaryLibraryScreen(
@@ -2049,7 +2058,9 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
         initialScript: _pathKanaScript,
       );
     }
-    if (_activeTool == 'Lesson' && _activeLessonNode != null && _pathCurriculum != null) {
+    if (_activeTool == 'Lesson' &&
+        _activeLessonNode != null &&
+        _pathCurriculum != null) {
       final attempts = _pathSnapshot?.attempts ?? const <PathLessonAttempt>[];
       final attemptCount = attempts
           .where((attempt) => attempt.lessonId == _activeLessonNode!.id)
@@ -2241,37 +2252,37 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                       ),
                       if (!_showOnboarding &&
                           _activeTool == null &&
-                          (_homeMode == HomeMode.chat || _homeMode == HomeMode.path))
-                        IgnorePointer(
-                          ignoring: _showStreak,
-                          child: AnimatedOpacity(
-                            opacity: _showStreak ? 0 : 1,
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOut,
-                            child: BottomMorph(
-                              isMenu: _showMenu,
-                              settingsOpen: _showSettings,
-                              promptController: _promptController,
-                              hasMessages: _messages.isNotEmpty,
-                              onPromptChanged: (_) => _syncPromptExpanded(),
-                              promptExpanded: _promptExpanded,
-                              modelOpen: _modelOpen,
-                              selectedModel: _selectedModel,
-                              models: _modelOptions,
-                              onToggleFavorite: _toggleFavoriteModel,
-                              downloadStates: _downloadStates,
-                              attachments: _pendingAttachments,
-                              onOpenSettings: () =>
-                                  setState(() => _showSettings = true),
-                              onToggleModel: _toggleModelMenu,
-                              onSelectModel: _selectModel,
-                              onDownloadModel: _downloadModel,
-                              onSend: _sendPrompt,
-                              isGenerating: _isGenerating,
-                              onStop: _stopGeneration,
-                              onAddAttachment: _pickAttachment,
-                              onRemoveAttachment: _removeAttachment,
-                            ),
+                          (_homeMode == HomeMode.chat ||
+                              _homeMode == HomeMode.path))
+                        _HidingBottomBar(
+                          // The path has no chat, so nothing covers its nodes.
+                          // The menu uses the same bar for the settings.
+                          visible:
+                              !_showStreak &&
+                              (_showMenu || _homeMode == HomeMode.chat),
+                          child: BottomMorph(
+                            isMenu: _showMenu,
+                            settingsOpen: _showSettings,
+                            promptController: _promptController,
+                            hasMessages: _messages.isNotEmpty,
+                            onPromptChanged: (_) => _syncPromptExpanded(),
+                            promptExpanded: _promptExpanded,
+                            modelOpen: _modelOpen,
+                            selectedModel: _selectedModel,
+                            models: _modelOptions,
+                            onToggleFavorite: _toggleFavoriteModel,
+                            downloadStates: _downloadStates,
+                            attachments: _pendingAttachments,
+                            onOpenSettings: () =>
+                                setState(() => _showSettings = true),
+                            onToggleModel: _toggleModelMenu,
+                            onSelectModel: _selectModel,
+                            onDownloadModel: _downloadModel,
+                            onSend: _sendPrompt,
+                            isGenerating: _isGenerating,
+                            onStop: _stopGeneration,
+                            onAddAttachment: _pickAttachment,
+                            onRemoveAttachment: _removeAttachment,
                           ),
                         ),
                       if (_showMenu)
@@ -2438,6 +2449,39 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// Slides the bottom bar out of the page and back.
+class _HidingBottomBar extends StatelessWidget {
+  const _HidingBottomBar({required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 360);
+    return IgnorePointer(
+      ignoring: !visible,
+      child: ExcludeSemantics(
+        excluding: !visible,
+        child: AnimatedSlide(
+          // The bar fills the page, so this is a share of the page height.
+          offset: visible ? Offset.zero : const Offset(0, 0.2),
+          duration: duration,
+          curve: visible ? Curves.easeOutCubic : Curves.easeInCubic,
+          child: AnimatedOpacity(
+            opacity: visible ? 1 : 0,
+            duration: duration,
+            curve: Curves.easeInOut,
+            child: child,
+          ),
         ),
       ),
     );
