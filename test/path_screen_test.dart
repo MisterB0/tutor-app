@@ -31,7 +31,6 @@ Widget _wrap(Widget child, {AppThemeId theme = AppThemeId.sakura}) {
 PathScreen _screen(
   PathCurriculum curriculum,
   PathSnapshot snapshot, {
-  ValueChanged<HomeMode>? onModeChanged,
   void Function(PathNode node)? onStartKana,
   void Function(PathNode node)? onStartLesson,
   bool personalizationOff = false,
@@ -40,13 +39,8 @@ PathScreen _screen(
   return PathScreen(
     curriculum: curriculum,
     snapshot: snapshot,
-    mode: HomeMode.path,
-    onModeChanged: onModeChanged ?? (_) {},
-    onOpenMenu: () {},
-    onOpenStreak: () {},
     onStartKana: onStartKana ?? (_) {},
     onStartLesson: onStartLesson,
-    streakCount: 3,
     showPersonalizationOff: personalizationOff,
     preparingNext: preparingNext,
   );

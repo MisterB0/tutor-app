@@ -40,8 +40,11 @@ import 'util/context_compressor.dart';
 import 'util/haptics.dart';
 import 'util/shell_metrics.dart';
 import 'util/startup_trace.dart';
+import 'widgets/app_top_bar.dart';
 import 'widgets/bottom_morph.dart';
+import 'widgets/bubble_reveal.dart';
 import 'widgets/chat_history_sheet.dart';
+import 'widgets/mode_toggle.dart';
 import 'widgets/model_setup_dialog.dart';
 import 'widgets/page_morph.dart';
 
@@ -391,7 +394,12 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       mode == HomeMode.path ? 'path' : 'chat',
     );
     if (mode == HomeMode.path) {
+      // Reloading rebuilds the whole path, so let the switch finish first.
+      if (_pathPreferences.placementDone) {
+        await Future<void>.delayed(ModeToggle.duration);
+      }
       await _refreshPath();
+      if (!mounted || _homeMode != HomeMode.path) return;
       if (!_pathPreferences.placementDone) {
         setState(() {
           _activeTool = 'Placement';
@@ -1951,6 +1959,45 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
     );
   }
 
+  /// One bar for chat, path and streak. It lives above the pages, so it stays
+  /// in place while they change below it.
+  Widget _buildTopBar(bool reduceMotion) {
+    final visible = !_showOnboarding && !_showMenu && _activeTool == null;
+    final duration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 280);
+    return Positioned(
+      left: AppTopBar.sideInset,
+      right: AppTopBar.sideInset,
+      top: AppTopBar.topInset,
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: ExcludeSemantics(
+          excluding: !visible,
+          child: AnimatedSlide(
+            offset: visible ? Offset.zero : const Offset(0, -0.5),
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            child: AnimatedOpacity(
+              opacity: visible ? 1 : 0,
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              child: AppTopBar(
+                mode: _homeMode,
+                onModeChanged: (mode) => unawaited(_setHomeMode(mode)),
+                onOpenMenu: _openMenu,
+                onOpenStreak: _openStreak,
+                onCloseStreak: _closeStreak,
+                streakOpen: _showStreak,
+                streakCount: _streakEnabled ? _streakCount : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
@@ -2018,18 +2065,10 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                       key: const ValueKey('path'),
                                       curriculum: _pathCurriculum!,
                                       snapshot: _pathSnapshot!,
-                                      mode: _homeMode,
-                                      onModeChanged: (mode) =>
-                                          unawaited(_setHomeMode(mode)),
-                                      onOpenMenu: _openMenu,
-                                      onOpenStreak: _openStreak,
                                       onStartKana: _startPathKana,
                                       onStartLesson: _startPathLesson,
                                       onStartReview: _startAdaptiveReview,
                                       onSkipToUnit: _skipToUnit,
-                                      streakCount: _streakEnabled
-                                          ? _streakCount
-                                          : null,
                                       showPersonalizationOff:
                                           _installedModelIds.isEmpty,
                                       preparingNext:
@@ -2040,16 +2079,8 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                             : ChatScreen(
                                 key: const ValueKey('chat'),
                                 designHeight: designHeight,
-                                streakCount: _streakEnabled
-                                    ? _streakCount
-                                    : null,
-                                onOpenMenu: _openMenu,
-                                onOpenStreak: _openStreak,
                                 onOpenStudySet: _openStudySet,
                                 composerHeight: composerHeight,
-                                homeMode: _homeMode,
-                                onSelectMode: (mode) =>
-                                    unawaited(_setHomeMode(mode)),
                                 messages: List<ChatMessage>.unmodifiable(
                                   _messages,
                                 ),
@@ -2229,11 +2260,9 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                           ),
                         ),
                       Positioned.fill(
-                        child: PageMorph(
-                          direction: 1,
-                          enterFrom: const Offset(0, 0.035),
-                          scaleFrom: 0.97,
-                          fadeOutgoing: true,
+                        child: BubbleReveal(
+                          origin: AppTopBar.streakBubbleRect,
+                          color: scheme.primary,
                           child: _showStreak && _store != null
                               ? StreakScreen(
                                   key: const ValueKey('streak'),
@@ -2241,11 +2270,10 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                   streakCount: _streakCount,
                                   onClose: _closeStreak,
                                 )
-                              : const SizedBox.shrink(
-                                  key: ValueKey('streak-closed'),
-                                ),
+                              : null,
                         ),
                       ),
+                      _buildTopBar(reduceMotion),
                     ],
                   ),
                 ),

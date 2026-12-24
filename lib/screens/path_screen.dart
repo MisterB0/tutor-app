@@ -5,7 +5,6 @@ import '../l10n/app_localizations.dart';
 import '../path/curriculum.dart';
 import '../path/path_models.dart';
 import '../path/path_progress.dart';
-import '../path/path_settings.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
@@ -21,15 +20,10 @@ class PathScreen extends StatefulWidget {
   const PathScreen({
     required this.curriculum,
     required this.snapshot,
-    required this.mode,
-    required this.onModeChanged,
-    required this.onOpenMenu,
-    required this.onOpenStreak,
     required this.onStartKana,
     this.onStartLesson,
     this.onStartReview,
     this.onSkipToUnit,
-    this.streakCount,
     this.showPersonalizationOff = false,
     this.preparingNext = false,
     this.onOpenModelPicker,
@@ -38,10 +32,6 @@ class PathScreen extends StatefulWidget {
 
   final PathCurriculum curriculum;
   final PathSnapshot snapshot;
-  final HomeMode mode;
-  final ValueChanged<HomeMode> onModeChanged;
-  final VoidCallback onOpenMenu;
-  final VoidCallback onOpenStreak;
   final void Function(PathNode node) onStartKana;
 
   /// Null while the lesson player is not available yet: the preview sheet then
@@ -51,7 +41,6 @@ class PathScreen extends StatefulWidget {
   /// Starts an adaptive review session for [words] with the given title.
   final void Function(List<PathWord> words, String title)? onStartReview;
   final ValueChanged<PathUnit>? onSkipToUnit;
-  final int? streakCount;
 
   /// Shown as a subtle chip when no local model is installed.
   final bool showPersonalizationOff;
@@ -73,7 +62,10 @@ class _PathScreenState extends State<PathScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToCurrent());
+    // Open right at the current node; the page is still fading in.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scrollToCurrent(animate: false),
+    );
   }
 
   @override
@@ -86,7 +78,7 @@ class _PathScreenState extends State<PathScreen> {
     }
   }
 
-  void _scrollToCurrent() {
+  void _scrollToCurrent({bool animate = true}) {
     if (_scrolledToCurrent || !mounted) return;
     final nodeContext = _currentKey.currentContext;
     if (nodeContext == null) return;
@@ -95,7 +87,7 @@ class _PathScreenState extends State<PathScreen> {
     Scrollable.ensureVisible(
       nodeContext,
       alignment: 0.38,
-      duration: reduceMotion
+      duration: reduceMotion || !animate
           ? Duration.zero
           : const Duration(milliseconds: 680),
       curve: Curves.easeInOutCubic,
@@ -609,22 +601,8 @@ class _PathScreenState extends State<PathScreen> {
           left: 0,
           right: 0,
           top: 0,
-          height: 56,
+          height: AppTopBar.pageInset,
           child: IgnorePointer(child: ColoredBox(color: scheme.surface)),
-        ),
-        // Matches the chat header geometry (368 x 44) so mode switching keeps
-        // the bar in place.
-        Positioned(
-          left: 16,
-          right: 16,
-          top: 8,
-          child: AppTopBar(
-            mode: widget.mode,
-            onModeChanged: widget.onModeChanged,
-            onOpenMenu: widget.onOpenMenu,
-            onOpenStreak: widget.onOpenStreak,
-            streakCount: widget.streakCount,
-          ),
         ),
       ],
     );

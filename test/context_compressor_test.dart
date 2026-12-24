@@ -172,9 +172,6 @@ void main() {
           home: Scaffold(
             body: ChatScreen(
               designHeight: 860,
-              streakCount: 0,
-              onOpenMenu: () {},
-              onOpenStreak: () {},
               onOpenStudySet: (_, _) {},
               messages: const [_marker],
             ),

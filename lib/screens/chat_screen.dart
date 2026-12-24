@@ -9,38 +9,24 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../chat/chat_message.dart';
 import '../chat/streaming_text_controller.dart';
 import '../l10n/app_localizations.dart';
-import '../path/path_settings.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_top_bar.dart';
 import '../widgets/streaming_markdown_text.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
     required this.designHeight,
-    required this.streakCount,
-    required this.onOpenMenu,
-    required this.onOpenStreak,
     required this.onOpenStudySet,
     required this.messages,
     this.composerHeight = 66,
-    this.homeMode = HomeMode.chat,
-    this.onSelectMode,
     super.key,
   });
 
   final double designHeight;
-  final int? streakCount;
-  final VoidCallback onOpenMenu;
-  final VoidCallback onOpenStreak;
   final void Function(String toolName, String setId) onOpenStudySet;
   final List<ChatMessage> messages;
 
   /// Height of the prompt composer, so the message list can keep clear of it.
   final double composerHeight;
-
-  /// Current home mode, shown by the top bar switch.
-  final HomeMode homeMode;
-  final ValueChanged<HomeMode>? onSelectMode;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -157,18 +143,6 @@ class _ChatScreenState extends State<ChatScreen> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Positioned(
-          left: 17,
-          top: 8,
-          width: 368,
-          child: AppTopBar(
-            mode: widget.homeMode,
-            onModeChanged: widget.onSelectMode,
-            onOpenMenu: widget.onOpenMenu,
-            onOpenStreak: widget.onOpenStreak,
-            streakCount: widget.streakCount,
-          ),
-        ),
         if (widget.messages.isEmpty)
           Positioned(
             left: 0,

@@ -121,3 +121,10 @@ Schrittweise, nach jedem Schritt testen:
 - [x] Politur: gemeinsamer Aktionsknopf, gleiche Ränder, Knoten wechseln animiert ihren Zustand, Quiz nutzt `PageMorph`
 - [ ] Auf echtem Gerät prüfen: Job mit E2B und E4B, Chat senden während eines Jobs, Dauer, Akku und Wärme, Qualität der Sätze
 - [ ] Japanisch-Inhalte in `curriculum.json` von einer Person mit Japanischkenntnissen prüfen lassen
+
+## Version 1.4.3 (24.12.2026)
+- [x] Eine gemeinsame Topleiste über Chat, Pfad und Streak; der Schalter gleitet statt umzuspringen
+- [x] Streak-Bubble mit gleichmäßigem Rand in der Leiste, die Streak-Seite wächst aus ihr heraus (`BubbleReveal`)
+- [x] Ring um Lektionen mit fälliger Wiederholung in der Themefarbe
+- [x] `PageMorph` baut die verlassene Seite nicht mehr neu auf (Scrollposition bleibt, weniger Ruckler)
+- [ ] Auf dem Handy ansehen

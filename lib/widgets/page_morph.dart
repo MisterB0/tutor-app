@@ -78,37 +78,39 @@ class PageMorph extends StatelessWidget {
         final content = background == null
             ? page
             : ColoredBox(color: background, child: page);
-        final positioned = SlideTransition(
-          position: Tween<Offset>(
-            begin: offset,
-            end: Offset.zero,
-          ).animate(animation),
-          // Caching the page as a layer lets opacity and transforms composite
-          // it instead of re-rasterising the whole screen every frame.
-          child: RepaintBoundary(child: content),
-        );
+        const still = AlwaysStoppedAnimation<double>(1);
+        final fades = incoming ? fadeIncoming : fadeOutgoing;
 
-        if (!incoming) {
-          final outgoing = fadeOutgoing
-              ? FadeTransition(opacity: animation, child: positioned)
-              : positioned;
-          return IgnorePointer(
-            // The page that is leaving must not catch taps meant for the new
-            // one. Freezing its tickers also stops cursor blinks and progress
-            // waves from repainting while it is only there for the transition.
-            child: TickerMode(enabled: false, child: outgoing),
-          );
-        }
-
-        final scaled = ScaleTransition(
-          scale: Tween<double>(begin: scaleFrom, end: 1).animate(animation),
-          child: positioned,
-        );
-        return TickerMode(
-          enabled: true,
-          child: fadeIncoming
-              ? FadeTransition(opacity: animation, child: scaled)
-              : scaled,
+        // Both directions use the same widgets in the same order. A different
+        // tree would rebuild the leaving page from scratch: it would lose its
+        // scroll position and cost a full page build in the middle of the
+        // animation.
+        return IgnorePointer(
+          // The page that is leaving must not catch taps meant for the new
+          // one. Freezing its tickers also stops cursor blinks and progress
+          // waves from repainting while it is only there for the transition.
+          ignoring: !incoming,
+          child: TickerMode(
+            enabled: incoming,
+            child: FadeTransition(
+              opacity: fades ? animation : still,
+              child: ScaleTransition(
+                scale: incoming
+                    ? Tween<double>(begin: scaleFrom, end: 1).animate(animation)
+                    : still,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: offset,
+                    end: Offset.zero,
+                  ).animate(animation),
+                  // Caching the page as a layer lets opacity and transforms
+                  // composite it instead of re-rasterising the whole screen
+                  // every frame.
+                  child: RepaintBoundary(child: content),
+                ),
+              ),
+            ),
+          ),
         );
       },
       child: child,

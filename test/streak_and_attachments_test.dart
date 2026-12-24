@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tutor_app/chat/chat_attachment.dart';
-import 'package:tutor_app/screens/chat_screen.dart';
 import 'package:tutor_app/screens/streak_screen.dart';
 import 'package:tutor_app/theme/app_theme.dart';
 import 'package:tutor_app/util/streak_stats.dart';
@@ -121,29 +120,6 @@ void main() {
     });
   });
 
-  testWidgets('tapping the streak badge opens the streak page', (tester) async {
-    var opened = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppThemes.build(AppThemeId.sakura, Brightness.light),
-        home: Scaffold(
-          body: ChatScreen(
-            designHeight: 860,
-            streakCount: 7,
-            onOpenMenu: () {},
-            onOpenStreak: () => opened++,
-            onOpenStudySet: (_, _) {},
-            messages: const [],
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(find.text('7'));
-    await tester.pump();
-    expect(opened, 1);
-  });
-
   group('streak page', () {
     final stats = computeStreakStats({
       '2026-11-20',
@@ -181,7 +157,6 @@ void main() {
           // waiting for the tree to settle.
           await tester.pump(const Duration(milliseconds: 800));
 
-          expect(find.text('Streak'), findsOneWidget);
           expect(find.text('CURRENT STREAK'), findsOneWidget);
           expect(find.text('days streak!'), findsOneWidget);
           expect(find.text('November 2026'), findsOneWidget);

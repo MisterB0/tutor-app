@@ -5,6 +5,7 @@ import '../data/local_learning_store.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../util/streak_stats.dart';
+import '../widgets/app_top_bar.dart';
 import '../widgets/expressive_progress.dart';
 import '../widgets/figma_asset.dart';
 
@@ -192,7 +193,12 @@ class _StreakViewState extends State<StreakView> {
           fit: StackFit.expand,
           children: [
             SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 56, 20, 32),
+              padding: const EdgeInsets.fromLTRB(
+                20,
+                AppTopBar.pageInset + 8,
+                20,
+                32,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -208,12 +214,14 @@ class _StreakViewState extends State<StreakView> {
                 ],
               ),
             ),
+            // The shell's top bar floats above; keep content from showing
+            // around it while scrolling.
             Positioned(
-              left: 17,
-              top: 8,
-              width: 368,
-              height: 38,
-              child: _StreakHeader(onClose: widget.onClose),
+              left: 0,
+              right: 0,
+              top: 0,
+              height: AppTopBar.pageInset,
+              child: IgnorePointer(child: ColoredBox(color: scheme.surface)),
             ),
           ],
         ),
@@ -651,83 +659,6 @@ class _StreakViewState extends State<StreakView> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _StreakHeader extends StatelessWidget {
-  const _StreakHeader({required this.onClose});
-
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.scheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.secondary,
-        borderRadius: const BorderRadius.all(Radius.circular(45)),
-      ),
-      child: Stack(
-        children: [
-          Center(
-            child: Text(
-              context.l10n.t('Streak'),
-              style: TextStyle(
-                color: scheme.onSecondary,
-                fontSize: 20,
-                height: 1.2,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 8,
-            top: 0,
-            bottom: 0,
-            width: 40,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onClose,
-              child: Semantics(
-                button: true,
-                label: context.l10n.t('Close streak page'),
-                child: Center(
-                  child: Icon(
-                    Icons.close_rounded,
-                    size: 22,
-                    color: scheme.onSecondary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 8,
-            top: 2,
-            bottom: 2,
-            width: 34,
-            child: Center(
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: FigmaAsset(
-                    'assets/icons/fire_fill.svg',
-                    width: 18,
-                    height: 18,
-                    color: scheme.onPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -357,6 +357,8 @@ void main() {
             ),
           )
           .map((fade) => fade.opacity.value)
+          // A fully opaque fade paints without a layer.
+          .where((opacity) => opacity < 1)
           .toList();
       expect(fades, hasLength(1));
       expect(fades.single, inExclusiveRange(0, 1));
@@ -388,13 +390,15 @@ void main() {
       expect(find.byKey(const ValueKey('a')), findsOneWidget);
       expect(find.byKey(const ValueKey('b')), findsOneWidget);
 
-      // No Opacity/FadeTransition layer at all: the pages only move.
-      final fades = tester.widgetList<FadeTransition>(
-        find.descendant(
-          of: find.byType(PageMorph),
-          matching: find.byType(FadeTransition),
-        ),
-      );
+      // No opacity layer at all: the pages stay opaque and only move.
+      final fades = tester
+          .widgetList<FadeTransition>(
+            find.descendant(
+              of: find.byType(PageMorph),
+              matching: find.byType(FadeTransition),
+            ),
+          )
+          .where((fade) => fade.opacity.value < 1);
       expect(fades, isEmpty);
 
       await tester.pumpAndSettle();

@@ -38,9 +38,10 @@ class PathNodeButton extends StatelessWidget {
         background: scheme.primary,
         foreground: scheme.onPrimary,
         icon: _iconFor(node.kind, scheme.onPrimary),
-        ring: x.star,
+        ring: scheme.secondary,
         badgeIcon: Icons.refresh_rounded,
-        badgeColor: x.star,
+        badgeColor: scheme.secondary,
+        badgeForeground: scheme.onSecondary,
       ),
       PathNodeState.done => snapshot.isSkipped
           ? _nodeCircle(
@@ -186,6 +187,7 @@ class PathNodeButton extends StatelessWidget {
     bool lockBadge = false,
     IconData? badgeIcon,
     Color? badgeColor,
+    Color? badgeForeground,
   }) {
     final scheme = context.scheme;
     return SizedBox(
@@ -262,9 +264,9 @@ class PathNodeButton extends StatelessWidget {
                 child: Icon(
                   badgeIcon,
                   size: 12,
-                  color: badgeColor == null
-                      ? scheme.onSurface
-                      : scheme.surface,
+                  color:
+                      badgeForeground ??
+                      (badgeColor == null ? scheme.onSurface : scheme.surface),
                 ),
               ),
             ),
