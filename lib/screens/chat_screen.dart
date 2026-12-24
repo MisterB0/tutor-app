@@ -213,10 +213,13 @@ class _ChatScreenState extends State<ChatScreen> {
             widget.onSuggestion != null &&
             MediaQuery.viewInsetsOf(context).bottom == 0)
           Positioned(
-            left: 16,
-            right: 16,
+            left: 18,
+            right: 18,
             bottom: widget.composerHeight + 87,
-            child: _Suggestion(onSuggestion: widget.onSuggestion!),
+            child: Material(
+              type: MaterialType.transparency,
+              child: _Suggestion(onSuggestion: widget.onSuggestion!),
+            ),
           ),
         if (widget.messages.isNotEmpty)
           AnimatedPositioned(
@@ -296,11 +299,11 @@ class _Suggestion extends StatefulWidget {
 }
 
 class _SuggestionState extends State<_Suggestion> {
-  static const List<String> _ideas = [
-    'Teach me how to introduce myself.',
-    'Teach me everyday greetings.',
-    'Teach me how to order food.',
-    'Teach me how to count.',
+  static const List<(IconData, String)> _ideas = [
+    (Icons.person_outline_rounded, 'Teach me how to introduce myself.'),
+    (Icons.waving_hand_outlined, 'Teach me everyday greetings.'),
+    (Icons.restaurant_rounded, 'Teach me how to order food.'),
+    (Icons.pin_outlined, 'Teach me how to count.'),
   ];
 
   late final Timer _timer;
@@ -324,23 +327,42 @@ class _SuggestionState extends State<_Suggestion> {
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
-    final text = context.l10n.t(_ideas[_index]);
-    return Center(
+    final (icon, idea) = _ideas[_index];
+    final text = context.l10n.t(idea);
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
       child: AnimatedSwitcher(
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : const Duration(milliseconds: 350),
-        child: ActionChip(
-          key: ValueKey(text),
-          label: Text(text),
-          labelStyle: TextStyle(
-            color: scheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
+        layoutBuilder: (current, previous) => Stack(
+          alignment: AlignmentDirectional.centerStart,
+          children: [...previous, ?current],
+        ),
+        child: InkWell(
+          key: ValueKey(idea),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => widget.onSuggestion(text),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 22, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 14),
+                Flexible(
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          backgroundColor: scheme.onSurface.withValues(alpha: 0.05),
-          side: BorderSide.none,
-          shape: const StadiumBorder(),
-          onPressed: () => widget.onSuggestion(text),
         ),
       ),
     );

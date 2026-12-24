@@ -481,13 +481,9 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
                 if (senses.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 7),
-                    child: Text(
-                      senses.join('\n'),
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 14,
-                        height: 1.3,
-                      ),
+                    child: _Senses(
+                      key: ValueKey('senses-${row['id']}'),
+                      text: senses.join('\n'),
                     ),
                   ),
               ],
@@ -621,6 +617,79 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The meanings of an entry. Long lists start short and can be opened.
+class _Senses extends StatefulWidget {
+  const _Senses({required this.text, super.key});
+
+  final String text;
+
+  @override
+  State<_Senses> createState() => _SensesState();
+}
+
+class _SensesState extends State<_Senses> {
+  static const int _shortLines = 3;
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    final style = DefaultTextStyle.of(context).style.merge(
+      TextStyle(color: scheme.onSurfaceVariant, fontSize: 14, height: 1.3),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: widget.text, style: style),
+          maxLines: _shortLines,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final long = painter.didExceedMaxLines;
+        painter.dispose();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedSize(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? const Duration(milliseconds: 1)
+                  : const Duration(milliseconds: 220),
+              alignment: Alignment.topLeft,
+              child: Text(
+                widget.text,
+                style: style,
+                maxLines: _open ? null : _shortLines,
+                overflow: _open ? null : TextOverflow.ellipsis,
+              ),
+            ),
+            if (long)
+              TextButton.icon(
+                onPressed: () {
+                  Haptics.tap();
+                  setState(() => _open = !_open);
+                },
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 36),
+                  foregroundColor: scheme.primary,
+                ),
+                icon: Icon(
+                  _open
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 20,
+                ),
+                label: Text(
+                  context.l10n.t(_open ? 'Show less' : 'Show more'),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
