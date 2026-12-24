@@ -134,3 +134,7 @@ Schrittweise, nach jedem Schritt testen:
 - [x] Menü: Fällig-Anzeige bündig rechts, X mittig in der Bubble
 - [~] Pfad-Einstieg als Chat mit dem Tutor; Fragen mit Gemma E4B (Ollama) auf dem PC erprobt, noch nicht auf dem Handy
 - [~] Zweiter KI-Durchgang prüft Lektionssätze: am PC bestanden 17 von 24 Lektionen im ersten Versuch, einzelne holprige Sätze bleiben
+
+## Version 1.4.5 (24.12.2026)
+- [x] Zeichen an jeder Lektion und Text beim Antippen: persönliche Sätze geplant, werden geschrieben, bereit
+- [x] Release-Build behält die LiteRT-LM-Klassen (`android/app/proguard-rules.pro`); Laden auf dem Handy noch zu bestätigen

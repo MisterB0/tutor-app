@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../path/path_models.dart';
 import '../path/path_progress.dart';
 import '../theme/app_theme.dart';
+import 'preparation_sign.dart';
 
 /// One node on the path: a round button with state, type icon and stars or kana
 /// progress underneath.
@@ -18,12 +19,19 @@ class PathNodeButton extends StatelessWidget {
     required this.snapshot,
     required this.onTap,
     this.size = 64,
+    this.preparation = PathPreparation.none,
     super.key,
   });
 
   final PathNodeSnapshot snapshot;
   final VoidCallback onTap;
   final double size;
+
+  /// Shown at the top left until the lesson is done.
+  final PathPreparation preparation;
+
+  PathPreparation get _shownPreparation =>
+      snapshot.isDone ? PathPreparation.none : preparation;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +90,10 @@ class PathNodeButton extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: _label(context),
+      label: [
+        _label(context),
+        ?preparationLabel(context, _shownPreparation),
+      ].join(', '),
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -124,6 +135,11 @@ class PathNodeButton extends StatelessWidget {
                   popOnEnter: snapshot.isCurrent,
                   child: circle,
                 ),
+              ),
+              Positioned(
+                left: (96 - size) / 2 - 4,
+                top: -4,
+                child: PreparationSign(preparation: _shownPreparation),
               ),
               Positioned(
                 top: size + 2,

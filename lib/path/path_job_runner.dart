@@ -47,6 +47,34 @@ class PathJobRunner extends ChangeNotifier {
   /// True while the model writes a lesson.
   bool get isPreparing => _activeLessonId != null;
 
+  /// Last known job of each lesson, kept in step with the database.
+  final Map<String, PathJob> _jobs = {};
+
+  /// What the path shows for a lesson. [progress] is its stored row.
+  PathPreparation preparationOf(PathNode node, PathLessonProgress? progress) {
+    if (!node.isPersonalizable || (progress?.flagged ?? false)) {
+      return PathPreparation.none;
+    }
+    if (progress?.hasAiContent ?? false) return PathPreparation.ready;
+    if (_activeLessonId == node.id) return PathPreparation.writing;
+    final job = _jobs[node.id];
+    final waiting =
+        job != null &&
+        !job.isFinished &&
+        job.attempts < PathJobQueue.maxAttempts &&
+        modelId() != null &&
+        !(progress?.isDone ?? false);
+    return waiting ? PathPreparation.waiting : PathPreparation.none;
+  }
+
+  Future<void> _reloadJobs() async {
+    final jobs = await store.getPathJobs();
+    _jobs
+      ..clear()
+      ..addAll(jobs);
+    _notify();
+  }
+
   /// Puts jobs that a closed app left running back into the queue.
   Future<void> recover() => _plan(() async {
     final jobs = await store.getPathJobs();
@@ -54,6 +82,7 @@ class PathJobRunner extends ChangeNotifier {
     for (final job in PathJobQueue.recovered(jobs.values, now: now)) {
       await store.savePathJob(job);
     }
+    await _reloadJobs();
   });
 
   /// Re-evaluates which lessons to prepare, then works on them. Called when a
@@ -77,6 +106,7 @@ class PathJobRunner extends ChangeNotifier {
       for (final id in wanted) {
         if (!jobs.containsKey(id)) await _save(id, 'queued', 0);
       }
+      await _reloadJobs();
     });
     await run();
   }
@@ -99,7 +129,9 @@ class PathJobRunner extends ChangeNotifier {
       await coordinator.yieldToChat();
       await _planning;
       await _running;
-      return await action();
+      final result = await action();
+      await _reloadJobs();
+      return result;
     } finally {
       _paused = false;
     }
@@ -228,18 +260,24 @@ class PathJobRunner extends ChangeNotifier {
     }
   }
 
-  Future<void> _save(String id, String state, int attempts) =>
-      store.savePathJob(
-        PathJob(
-          lessonId: id,
-          state: state,
-          attempts: attempts,
-          updatedAt: DateTime.now().millisecondsSinceEpoch,
-        ),
-      );
+  Future<void> _save(String id, String state, int attempts) async {
+    final job = PathJob(
+      lessonId: id,
+      state: state,
+      attempts: attempts,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    await store.savePathJob(job);
+    _jobs[id] = job;
+    _notify();
+  }
 
   void _setActive(String? id) {
     _activeLessonId = id;
+    _notify();
+  }
+
+  void _notify() {
     if (!_disposed) notifyListeners();
   }
 }

@@ -442,3 +442,45 @@ class SmoothSize extends StatelessWidget {
           child: child,
         );
 }
+
+/// Lets [child] slowly grow and shrink, as a sign of quiet work. Stands still
+/// when animations are turned off.
+class Breathing extends StatefulWidget {
+  const Breathing({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<Breathing> createState() => _BreathingState();
+}
+
+class _BreathingState extends State<Breathing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    value: 1,
+  );
+  late final Animation<double> _scale = Tween<double>(begin: 0.6, end: 1)
+      .animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ScaleTransition(scale: _scale, child: widget.child);
+}

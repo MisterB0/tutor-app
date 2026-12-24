@@ -2134,6 +2134,12 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                           _installedModelIds.isEmpty,
                                       preparingNext:
                                           _lessonRunner?.isPreparing ?? false,
+                                      preparationOf: (node) =>
+                                          _lessonRunner?.preparationOf(
+                                            node,
+                                            _pathSnapshot!.lessons[node.id],
+                                          ) ??
+                                          PathPreparation.none,
                                       onOpenModelPicker:
                                           _openModelPickerFromPath,
                                     )

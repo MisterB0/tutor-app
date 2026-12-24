@@ -12,6 +12,7 @@ import '../widgets/app_top_bar.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 import '../widgets/path_track.dart';
+import '../widgets/preparation_sign.dart';
 import '../widgets/practice_frame.dart';
 
 /// The guided learning path: unit cards and their nodes, with the current node
@@ -26,6 +27,7 @@ class PathScreen extends StatefulWidget {
     this.onSkipToUnit,
     this.showPersonalizationOff = false,
     this.preparingNext = false,
+    this.preparationOf,
     this.onOpenModelPicker,
     super.key,
   });
@@ -47,6 +49,9 @@ class PathScreen extends StatefulWidget {
 
   /// Shown as a subtle chip while the next lesson is written in the background.
   final bool preparingNext;
+
+  /// How far the personal text of a lesson is. Null shows nothing.
+  final PathPreparation Function(PathNode node)? preparationOf;
   final VoidCallback? onOpenModelPicker;
 
   @override
@@ -106,7 +111,7 @@ class _PathScreenState extends State<PathScreen> {
       Haptics.tap();
       _sheetOpen = true;
       try {
-        await _showLockedSheet();
+        await _showLockedSheet(snapshot.node);
       } finally {
         _sheetOpen = false;
       }
@@ -207,6 +212,7 @@ class _PathScreenState extends State<PathScreen> {
                         ),
                       ),
                     ),
+                  _PreparationLine(preparation: _preparation(node)),
                   if (words.isNotEmpty) ...[
                     const SizedBox(height: ExpressiveMetrics.spacingL),
                     Text(
@@ -340,7 +346,10 @@ class _PathScreenState extends State<PathScreen> {
     );
   }
 
-  Future<void> _showLockedSheet() {
+  PathPreparation _preparation(PathNode node) =>
+      widget.preparationOf?.call(node) ?? PathPreparation.none;
+
+  Future<void> _showLockedSheet(PathNode node) {
     return showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -403,6 +412,7 @@ class _PathScreenState extends State<PathScreen> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  _PreparationLine(preparation: _preparation(node)),
                   const SizedBox(height: ExpressiveMetrics.spacingL),
                   SizedBox(
                     width: double.infinity,
@@ -533,6 +543,7 @@ class _PathScreenState extends State<PathScreen> {
                   child: PathTrack(
                     nodes: unit.nodes,
                     currentKey: _currentKey,
+                    preparationOf: widget.preparationOf,
                     onNodeTap: _openNode,
                   ),
                 ),
@@ -723,7 +734,22 @@ class _PathIntro extends StatelessWidget {
           ] else if (preparingNext) ...[
             const SizedBox(height: ExpressiveMetrics.spacingS),
             _PathChip(
-              leading: _PulsingDot(color: scheme.primary),
+              leading: SizedBox.square(
+                dimension: 14,
+                child: Center(
+                  child: Breathing(
+                    child: SizedBox.square(
+                      dimension: 9,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: scheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               label: l10n.t('Preparing the next lesson'),
             ),
           ],
@@ -767,59 +793,27 @@ class _PathChip extends StatelessWidget {
   }
 }
 
-/// A dot that slowly breathes. Stands still when animations are turned off.
-class _PulsingDot extends StatefulWidget {
-  const _PulsingDot({required this.color});
+/// One line in the lesson sheets that says what the sign on the node means.
+class _PreparationLine extends StatelessWidget {
+  const _PreparationLine({required this.preparation});
 
-  final Color color;
-
-  @override
-  State<_PulsingDot> createState() => _PulsingDotState();
-}
-
-class _PulsingDotState extends State<_PulsingDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-    value: 1,
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.value = 1;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  final PathPreparation preparation;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: 14,
-      child: Center(
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.55, end: 1).animate(
-            CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    final label = preparationLabel(context, preparation);
+    if (label == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: ExpressiveMetrics.spacingM),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PreparationSign(preparation: preparation),
+          const SizedBox(width: ExpressiveMetrics.spacingS),
+          Flexible(
+            child: Text(label, style: ExpressiveMetrics.subtitle(context)),
           ),
-          child: SizedBox.square(
-            dimension: 9,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: widget.color,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-        ),
+        ],
       ),
     );
   }

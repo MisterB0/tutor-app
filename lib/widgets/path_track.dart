@@ -3,6 +3,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../path/path_models.dart';
 import '../path/path_progress.dart';
 import '../theme/app_theme.dart';
 import 'path_node.dart';
@@ -17,6 +18,7 @@ class PathTrack extends StatelessWidget {
     required this.nodes,
     required this.onNodeTap,
     this.currentKey,
+    this.preparationOf,
     super.key,
   });
 
@@ -25,6 +27,8 @@ class PathTrack extends StatelessWidget {
 
   /// Attached to the current node so the screen can scroll it into view.
   final Key? currentKey;
+
+  final PathPreparation Function(PathNode node)? preparationOf;
 
   static const double rowHeight = 132;
   static const double amplitude = 56;
@@ -78,6 +82,9 @@ class PathTrack extends StatelessWidget {
                   top: centreFor(index, width).dy - 32,
                   child: PathNodeButton(
                     snapshot: nodes[index],
+                    preparation:
+                        preparationOf?.call(nodes[index].node) ??
+                        PathPreparation.none,
                     onTap: () => onNodeTap(nodes[index]),
                   ),
                 ),

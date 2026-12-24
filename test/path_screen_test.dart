@@ -35,6 +35,7 @@ PathScreen _screen(
   void Function(PathNode node)? onStartLesson,
   bool personalizationOff = false,
   bool preparingNext = false,
+  PathPreparation Function(PathNode node)? preparationOf,
 }) {
   return PathScreen(
     curriculum: curriculum,
@@ -43,6 +44,7 @@ PathScreen _screen(
     onStartLesson: onStartLesson,
     showPersonalizationOff: personalizationOff,
     preparingNext: preparingNext,
+    preparationOf: preparationOf,
   );
 }
 
@@ -245,6 +247,62 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(scaling(), isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('nodes and sheets show how far a lesson is', (tester) async {
+    final snapshot = PathProgress.build(
+      curriculum: curriculum,
+      progress: {
+        for (final node in curriculum.nodes.where((n) => n.unitId == 'u1'))
+          node.id: PathLessonProgress(lessonId: node.id, status: 'done'),
+      },
+    );
+    await tester.pumpWidget(
+      _wrap(
+        _screen(
+          curriculum,
+          snapshot,
+          preparationOf: (node) => switch (node.id) {
+            'u2_l1' => PathPreparation.ready,
+            'u2_l2' => PathPreparation.writing,
+            'u2_l3' => PathPreparation.waiting,
+            // Finished nodes show their stars, not this.
+            'u1_kana_a' => PathPreparation.ready,
+            _ => PathPreparation.none,
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.edit_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(PathNodeButton),
+        matching: find.byIcon(Icons.check_rounded),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.bySemanticsLabel(
+        'Hallo und Tschüss, current, Personal sentences are ready',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Personal sentences are ready'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.bySemanticsLabel(
+        'Danke und Entschuldigung, locked, '
+        'Personal sentences are being written',
+      ),
+    );
+    // The sheet is outside the reduced-motion wrapper, so its sign breathes.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Personal sentences are being written'), findsOneWidget);
   });
 
   testWidgets('a lesson in preparation shows a quiet chip', (tester) async {

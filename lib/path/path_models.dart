@@ -510,6 +510,21 @@ class PathLessonAttempt {
   final int completedAt;
 }
 
+/// How far the personal text of an upcoming lesson is.
+enum PathPreparation {
+  /// Nothing planned; the lesson uses its fixed text.
+  none,
+
+  /// In the queue.
+  waiting,
+
+  /// Being written right now.
+  writing,
+
+  /// Written and checked.
+  ready,
+}
+
 class PathJob {
   const PathJob({
     required this.lessonId,

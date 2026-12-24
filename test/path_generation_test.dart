@@ -104,6 +104,9 @@ class _FakeStore implements LocalLearningStore {
     contentSource: source,
   );
 
+  Future<void> flag(String id) async =>
+      lessons[id] = lessons[id]!.copyWith(flagged: true);
+
   @override
   Future<Map<String, KanaProgress>> getKanaProgress({String? mode}) async =>
       {};
@@ -593,6 +596,41 @@ void main() {
       await runner.plan(openNodeId: 'u2_l1');
       expect(store.jobs['u2_l2']!.state, 'queued');
       expect(runtime.systemPrompt, 'chat prompt');
+    });
+
+    test('reports how far each lesson is', () async {
+      PathPreparation of(String id) => runner.preparationOf(
+        curriculum.nodeById(id)!,
+        store.lessons[id],
+      );
+      runtime.replies.addAll([reply('u2_l2'), null]);
+      final planned = runner.plan(openNodeId: 'u2_l1');
+      final seen = <PathPreparation>{};
+      runner.addListener(() => seen.add(of('u2_l2')));
+      await _settle();
+      expect(seen, containsAll([PathPreparation.waiting, PathPreparation.writing]));
+      expect(of('u2_l1'), PathPreparation.none);
+      expect(of('u2_l2'), PathPreparation.ready);
+      expect(of('u2_l3'), PathPreparation.writing);
+      expect(of('u2_l4'), PathPreparation.none);
+
+      await chat.coordinator.yieldToChat();
+      await planned;
+      expect(of('u2_l3'), PathPreparation.waiting);
+      model = null;
+      expect(of('u2_l3'), PathPreparation.none);
+      expect(of('u2_l2'), PathPreparation.ready);
+      await store.flag('u2_l2');
+      expect(of('u2_l2'), PathPreparation.none);
+    });
+
+    test('a reset clears the signs', () async {
+      foreground = false;
+      await runner.plan(openNodeId: 'u2_l1');
+      final node = curriculum.nodeById('u2_l2')!;
+      expect(runner.preparationOf(node, null), PathPreparation.waiting);
+      await runner.whilePaused(() async => store.jobs.clear());
+      expect(runner.preparationOf(node, null), PathPreparation.none);
     });
 
     test('a started lesson keeps its text', () async {
