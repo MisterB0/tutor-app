@@ -815,39 +815,6 @@ class LocalLearningStore {
     });
   }
 
-  /// Deletes everything the learner created: chats, cards, quizzes and streak
-  /// history. Settings, downloaded models and the imported dictionary stay.
-  Future<void> resetUserData() async {
-    await _db.transaction((txn) async {
-      await txn.delete('quiz_attempts');
-      await txn.delete('quiz_questions');
-      await txn.delete('quiz_sets');
-      await txn.delete('flashcards');
-      await txn.delete('flashcard_sets');
-      await txn.delete('messages');
-      await txn.delete('conversations');
-      await txn.delete('learning_days');
-      await txn.delete('kana_progress');
-      await txn.delete('path_sessions');
-      await txn.delete('path_jobs');
-      await txn.delete('path_word_stats');
-      await txn.delete('path_lesson_attempts');
-      await txn.delete('path_lessons');
-      // Path onboarding state lives in settings; clear it together with the
-      // progress so the learner is not dropped into a path without lessons.
-      await txn.delete(
-        'app_settings',
-        where: 'key IN (?, ?, ?, ?)',
-        whereArgs: [
-          'path_start_unit',
-          'path_interests',
-          'path_notes',
-          'path_placement_done',
-        ],
-      );
-    });
-  }
-
   Future<void> resetPathMode() async {
     await _db.transaction((txn) async {
       await txn.delete('path_sessions');

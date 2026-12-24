@@ -257,6 +257,14 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/app")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "reset" -> resetApp(keepModels = call.argument<Boolean>("keepModels") ?: true)
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/power")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -312,6 +320,24 @@ class MainActivity : FlutterActivity() {
         } catch (_: Throwable) {
             false
         }
+    }
+
+    /**
+     * Deletes all app data and starts the app again, as if it were newly installed. The process ends
+     * right after deleting, so nothing in memory can write old data back.
+     */
+    private fun resetApp(keepModels: Boolean) {
+        stopService(Intent(this, ModelDownloadService::class.java))
+        (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager).cancelAll()
+        SecretStore.deleteKey()
+        // Unfinished downloads (.part) are not worth keeping.
+        val models = if (keepModels) modelDirectory.listFiles { file -> file.extension == "litertlm" }.orEmpty().toSet() else emptySet()
+        // "lib" and the code cache belong to the installation, not to the learner.
+        dataDir.listFiles()?.filter { it.name != "lib" && it.name != "code_cache" }?.forEach { root ->
+            root.walkBottomUp().filter { it !in models }.forEach { it.delete() }
+        }
+        startActivity(Intent.makeRestartActivityTask(componentName))
+        Runtime.getRuntime().exit(0)
     }
 
     /** Battery level in percent (-1 when unknown) and whether the phone is plugged in. */

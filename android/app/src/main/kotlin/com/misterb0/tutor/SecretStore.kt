@@ -59,10 +59,15 @@ class SecretStore(context: Context) {
         return generator.generateKey()
     }
 
-    private companion object {
-        const val PROVIDER = "AndroidKeyStore"
-        const val ALIAS = "tutor_secrets"
-        const val TRANSFORMATION = "AES/GCM/NoPadding"
-        const val IV_LENGTH = 12
+    companion object {
+        /** Makes everything that was ever stored unreadable. */
+        fun deleteKey() {
+            runCatching { KeyStore.getInstance(PROVIDER).apply { load(null) }.deleteEntry(ALIAS) }
+        }
+
+        private const val PROVIDER = "AndroidKeyStore"
+        private const val ALIAS = "tutor_secrets"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        private const val IV_LENGTH = 12
     }
 }

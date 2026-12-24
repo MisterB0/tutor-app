@@ -20,6 +20,10 @@ const Map<String, Map<String, String>> appTranslations = {
     "Finish the previous lesson first.": "Schließe zuerst die vorherige Lektion ab.",
     "Got it": "Alles klar",
     "Personalization is off": "Personalisierung aus",
+    "The app starts over as if it were newly installed. This deletes your chats, flashcards, quizzes, path, streak, settings, API keys and the dictionary, and it cannot be undone.": "Die App startet neu, als wäre sie frisch installiert. Chats, Karteikarten, Quizze, Pfad, Serie, Einstellungen, API-Schlüssel und das Wörterbuch werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    "If you keep the downloaded models, you do not have to load them again.": "Behältst du die heruntergeladenen Modelle, musst du sie nicht noch einmal laden.",
+    "Delete everything": "Alles löschen",
+    "Keep models": "Modelle behalten",
     "Details": "Details",
     "Technical details": "Technische Details",
     "Copy": "Kopieren",
@@ -155,10 +159,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'System default': 'Systemstandard',
     'Choose language': 'Sprache wählen',
     'Reset all user data?': 'Alle Benutzerdaten zurücksetzen?',
-    'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.':
-        'Dadurch werden alle Chats, Karteikarten-Fortschritte, Quizze und Serienverläufe auf diesem Gerät gelöscht. Heruntergeladene Modelle, das Wörterbuch und deine Einstellungen bleiben erhalten.',
-    'Reset everything': 'Alles zurücksetzen',
-    'All user data was reset.': 'Alle Benutzerdaten wurden zurückgesetzt.',
     'Could not reset user data: {error}':
         'Benutzerdaten konnten nicht zurückgesetzt werden: {error}',
     'Chats': 'Chats',
@@ -183,8 +183,6 @@ const Map<String, Map<String, String>> appTranslations = {
         'Startet noch – versuche es gleich noch einmal.',
     'Could not delete this chat: {error}':
         'Chat konnte nicht gelöscht werden: {error}',
-    'User data reset is not connected yet.':
-        'Zurücksetzen der Benutzerdaten ist noch nicht verbunden.',
     '{label} is coming soon.': '{label} kommt bald.',
     'Ask Tutor': 'Tutor fragen',
     'Ask Follow-up': 'Nachfrage stellen',
@@ -575,6 +573,10 @@ const Map<String, Map<String, String>> appTranslations = {
     "Finish the previous lesson first.": "Termina primero la lección anterior.",
     "Got it": "Entendido",
     "Personalization is off": "Personalización desactivada",
+    "The app starts over as if it were newly installed. This deletes your chats, flashcards, quizzes, path, streak, settings, API keys and the dictionary, and it cannot be undone.": "La app empieza de cero, como recién instalada. Se borran chats, tarjetas, cuestionarios, camino, racha, ajustes, claves API y el diccionario, y no se puede deshacer.",
+    "If you keep the downloaded models, you do not have to load them again.": "Si conservas los modelos descargados, no tendrás que volver a descargarlos.",
+    "Delete everything": "Borrar todo",
+    "Keep models": "Conservar modelos",
     "Details": "Detalles",
     "Technical details": "Detalles técnicos",
     "Copy": "Copiar",
@@ -710,11 +712,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'System default': 'Predeterminado del sistema',
     'Choose language': 'Elegir idioma',
     'Reset all user data?': '¿Restablecer todos los datos del usuario?',
-    'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.':
-        'Esto elimina todos los chats, el progreso de las tarjetas, los cuestionarios y el historial de rachas de este dispositivo. Los modelos descargados, el diccionario y tus ajustes se conservan.',
-    'Reset everything': 'Restablecer todo',
-    'All user data was reset.':
-        'Se restablecieron todos los datos del usuario.',
     'Could not reset user data: {error}':
         'No se pudieron restablecer los datos del usuario: {error}',
     'Chats': 'Chats',
@@ -739,8 +736,6 @@ const Map<String, Map<String, String>> appTranslations = {
         'Aún iniciando: inténtalo de nuevo en un momento.',
     'Could not delete this chat: {error}':
         'No se pudo eliminar este chat: {error}',
-    'User data reset is not connected yet.':
-        'El restablecimiento de datos aún no está conectado.',
     '{label} is coming soon.': '{label} estará disponible pronto.',
     'Ask Tutor': 'Preguntar a Tutor',
     'Ask Follow-up': 'Hacer otra pregunta',
@@ -1129,6 +1124,10 @@ const Map<String, Map<String, String>> appTranslations = {
     "Finish the previous lesson first.": "Termine d'abord la leçon précédente.",
     "Got it": "Compris",
     "Personalization is off": "Personnalisation désactivée",
+    "The app starts over as if it were newly installed. This deletes your chats, flashcards, quizzes, path, streak, settings, API keys and the dictionary, and it cannot be undone.": "L’appli repart de zéro, comme après l’installation. Discussions, cartes, quiz, parcours, série, réglages, clés API et dictionnaire sont supprimés définitivement.",
+    "If you keep the downloaded models, you do not have to load them again.": "Si tu gardes les modèles téléchargés, tu n’auras pas à les télécharger à nouveau.",
+    "Delete everything": "Tout supprimer",
+    "Keep models": "Garder les modèles",
     "Details": "Détails",
     "Technical details": "Détails techniques",
     "Copy": "Copier",
@@ -1264,11 +1263,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'System default': 'Par défaut du système',
     'Choose language': 'Choisir la langue',
     'Reset all user data?': 'Réinitialiser toutes les données utilisateur ?',
-    'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.':
-        "Cela supprime tous les chats, la progression des cartes, les quiz et l'historique des séries sur cet appareil. Les modèles téléchargés, le dictionnaire et vos réglages sont conservés.",
-    'Reset everything': 'Tout réinitialiser',
-    'All user data was reset.':
-        'Toutes les données utilisateur ont été réinitialisées.',
     'Could not reset user data: {error}':
         'Impossible de réinitialiser les données utilisateur : {error}',
     'Chats': 'Chats',
@@ -1293,8 +1287,6 @@ const Map<String, Map<String, String>> appTranslations = {
         'Démarrage en cours : réessayez dans un instant.',
     'Could not delete this chat: {error}':
         'Impossible de supprimer ce chat : {error}',
-    'User data reset is not connected yet.':
-        'La réinitialisation des données n’est pas encore connectée.',
     '{label} is coming soon.': '{label} arrive bientôt.',
     'Ask Tutor': 'Demander à Tutor',
     'Ask Follow-up': 'Poser une question',
@@ -1686,6 +1678,10 @@ const Map<String, Map<String, String>> appTranslations = {
     "Finish the previous lesson first.": "Completa prima la lezione precedente.",
     "Got it": "Va bene",
     "Personalization is off": "Personalizzazione disattivata",
+    "The app starts over as if it were newly installed. This deletes your chats, flashcards, quizzes, path, streak, settings, API keys and the dictionary, and it cannot be undone.": "L’app riparte da zero, come appena installata. Chat, flashcard, quiz, percorso, serie, impostazioni, chiavi API e dizionario vengono eliminati in modo definitivo.",
+    "If you keep the downloaded models, you do not have to load them again.": "Se mantieni i modelli scaricati, non dovrai scaricarli di nuovo.",
+    "Delete everything": "Elimina tutto",
+    "Keep models": "Mantieni i modelli",
     "Details": "Dettagli",
     "Technical details": "Dettagli tecnici",
     "Copy": "Copia",
@@ -1821,10 +1817,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'System default': 'Predefinito di sistema',
     'Choose language': 'Scegli lingua',
     'Reset all user data?': 'Reimpostare tutti i dati utente?',
-    'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.':
-        'Questo elimina tutte le chat, i progressi delle flashcard, i quiz e la cronologia delle serie su questo dispositivo. I modelli scaricati, il dizionario e le impostazioni restano.',
-    'Reset everything': 'Reimposta tutto',
-    'All user data was reset.': 'Tutti i dati utente sono stati reimpostati.',
     'Could not reset user data: {error}':
         'Impossibile reimpostare i dati utente: {error}',
     'Chats': 'Chat',
@@ -1849,8 +1841,6 @@ const Map<String, Map<String, String>> appTranslations = {
         'Avvio in corso: riprova tra un momento.',
     'Could not delete this chat: {error}':
         'Impossibile eliminare questa chat: {error}',
-    'User data reset is not connected yet.':
-        'La reimpostazione dei dati non è ancora collegata.',
     '{label} is coming soon.': '{label} arriverà presto.',
     'Ask Tutor': 'Chiedi a Tutor',
     'Ask Follow-up': 'Fai una domanda',
@@ -2239,6 +2229,10 @@ const Map<String, Map<String, String>> appTranslations = {
     "Finish the previous lesson first.": "Conclui primeiro a lição anterior.",
     "Got it": "Entendido",
     "Personalization is off": "Personalização desativada",
+    "The app starts over as if it were newly installed. This deletes your chats, flashcards, quizzes, path, streak, settings, API keys and the dictionary, and it cannot be undone.": "A app recomeça do zero, como acabada de instalar. Conversas, cartões, questionários, percurso, sequência, definições, chaves API e dicionário são apagados sem retorno.",
+    "If you keep the downloaded models, you do not have to load them again.": "Se mantiveres os modelos transferidos, não terás de os transferir outra vez.",
+    "Delete everything": "Apagar tudo",
+    "Keep models": "Manter modelos",
     "Details": "Detalhes",
     "Technical details": "Detalhes técnicos",
     "Copy": "Copiar",
@@ -2374,10 +2368,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'System default': 'Padrão do sistema',
     'Choose language': 'Escolher idioma',
     'Reset all user data?': 'Redefinir todos os dados do usuário?',
-    'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.':
-        'Isso exclui todos os chats, o progresso dos flashcards, os quizzes e o histórico de sequências neste dispositivo. Modelos baixados, o dicionário e suas configurações permanecem.',
-    'Reset everything': 'Redefinir tudo',
-    'All user data was reset.': 'Todos os dados do usuário foram redefinidos.',
     'Could not reset user data: {error}':
         'Não foi possível redefinir os dados do usuário: {error}',
     'Chats': 'Chats',
@@ -2402,8 +2392,6 @@ const Map<String, Map<String, String>> appTranslations = {
         'Ainda iniciando — tente novamente em instantes.',
     'Could not delete this chat: {error}':
         'Não foi possível excluir este chat: {error}',
-    'User data reset is not connected yet.':
-        'A redefinição de dados ainda não está conectada.',
     '{label} is coming soon.': '{label} chegará em breve.',
     'Ask Tutor': 'Perguntar ao Tutor',
     'Ask Follow-up': 'Fazer outra pergunta',
@@ -2794,6 +2782,10 @@ const Map<String, Map<String, String>> appTranslations = {
     "Finish the previous lesson first.": "Сначала заверши предыдущий урок.",
     "Got it": "Понятно",
     "Personalization is off": "Персонализация выключена",
+    "The app starts over as if it were newly installed. This deletes your chats, flashcards, quizzes, path, streak, settings, API keys and the dictionary, and it cannot be undone.": "Приложение начнёт с нуля, как после установки. Чаты, карточки, тесты, путь, серия, настройки, API-ключи и словарь будут удалены без возможности восстановления.",
+    "If you keep the downloaded models, you do not have to load them again.": "Если оставить загруженные модели, их не придётся загружать снова.",
+    "Delete everything": "Удалить всё",
+    "Keep models": "Оставить модели",
     "Details": "Подробнее",
     "Technical details": "Технические подробности",
     "Copy": "Копировать",
@@ -2929,10 +2921,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'System default': 'Системная по умолчанию',
     'Choose language': 'Выбрать язык',
     'Reset all user data?': 'Сбросить все данные пользователя?',
-    'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.':
-        'Будут удалены все чаты, прогресс карточек, тесты и история серий на этом устройстве. Загруженные модели, словарь и настройки сохранятся.',
-    'Reset everything': 'Сбросить всё',
-    'All user data was reset.': 'Все данные пользователя сброшены.',
     'Could not reset user data: {error}':
         'Не удалось сбросить данные пользователя: {error}',
     'Chats': 'Чаты',
@@ -2957,8 +2945,6 @@ const Map<String, Map<String, String>> appTranslations = {
         'Приложение ещё запускается — попробуйте чуть позже.',
     'Could not delete this chat: {error}':
         'Не удалось удалить этот чат: {error}',
-    'User data reset is not connected yet.':
-        'Сброс данных пользователя пока не подключён.',
     '{label} is coming soon.': '{label} скоро появится.',
     'Ask Tutor': 'Спросить Tutor',
     'Ask Follow-up': 'Задать вопрос',
@@ -3345,6 +3331,10 @@ const Map<String, Map<String, String>> appTranslations = {
     "Finish the previous lesson first.": "先に前のレッスンを終えましょう。",
     "Got it": "わかった",
     "Personalization is off": "パーソナライズはオフ",
+    "The app starts over as if it were newly installed. This deletes your chats, flashcards, quizzes, path, streak, settings, API keys and the dictionary, and it cannot be undone.": "アプリはインストール直後の状態に戻ります。チャット、カード、クイズ、パス、連続記録、設定、APIキー、辞書が削除され、元に戻せません。",
+    "If you keep the downloaded models, you do not have to load them again.": "ダウンロード済みのモデルを残すと、再ダウンロードは不要です。",
+    "Delete everything": "すべて削除",
+    "Keep models": "モデルを残す",
     "Details": "詳細",
     "Technical details": "技術的な詳細",
     "Copy": "コピー",
@@ -3478,10 +3468,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'System default': 'システムのデフォルト',
     'Choose language': '言語を選択',
     'Reset all user data?': 'すべてのユーザーデータをリセットしますか？',
-    'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.':
-        'この端末上のすべてのチャット、フラッシュカードの進捗、クイズ、連続学習の履歴が削除されます。ダウンロード済みモデル、辞書、設定は残ります。',
-    'Reset everything': 'すべてリセット',
-    'All user data was reset.': 'すべてのユーザーデータをリセットしました。',
     'Could not reset user data: {error}': 'ユーザーデータをリセットできませんでした: {error}',
     'Chats': 'チャット',
     'No chats yet': 'チャットはまだありません',
@@ -3501,7 +3487,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'Could not check the network: {error}': 'ネットワークを確認できませんでした: {error}',
     'Still starting up - try again in a moment.': '起動中です。しばらくしてからもう一度お試しください。',
     'Could not delete this chat: {error}': 'このチャットを削除できませんでした: {error}',
-    'User data reset is not connected yet.': 'ユーザーデータのリセットはまだ接続されていません。',
     '{label} is coming soon.': '{label}は近日公開予定です。',
     'Ask Tutor': 'Tutor に質問',
     'Ask Follow-up': '追加で質問',
@@ -3870,6 +3855,10 @@ const Map<String, Map<String, String>> appTranslations = {
     "Finish the previous lesson first.": "먼저 이전 레슨을 끝내세요.",
     "Got it": "알겠어요",
     "Personalization is off": "개인화 꺼짐",
+    "The app starts over as if it were newly installed. This deletes your chats, flashcards, quizzes, path, streak, settings, API keys and the dictionary, and it cannot be undone.": "앱이 새로 설치한 상태로 돌아갑니다. 채팅, 카드, 퀴즈, 경로, 연속 기록, 설정, API 키, 사전이 삭제되며 되돌릴 수 없습니다.",
+    "If you keep the downloaded models, you do not have to load them again.": "다운로드한 모델을 유지하면 다시 받을 필요가 없습니다.",
+    "Delete everything": "모두 삭제",
+    "Keep models": "모델 유지",
     "Details": "자세히",
     "Technical details": "기술 세부 정보",
     "Copy": "복사",
@@ -4003,10 +3992,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'System default': '시스템 기본값',
     'Choose language': '언어 선택',
     'Reset all user data?': '모든 사용자 데이터를 초기화할까요?',
-    'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.':
-        '이 기기의 모든 채팅, 플래시카드 진행 상황, 퀴즈, 연속 학습 기록이 삭제됩니다. 다운로드한 모델, 사전, 설정은 유지됩니다.',
-    'Reset everything': '모두 초기화',
-    'All user data was reset.': '모든 사용자 데이터를 초기화했습니다.',
     'Could not reset user data: {error}': '사용자 데이터를 초기화할 수 없습니다: {error}',
     'Chats': '채팅',
     'No chats yet': '아직 채팅이 없습니다',
@@ -4027,7 +4012,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'Still starting up - try again in a moment.':
         '아직 시작 중입니다. 잠시 후 다시 시도해 주세요.',
     'Could not delete this chat: {error}': '이 채팅을 삭제할 수 없습니다: {error}',
-    'User data reset is not connected yet.': '사용자 데이터 초기화가 아직 연결되지 않았습니다.',
     '{label} is coming soon.': '{label}이(가) 곧 제공됩니다.',
     'Ask Tutor': 'Tutor에게 질문',
     'Ask Follow-up': '추가 질문',
@@ -4398,6 +4382,10 @@ const Map<String, Map<String, String>> appTranslations = {
     "Finish the previous lesson first.": "先完成上一课。",
     "Got it": "知道了",
     "Personalization is off": "个性化已关闭",
+    "The app starts over as if it were newly installed. This deletes your chats, flashcards, quizzes, path, streak, settings, API keys and the dictionary, and it cannot be undone.": "应用将恢复到刚安装的状态。聊天、卡片、测验、路径、连续记录、设置、API 密钥和词典都会被删除，且无法撤销。",
+    "If you keep the downloaded models, you do not have to load them again.": "保留已下载的模型，就无需重新下载。",
+    "Delete everything": "全部删除",
+    "Keep models": "保留模型",
     "Details": "详情",
     "Technical details": "技术详情",
     "Copy": "复制",
@@ -4531,10 +4519,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'System default': '系统默认',
     'Choose language': '选择语言',
     'Reset all user data?': '重置所有用户数据？',
-    'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.':
-        '这会删除此设备上的所有聊天、闪卡进度、测验和连续学习记录。已下载的模型、词典和你的设置会保留。',
-    'Reset everything': '全部重置',
-    'All user data was reset.': '所有用户数据已重置。',
     'Could not reset user data: {error}': '无法重置用户数据：{error}',
     'Chats': '聊天',
     'No chats yet': '还没有聊天',
@@ -4554,7 +4538,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'Could not check the network: {error}': '无法检查网络：{error}',
     'Still starting up - try again in a moment.': '正在启动，请稍后再试。',
     'Could not delete this chat: {error}': '无法删除此聊天：{error}',
-    'User data reset is not connected yet.': '用户数据重置尚未连接。',
     '{label} is coming soon.': '{label}即将推出。',
     'Ask Tutor': '询问 Tutor',
     'Ask Follow-up': '继续提问',
@@ -4919,6 +4902,10 @@ const Map<String, Map<String, String>> appTranslations = {
     "Finish the previous lesson first.": "先完成上一課。",
     "Got it": "知道了",
     "Personalization is off": "個人化已關閉",
+    "The app starts over as if it were newly installed. This deletes your chats, flashcards, quizzes, path, streak, settings, API keys and the dictionary, and it cannot be undone.": "應用程式將恢復到剛安裝的狀態。聊天、卡片、測驗、路徑、連續記錄、設定、API 金鑰和字典都會刪除，且無法復原。",
+    "If you keep the downloaded models, you do not have to load them again.": "保留已下載的模型，就不必重新下載。",
+    "Delete everything": "全部刪除",
+    "Keep models": "保留模型",
     "Details": "詳情",
     "Technical details": "技術詳情",
     "Copy": "複製",
@@ -5052,10 +5039,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'System default': '系統預設',
     'Choose language': '選擇語言',
     'Reset all user data?': '重設所有使用者資料？',
-    'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.':
-        '這會刪除此裝置上的所有聊天、閃卡進度、測驗和連續學習記錄。已下載的模型、辭典和你的設定會保留。',
-    'Reset everything': '全部重設',
-    'All user data was reset.': '所有使用者資料已重設。',
     'Could not reset user data: {error}': '無法重設使用者資料：{error}',
     'Chats': '聊天',
     'No chats yet': '還沒有聊天',
@@ -5075,7 +5058,6 @@ const Map<String, Map<String, String>> appTranslations = {
     'Could not check the network: {error}': '無法檢查網路：{error}',
     'Still starting up - try again in a moment.': '正在啟動，請稍後再試。',
     'Could not delete this chat: {error}': '無法刪除此聊天：{error}',
-    'User data reset is not connected yet.': '使用者資料重設尚未連接。',
     '{label} is coming soon.': '{label}即將推出。',
     'Ask Tutor': '詢問 Tutor',
     'Ask Follow-up': '繼續提問',

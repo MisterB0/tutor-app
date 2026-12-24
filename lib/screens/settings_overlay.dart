@@ -43,7 +43,7 @@ class SettingsOverlay extends StatefulWidget {
     this.selectedLanguage = AppLanguage.system,
     this.onHapticsChanged,
     this.onLanguageSelected,
-    this.onResetUserData,
+    this.onResetApp,
     this.onResetPath,
     this.pathModelId,
     this.pathModels = const [],
@@ -87,7 +87,7 @@ class SettingsOverlay extends StatefulWidget {
   final VoidCallback onResetSystemPrompt;
   final ValueChanged<String> onDeleteModel;
   final VoidCallback onRestartOnboarding;
-  final Future<void> Function()? onResetUserData;
+  final Future<void> Function({required bool keepModels})? onResetApp;
 
   @override
   State<SettingsOverlay> createState() => _SettingsOverlayState();
@@ -305,18 +305,25 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   Future<void> _confirmReset() async {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
+    final hasModels = widget.installedModels.isNotEmpty;
+    final keepModels = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.t('Reset all user data?')),
         content: Text(
-          l10n.t(
-            'This deletes all chats, flashcard progress, quizzes and streak history on this device. Downloaded models, the dictionary and your settings stay.',
-          ),
+          [
+            l10n.t(
+              'The app starts over as if it were newly installed. This deletes your chats, flashcards, quizzes, path, streak, settings, API keys and the dictionary, and it cannot be undone.',
+            ),
+            if (hasModels)
+              l10n.t(
+                'If you keep the downloaded models, you do not have to load them again.',
+              ),
+          ].join('\n\n'),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.t('Cancel')),
           ),
           FilledButton(
@@ -324,25 +331,18 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               backgroundColor: scheme.error,
               foregroundColor: scheme.onError,
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(l10n.t('Reset everything')),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.t('Delete everything')),
           ),
+          if (hasModels)
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.t('Keep models')),
+            ),
         ],
       ),
     );
-    if (confirmed != true) return;
-    final reset = widget.onResetUserData;
-    if (reset == null) {
-      widget.onMessage(l10n.t('User data reset is not connected yet.'));
-      return;
-    }
-    try {
-      await reset();
-    } catch (error) {
-      widget.onMessage(
-        l10n.t('Could not reset user data: {error}', {'error': error}),
-      );
-    }
+    if (keepModels != null) await widget.onResetApp?.call(keepModels: keepModels);
   }
 
   void _endResetHold() {

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:tutor_app/ai/model_catalog.dart';
 import 'package:tutor_app/l10n/app_localizations.dart';
 import 'package:tutor_app/screens/chat_screen.dart';
 import 'package:tutor_app/screens/menu_screen.dart';
@@ -19,13 +20,17 @@ double contrast(Color a, Color b) {
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
-SettingsOverlay _settings() => SettingsOverlay(
+SettingsOverlay _settings({
+  List<ModelDescriptor> models = const [],
+  Future<void> Function({required bool keepModels})? onResetApp,
+}) => SettingsOverlay(
+  onResetApp: onResetApp,
   externalApiEnabled: false,
   streakEnabled: true,
   wifiEnabled: false,
   systemPromptCustomized: false,
   systemPrompt: '',
-  installedModels: const [],
+  installedModels: models,
   selectedTheme: AppThemeId.sakura,
   appearance: AppAppearance.system,
   onClose: () {},
@@ -316,6 +321,38 @@ void main() {
     final (rect, close) = menu;
     expect(close.dy, rect.center.dy);
     expect(rect.right - close.dx, rect.height / 2);
+  });
+
+  testWidgets('the reset asks whether to keep the models', (tester) async {
+    for (final (answer, expected) in [
+      ('Keep models', true),
+      ('Delete everything', false),
+      ('Cancel', null),
+    ]) {
+      bool? kept;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppThemes.build(AppThemeId.sakura, Brightness.light),
+          home: Scaffold(
+            body: _settings(
+              models: [ModelCatalog.gemma4E2b],
+              onResetApp: ({required keepModels}) async => kept = keepModels,
+            ),
+          ),
+        ),
+      );
+      final button = find.text('Hold for 3 Sec.');
+      await tester.ensureVisible(button);
+      final hold = await tester.startGesture(tester.getCenter(button));
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      await hold.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(answer));
+      await tester.pumpAndSettle();
+      expect(kept, expected);
+    }
   });
 
   testWidgets('the external API row scrolls with the other settings', (

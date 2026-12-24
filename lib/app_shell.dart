@@ -3,7 +3,8 @@ import 'dart:convert';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show MissingPluginException;
+import 'package:flutter/services.dart'
+    show MethodChannel, MissingPluginException;
 
 import 'ai/ai_json.dart';
 import 'ai/external_api.dart';
@@ -894,43 +895,14 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     unawaited(_syncEffectiveSystemPrompt());
   }
 
-  /// Deletes chats, cards, quizzes and streak history, then shows a clean chat.
-  Future<void> _resetUserData() async {
-    final store = _store;
-    if (store == null) return;
+  /// Deletes everything and restarts the app like a new installation. Does not
+  /// return when it works, because the process ends.
+  Future<void> _resetApp({required bool keepModels}) async {
     try {
       _stopGeneration();
-      await _coordinator.resetChat();
-      await _withoutLessonJobs(store.resetUserData);
-      _pathPreferences = _pathPreferences.copyWith(
-        interests: const [],
-        placementDone: false,
-      );
-      await _refreshPath();
-      // Clear stale learner progress from the runtime prompt after wiping flashcards.
-      await _syncEffectiveSystemPrompt();
-      Haptics.success();
-      if (!mounted) return;
-      setState(() {
-        _conversationId = null;
-        _conversationSummary = null;
-        _messages.clear();
-        _pastChats = const [];
-        _streakCount = 0;
-        _dueFlashcards = 0;
-        _activeTool = null;
-        _pendingStudySetId = null;
-        _showSettings = false;
-        _showMenu = false;
-        _showStreak = false;
-        _modelOpen = false;
-        _pendingAttachments.clear();
-        _restoreContext = false;
-        _nativeContextTokens = 0;
-        _chatViewRevision++;
-        _navDirection = 1;
-      });
-      _showMessage(context.l10n.t('All user data was reset.'));
+      await const MethodChannel(
+        'app.tutor/app',
+      ).invokeMethod<void>('reset', {'keepModels': keepModels});
     } catch (error) {
       Haptics.warning();
       _showProblem('Could not reset user data: {error}', error);
@@ -2391,7 +2363,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                               onResetSystemPrompt: _resetSystemPrompt,
                               onDeleteModel: _deleteModel,
                               onRestartOnboarding: _restartOnboarding,
-                              onResetUserData: _resetUserData,
+                              onResetApp: _resetApp,
                               onResetPath: _resetPathMode,
                               pathModelId: _pathModelId,
                               onChoosePathModel: _setPathModel,
