@@ -104,6 +104,7 @@ class PathSnapshot {
     required this.nodes,
     required this.completed,
     required this.total,
+    this.lessons = const {},
     this.wordStats = const {},
     this.attempts = const [],
     this.reviewWords = const [],
@@ -122,6 +123,9 @@ class PathSnapshot {
   final List<PathNodeSnapshot> nodes;
   final int completed;
   final int total;
+
+  /// Stored rows by lesson id, including generated content.
+  final Map<String, PathLessonProgress> lessons;
   final Map<String, PathWordStat> wordStats;
   final List<PathLessonAttempt> attempts;
 
@@ -406,6 +410,7 @@ abstract final class PathProgress {
       nodes: snapshots,
       completed: completed,
       total: flatNodes.length,
+      lessons: Map.unmodifiable(progress),
       wordStats: Map.unmodifiable(wordStats),
       attempts: List.unmodifiable(sortedAttempts),
       reviewWords: reviewWords,

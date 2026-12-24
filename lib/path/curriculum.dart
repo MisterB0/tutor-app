@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import 'lesson_validator.dart';
 import 'path_models.dart';
 
 /// Loads the fixed Story path content from `assets/path/curriculum.json`.
@@ -141,6 +142,47 @@ extension PathCurriculumContent on PathCurriculum {
       if (source != null && source.dialogue.isNotEmpty) return source.dialogue;
     }
     return const [];
+  }
+
+  /// The sentences and dialogue a lesson is really built from.
+  ///
+  /// Checked AI sentences come first and fixed ones fill the remaining places,
+  /// starting with those for words the AI sentences leave out. Kana, review and
+  /// flagged lessons, and anything unreadable, use the fixed content.
+  PathLessonContent contentFor(PathNode node, [PathLessonProgress? progress]) {
+    final fixed = PathLessonContent(
+      sentences: sentencesFor(node),
+      dialogue: dialogueFor(node),
+    );
+    if (!node.isPersonalizable ||
+        progress == null ||
+        progress.lessonId != node.id ||
+        progress.flagged ||
+        !progress.hasAiContent) {
+      return fixed;
+    }
+    final ai = progress.aiContent;
+    if (ai == null || ai.sentences.length < LessonValidator.minSentences) {
+      return fixed;
+    }
+    final sentences = [...ai.sentences];
+    final used = {for (final s in sentences) LessonValidator.compact(s.ja)};
+    final covered = {for (final s in sentences) ...s.wordIds};
+    bool addsWord(PathSentence s) => s.wordIds.any((id) => !covered.contains(id));
+    final fill = [
+      ...fixed.sentences.where(addsWord),
+      ...fixed.sentences.where((sentence) => !addsWord(sentence)),
+    ];
+    for (final sentence in fill) {
+      if (sentences.length >= fixed.sentences.length) break;
+      if (used.add(LessonValidator.compact(sentence.ja))) {
+        sentences.add(sentence);
+      }
+    }
+    return PathLessonContent(
+      sentences: List.unmodifiable(sentences),
+      dialogue: ai.dialogue.isEmpty ? fixed.dialogue : ai.dialogue,
+    );
   }
 
   /// Grammar notes shown before a review node's exercises.

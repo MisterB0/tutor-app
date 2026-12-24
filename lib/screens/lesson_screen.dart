@@ -32,6 +32,7 @@ class LessonScreen extends StatefulWidget {
     required this.onRecordActivity,
     this.attemptCount = 0,
     this.wordStats = const {},
+    this.progress,
     super.key,
   });
 
@@ -48,6 +49,10 @@ class LessonScreen extends StatefulWidget {
   /// Word mastery snapshot used to prioritise weak words in the exercises.
   final Map<String, PathWordStat> wordStats;
 
+  /// Stored row of this lesson. Its checked AI sentences, if any, replace the
+  /// fixed ones.
+  final PathLessonProgress? progress;
+
   @override
   State<LessonScreen> createState() => _LessonScreenState();
 }
@@ -56,6 +61,7 @@ class _LessonScreenState extends State<LessonScreen> {
   late PathNode _activeNode;
   late Map<String, PathWordStat> _activeWordStats;
   late int _attemptCount;
+  PathLessonProgress? _progressRow;
   late List<PathExercise> _exercises;
   final List<PathExercise> _repeatQueue = [];
   late DateTime _startTime = DateTime.now();
@@ -95,22 +101,89 @@ class _LessonScreenState extends State<LessonScreen> {
     _activeNode = widget.node;
     _activeWordStats = widget.wordStats;
     _attemptCount = widget.attemptCount;
+    _progressRow = widget.progress;
     _exercises = _buildExercises();
     _loadPreferences();
     _restoreSession();
     _initExerciseState();
   }
 
-  List<PathExercise> _buildExercises() => LessonBuilder.build(
-    node: _activeNode,
-    words: widget.curriculum.wordsFor(_activeNode),
-    sentences: widget.curriculum.sentencesFor(_activeNode),
-    dialogue: widget.curriculum.dialogueFor(_activeNode),
-    knownWords: widget.curriculum.knownWordsBefore(_activeNode),
-    listeningAvailable: true,
-    attemptCount: _attemptCount,
-    wordStats: _activeWordStats,
-  );
+  List<PathExercise> _buildExercises() {
+    final content = widget.curriculum.contentFor(_activeNode, _progressRow);
+    return LessonBuilder.build(
+      node: _activeNode,
+      words: widget.curriculum.wordsFor(_activeNode),
+      sentences: content.sentences,
+      dialogue: content.dialogue,
+      knownWords: widget.curriculum.knownWordsBefore(_activeNode),
+      listeningAvailable: true,
+      attemptCount: _attemptCount,
+      wordStats: _activeWordStats,
+    );
+  }
+
+  /// Whether [exercise] shows text the model wrote, which can be reported.
+  bool _isGenerated(PathExercise exercise) => switch (exercise) {
+    PathSentenceExercise(:final sentence) ||
+    PathClozeExercise(:final sentence) => !widget.curriculum
+        .sentencesFor(_activeNode)
+        .any((fixed) => fixed.ja == sentence.ja),
+    PathDialogueExercise(:final lines) => !identical(
+      lines,
+      widget.curriculum.dialogueFor(_activeNode),
+    ),
+    _ => false,
+  };
+
+  /// Drops the generated text of this lesson for good. Finished steps stay as
+  /// they are; the current one and everything after it use the fixed text.
+  void _reportGenerated() {
+    final current = _currentExercise;
+    if (_saving || current == null || !_isGenerated(current)) return;
+    Haptics.tap();
+    unawaited(widget.store.flagPathLesson(_activeNode.id));
+    var stepGone = false;
+    setState(() {
+      _progressRow = null;
+      final fixed = {
+        for (final exercise in _buildExercises()) exercise.id: exercise,
+      };
+      PathExercise? swap(PathExercise exercise) =>
+          _isGenerated(exercise) ? fixed[exercise.id] : exercise;
+
+      // A mistake in a faulty sentence is not the learner's mistake.
+      final queued = _repeatQueue.length;
+      _repeatQueue.removeWhere((exercise) => exercise.id == current.id);
+      if (_repeatQueue.length < queued) {
+        _firstAttemptMistakes--;
+        _totalMistakes--;
+      }
+      final repeats = [for (final exercise in _repeatQueue) ?swap(exercise)];
+      _repeatQueue
+        ..clear()
+        ..addAll(repeats);
+      _exercises = [
+        ..._exercises.take(_currentIndex),
+        for (final exercise in _exercises.skip(_currentIndex)) ?swap(exercise),
+      ];
+      if (_currentIndex >= _exercises.length) {
+        stepGone = true;
+        _currentIndex = _exercises.length - 1;
+      }
+      _initExerciseState();
+    });
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            context.l10n.t('Thanks. This lesson now uses the standard text.'),
+          ),
+        ),
+      );
+    if (stepGone) _onNext();
+  }
 
   /// Restores a saved in-flight session so the Continue card resumes at the
   /// exercise where the learner left off.
@@ -332,7 +405,29 @@ class _LessonScreenState extends State<LessonScreen> {
         onRomajiToggle: _toggleRomaji,
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(ExpressiveMetrics.pageHorizontal),
-          child: _buildExerciseContent(context, exercise),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildExerciseContent(context, exercise),
+              if (_isGenerated(exercise))
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    onPressed: _reportGenerated,
+                    icon: const Icon(Icons.flag_outlined, size: 16),
+                    label: Text(context.l10n.t('Report a mistake')),
+                    style: TextButton.styleFrom(
+                      foregroundColor: context.scheme.onSurfaceVariant,
+                      minimumSize: const Size(
+                        ExpressiveMetrics.minTouchTarget,
+                        ExpressiveMetrics.minTouchTarget,
+                      ),
+                      textStyle: ExpressiveMetrics.subtitle(context),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
         bottomBar: _buildBottomBar(context, exercise),
       ),

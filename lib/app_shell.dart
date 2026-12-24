@@ -1816,6 +1816,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
         onRecordActivity: _recordLearningActivity,
         attemptCount: attemptCount,
         wordStats: _pathSnapshot?.wordStats ?? const {},
+        progress: _pathSnapshot?.lessons[_activeLessonNode!.id],
       );
     }
     if (_activeTool == 'Placement' && _pathCurriculum != null) {
