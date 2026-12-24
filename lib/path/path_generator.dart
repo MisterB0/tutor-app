@@ -15,6 +15,7 @@ class PathLessonRequest {
     required this.examples,
     required this.interests,
     required this.level,
+    required this.notes,
     required this.maxSentenceLength,
     required this.allowKanji,
     required this.allowKatakana,
@@ -32,6 +33,9 @@ class PathLessonRequest {
   final List<PathSentence> examples;
   final List<String> interests;
   final String level;
+
+  /// What the learner said about their difficulties in the placement.
+  final String notes;
   final int maxSentenceLength;
   final bool allowKanji;
   final bool allowKatakana;
@@ -45,6 +49,7 @@ class PathLessonRequest {
     required DateTime now,
     List<String> interests = const [],
     String level = '',
+    String notes = '',
   }) {
     final newWords = curriculum.wordsFor(node);
     final newIds = {for (final word in newWords) word.id};
@@ -76,6 +81,7 @@ class PathLessonRequest {
       examples: curriculum.sentencesFor(node).take(2).toList(growable: false),
       interests: [for (final interest in interests) _short(interest)],
       level: _short(level),
+      notes: _short(notes, 220),
       maxSentenceLength: (curriculum.unitById(node.unitId)?.order ?? 1) <= 4
           ? 25
           : 40,
@@ -95,9 +101,9 @@ class PathLessonRequest {
   }
 
   /// Settings are free text; keep them to one short line.
-  static String _short(String text) {
+  static String _short(String text, [int length = 60]) {
     final line = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-    return line.length <= 60 ? line : line.substring(0, 60);
+    return line.length <= length ? line : line.substring(0, length);
   }
 }
 
@@ -120,6 +126,8 @@ abstract final class PathGenerator {
       'Write 8 short Japanese sentences and 1 dialogue with 4 lines '
           'for one lesson.',
       if (request.level.isNotEmpty) 'Learner level: ${request.level}',
+      if (request.notes.isNotEmpty)
+        'About the learner, for choosing helpful sentences: ${request.notes}',
       if (request.interests.isNotEmpty)
         'The learner likes: ${request.interests.join(', ')}. '
             'Use these topics where they fit.',
@@ -140,13 +148,17 @@ abstract final class PathGenerator {
           '- ${sentence.ja} = ${sentence.en}',
       ],
       'Rules:',
-      '- Every sentence contains at least one listed word exactly as written.',
+      '- Every line in "sentences" is one complete, natural sentence that a '
+          'Japanese speaker would really say.',
+      '- Every sentence contains at least one listed word. Verbs and '
+          'adjectives may be conjugated; use the polite ます and です forms.',
       '- "word_ids" holds only the ids of the listed words in that sentence.',
       '- Apart from the listed words, use only very common beginner words.',
       '- $script',
       '- Put a space between phrases, as in わたしは がくせいです。',
       '- At most ${request.maxSentenceLength} characters per sentence.',
-      '- "reading" is the same sentence in kana. "en" is its English meaning.',
+      '- "reading" is the same sentence in kana. "en" is its meaning, '
+          'always in English, whatever language the grammar goal is in.',
       '- All 8 sentences are different.',
       '- The dialogue alternates between speaker A and speaker B.',
       'Answer only with JSON in this structure:',
@@ -171,6 +183,63 @@ abstract final class PathGenerator {
       allowedWords: request.allowedWords,
       maxSentenceLength: request.maxSentenceLength,
       allowKanji: request.allowKanji,
+    );
+  }
+
+  static const String proofreadSystemPrompt =
+      'You are a strict Japanese proofreader. You answer with exactly one JSON '
+      'object and nothing else.';
+
+  /// Lets the model check [content] with fresh eyes, in a conversation of its
+  /// own. It can only remove text: sentences it does not clearly approve are
+  /// dropped, and a dialogue goes as a whole. Null when too little is left.
+  ///
+  /// The validator cannot see wrong particles, counters or invented words. A
+  /// small model makes such mistakes often, but finds most of them again.
+  static Future<PathLessonContent?> proofread(
+    PathLessonContent content,
+    AskModel ask,
+  ) async {
+    final lines = [
+      for (final sentence in content.sentences) (sentence.ja, sentence.en),
+      for (final line in content.dialogue) (line.ja, line.en),
+    ];
+    final prompt = [
+      'A learner will study these sentences. Check each one for wrong '
+          'particles, wrong counters or numbers, invented words, a verb that '
+          'does not fit its object, and a translation that does not match.',
+      for (final (index, (ja, en)) in lines.indexed) '${index + 1}. $ja = $en',
+      '',
+      'Judge every sentence. Answer as JSON, with "problem" in at most 8 '
+          'English words or empty:',
+      '{"checks":[{"n":1,"problem":"","ok":true}]}',
+    ].join('\n');
+    final checks = decodeJsonObject(await ask(prompt))?['checks'];
+    if (checks is! List) return null;
+    final verdicts = <int, bool>{};
+    for (final check in checks.whereType<Map<String, dynamic>>()) {
+      final number = int.tryParse('${check['n']}');
+      if (number == null) continue;
+      verdicts[number - 1] =
+          check['ok'] == true && (verdicts[number - 1] ?? true);
+    }
+    bool approved(int index) => verdicts[index] ?? false;
+
+    final count = content.sentences.length;
+    final sentences = [
+      for (final (index, sentence) in content.sentences.indexed)
+        if (approved(index)) sentence,
+    ];
+    if (sentences.length < LessonValidator.minSentences) return null;
+    return PathLessonContent(
+      sentences: sentences,
+      dialogue:
+          [
+            for (var i = 0; i < content.dialogue.length; i++)
+              approved(count + i),
+          ].every((ok) => ok)
+          ? content.dialogue
+          : const [],
     );
   }
 }

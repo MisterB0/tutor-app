@@ -9,6 +9,7 @@ import 'package:tutor_app/screens/chat_screen.dart';
 import 'package:tutor_app/screens/menu_screen.dart';
 import 'package:tutor_app/screens/settings_overlay.dart';
 import 'package:tutor_app/theme/app_theme.dart';
+import 'package:tutor_app/widgets/app_top_bar.dart';
 import 'package:tutor_app/widgets/expressive_components.dart';
 import 'package:tutor_app/widgets/expressive_progress.dart';
 
@@ -17,6 +18,28 @@ double contrast(Color a, Color b) {
   final lb = b.computeLuminance();
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
+
+SettingsOverlay _settings() => SettingsOverlay(
+  externalApiEnabled: false,
+  streakEnabled: true,
+  wifiEnabled: false,
+  systemPromptCustomized: false,
+  systemPrompt: '',
+  installedModels: const [],
+  selectedTheme: AppThemeId.sakura,
+  appearance: AppAppearance.system,
+  onClose: () {},
+  onExternalApiChanged: (_) {},
+  onStreakChanged: (_) {},
+  onWifiChanged: (_) {},
+  onMessage: (_) {},
+  onThemeSelected: (_) {},
+  onAppearanceSelected: (_) {},
+  onSaveSystemPrompt: (_) {},
+  onResetSystemPrompt: () {},
+  onDeleteModel: (_) {},
+  onRestartOnboarding: () {},
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -180,7 +203,6 @@ void main() {
               theme: AppThemes.build(id, brightness),
               home: Scaffold(
                 body: SettingsOverlay(
-                  designHeight: 1000,
                   externalApiEnabled: false,
                   streakEnabled: true,
                   wifiEnabled: false,
@@ -261,13 +283,105 @@ void main() {
     }
   });
 
+  testWidgets('the settings bar lies exactly on the menu bar', (tester) async {
+    Future<(Rect, Offset)> bar(Widget page) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppThemes.build(AppThemeId.sakura, Brightness.light),
+          home: Scaffold(body: page),
+        ),
+      );
+      await tester.pump();
+      final title = find.byType(PageTitleBar);
+      final box = find.descendant(
+        of: title,
+        matching: find.byType(DecoratedBox),
+      );
+      return (
+        tester.getRect(box.first),
+        tester.getCenter(find.byIcon(Icons.close_rounded)),
+      );
+    }
+
+    final menu = await bar(
+      MenuScreen(
+        onClose: () {},
+        onSelect: (_) {},
+        pastChats: const [],
+        onOpenChat: (_) {},
+      ),
+    );
+    final settings = await bar(_settings());
+    expect(settings, menu);
+    final (rect, close) = menu;
+    expect(close.dy, rect.center.dy);
+    expect(rect.right - close.dx, rect.height / 2);
+  });
+
+  testWidgets('the external API row scrolls with the other settings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppThemes.build(AppThemeId.sakura, Brightness.light),
+        home: Scaffold(body: _settings()),
+      ),
+    );
+    await tester.pump();
+    final api = find.text('Use External AI API');
+    final before = tester.getTopLeft(api).dy;
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -120));
+    await tester.pump();
+    expect(tester.getTopLeft(api).dy, lessThan(before));
+  });
+
+  testWidgets('the due badge sits at the right edge without covering text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppThemes.build(AppThemeId.sakura, Brightness.light),
+        home: Builder(
+          builder: (context) => Localizations.override(
+            context: context,
+            locale: const Locale('de'),
+            delegates: const [AppLocalizations.delegate],
+            child: Scaffold(
+              body: MenuScreen(
+                onClose: () {},
+                onSelect: (_) {},
+                pastChats: const [],
+                onOpenChat: (_) {},
+                dueCount: 128,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final label = tester.getRect(find.text('Karteikarten'));
+    final badge = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('128 fällig'),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    expect(badge.right, 402 - AppTopBar.sideInset);
+    expect(badge.left, greaterThan(label.right));
+  });
+
   testWidgets('settings rows fit with the API fields expanded', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppThemes.build(AppThemeId.sakura, Brightness.light),
         home: Scaffold(
           body: SettingsOverlay(
-            designHeight: 1000,
             externalApiEnabled: true,
             streakEnabled: true,
             wifiEnabled: false,
@@ -320,7 +434,6 @@ void main() {
             ],
             child: Scaffold(
               body: SettingsOverlay(
-                designHeight: 1000,
                 externalApiEnabled: true,
                 streakEnabled: true,
                 wifiEnabled: false,
@@ -368,7 +481,6 @@ void main() {
           themeMode: controller.mode,
           home: Scaffold(
             body: SettingsOverlay(
-              designHeight: 1000,
               externalApiEnabled: false,
               streakEnabled: true,
               wifiEnabled: false,

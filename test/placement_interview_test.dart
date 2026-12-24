@@ -1,0 +1,288 @@
+import 'dart:convert';
+import 'dart:io';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:tutor_app/path/curriculum.dart';
+import 'package:tutor_app/path/path_generator.dart';
+import 'package:tutor_app/path/path_models.dart';
+import 'package:tutor_app/path/placement.dart';
+import 'package:tutor_app/path/placement_interview.dart';
+import 'package:tutor_app/screens/placement_chat_screen.dart';
+import 'package:tutor_app/theme/app_theme.dart';
+
+/// Answers requests in order. An Exception in the list is thrown.
+class _FakeTutor {
+  final List<Object> replies = [];
+  final List<String> prompts = [];
+  final List<String> systemPrompts = [];
+
+  Future<String> ask({
+    required String systemPrompt,
+    required String prompt,
+    void Function(String text)? onText,
+  }) async {
+    systemPrompts.add(systemPrompt);
+    prompts.add(prompt);
+    final reply = replies.isEmpty
+        ? 'Question ${prompts.length}?'
+        : replies.removeAt(0);
+    if (reply is Exception) throw reply;
+    onText?.call('$reply');
+    return '$reply';
+  }
+}
+
+void main() {
+  late PathCurriculum curriculum;
+  setUpAll(() {
+    curriculum = Curriculum.parse(
+      File(Curriculum.assetPath).readAsStringSync(),
+    );
+  });
+
+  PlacementResult resultFrom(Map<String, dynamic> json) =>
+      PlacementInterview.resultFrom(curriculum, json);
+
+  group('starting point', () {
+    String start(Map<String, dynamic> json) => resultFrom(json).startUnit.id;
+
+    test('is the first unit the learner does not know', () {
+      final words = [
+        for (final check in PlacementInterview.checksFor(curriculum))
+          check.word.writing,
+      ];
+      expect(
+        PlacementInterview.checksFor(curriculum).map((check) => check.unit.id),
+        ['u3', 'u6', 'u8'],
+      );
+      expect(start({'hiragana': 'some', 'known_words': words}), 'u1');
+      expect(start({'hiragana': 'all'}), 'u2');
+      expect(start({'hiragana': 'all', 'known_words': ['ねこ']}), 'u2');
+      final one = {'hiragana': 'all', 'known_words': words.take(1).toList()};
+      expect(start({...one, 'katakana': 'some'}), 'u4');
+      expect(start({...one, 'katakana': 'all'}), 'u5');
+      expect(
+        start({...one, 'katakana': 'all', 'known_words': [words[1]]}),
+        'u7',
+      );
+    });
+
+    test('ends at the last unit', () {
+      final result = resultFrom({
+        'hiragana': 'ALL',
+        'katakana': 'all',
+        'known_words': [
+          for (final check in PlacementInterview.checksFor(curriculum))
+            check.word.writing,
+        ],
+      });
+      expect(result.startUnit.id, 'u8');
+      expect(result.level, PlacementLevel.advanced);
+    });
+
+    test('is the beginning when the summary is empty or odd', () {
+      for (final json in <Map<String, dynamic>>[
+        {},
+        {'hiragana': 3, 'known_words': 'わたし', 'interests': 'food', 'goal': 1},
+        {'hiragana': 'yes', 'known_words': [null, 7]},
+      ]) {
+        final result = resultFrom(json);
+        expect(result.startUnit.id, 'u1');
+        expect(result.level, PlacementLevel.beginner);
+        expect(result.interests, isEmpty);
+      }
+    });
+
+    test('keeps interests and notes short and safe to store', () {
+      final result = resultFrom({
+        'interests': ['food, drinks', '', 'a', 'b', 'c', 'd', 'e'],
+        'goal': 'watch anime\nwithout subtitles',
+        'difficulties': 'x' * 500,
+        'learning_style': 'examples',
+      });
+      expect(result.interests, hasLength(5));
+      expect(result.interests.every((topic) => !topic.contains(',')), isTrue);
+      expect(result.goal, 'watch anime without subtitles');
+      expect(result.notes.length, lessThan(260));
+      expect(result.notes, contains('examples'));
+    });
+
+    test('the notes reach the lesson prompt', () {
+      final prompt = PathGenerator.buildPrompt(
+        PathLessonRequest.compose(
+          curriculum: curriculum,
+          node: curriculum.nodeById('u3_l1')!,
+          wordStats: const {},
+          now: DateTime(2026, 12, 24),
+          notes: 'Finds difficult: particles',
+        ),
+      );
+      expect(prompt, contains('Finds difficult: particles'));
+    });
+  });
+
+  group('interview', () {
+    late _FakeTutor tutor;
+    late PlacementInterview interview;
+    setUp(() {
+      tutor = _FakeTutor();
+      interview = PlacementInterview(
+        curriculum: curriculum,
+        language: 'German',
+        ask: tutor.ask,
+      );
+    });
+
+    test('carries every answer and ends with a result', () async {
+      await interview.start();
+      expect(interview.phase, InterviewPhase.waiting);
+      expect(tutor.systemPrompts.first, contains('German'));
+      for (var i = 1; i < PlacementInterview.maxAnswers; i++) {
+        await interview.answer('answer $i');
+        expect(tutor.prompts.last, contains('Learner: answer $i'));
+      }
+      // The third question asks for the first check word.
+      expect(tutor.prompts[2], contains('the word わたし'));
+      tutor.replies.add(jsonEncode({'hiragana': 'all'}));
+      await interview.answer('last answer');
+      expect(interview.phase, InterviewPhase.finished);
+      expect(interview.result!.startUnit.id, 'u2');
+      expect(interview.progress, 1);
+    });
+
+    test('only judges words the tutor really asked about', () async {
+      await interview.start();
+      await interview.answer('one');
+      tutor.replies.add('Was bedeutet わたし?');
+      await interview.answer('two');
+      await interview.answer('Ich');
+      expect(tutor.prompts.last, contains('You just asked about わたし'));
+      await interview.answer('Beispiele');
+      expect(tutor.prompts.last, isNot(contains('You just asked about')));
+      tutor.replies.add('{}');
+      await interview.finish();
+      expect(
+        tutor.prompts.last,
+        contains('わたし means "I". The learner answered: "Ich"'),
+      );
+    });
+
+    test('cleans up the role name and markdown', () async {
+      tutor.replies.add('Tutor: **Hallo!** Warum Japanisch?');
+      await interview.start();
+      expect(interview.messages.single.text, 'Hallo! Warum Japanisch?');
+    });
+
+    test('can be ended early, but not before two answers', () async {
+      await interview.start();
+      await interview.answer('one');
+      expect(interview.canFinish, isFalse);
+      await interview.answer('two');
+      expect(interview.canFinish, isTrue);
+      tutor.replies.add('{}');
+      await interview.finish();
+      expect(interview.result!.startUnit.id, 'u1');
+    });
+
+    test('a failed question is repeated without losing answers', () async {
+      await interview.start();
+      tutor.replies.add(Exception('out of memory'));
+      await interview.answer('kept');
+      expect(interview.phase, InterviewPhase.failed);
+      await interview.retry();
+      expect(interview.phase, InterviewPhase.waiting);
+      expect(interview.answers, 1);
+      expect(tutor.prompts.last, contains('Learner: kept'));
+    });
+
+    test('a broken summary gets one repair and can be retried', () async {
+      await interview.start();
+      await interview.answer('one');
+      await interview.answer('two');
+      tutor.replies.addAll(['no JSON', 'still none']);
+      await interview.finish();
+      expect(interview.phase, InterviewPhase.failed);
+      tutor.replies.addAll(['no JSON', '{"hiragana":"all"}']);
+      await interview.retry();
+      expect(interview.result!.startUnit.id, 'u2');
+    });
+  });
+
+  group('placement chat', () {
+    Widget app(
+      _FakeTutor tutor, {
+      ValueChanged<PlacementResult>? onCompleted,
+      VoidCallback? onQuick,
+      double textScale = 1,
+      Size size = const Size(402, 860),
+    }) => MaterialApp(
+      theme: AppThemes.build(AppThemeId.sakura, Brightness.light),
+      home: MediaQuery(
+        data: MediaQueryData(
+          size: size,
+          disableAnimations: true,
+          textScaler: TextScaler.linear(textScale),
+        ),
+        child: PlacementChatScreen(
+          curriculum: curriculum,
+          ask: tutor.ask,
+          onCompleted: onCompleted ?? (_) {},
+          onUseQuickTest: onQuick ?? () {},
+          onBack: () {},
+        ),
+      ),
+    );
+
+    testWidgets('leads from the first question to the path', (tester) async {
+      final tutor = _FakeTutor();
+      PlacementResult? done;
+      await tester.pumpWidget(app(tutor, onCompleted: (r) => done = r));
+      await tester.pumpAndSettle();
+      expect(find.text('Question 1?'), findsOneWidget);
+
+      for (final text in ['Hallo', 'Etwas']) {
+        await tester.enterText(find.byType(TextField), text);
+        await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+        await tester.pumpAndSettle();
+        expect(find.text(text), findsOneWidget);
+      }
+      tutor.replies.add('{"hiragana":"all"}');
+      await tester.tap(find.text('Finish now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unit 2: Begrüßungen'), findsOneWidget);
+      await tester.tap(find.text('Start my path'));
+      expect(done?.startUnit.id, 'u2');
+    });
+
+    testWidgets('offers the quick test at the start and after an error', (
+      tester,
+    ) async {
+      final tutor = _FakeTutor()..replies.add(Exception('no model'));
+      var quick = 0;
+      await tester.pumpWidget(app(tutor, onQuick: () => quick++));
+      await tester.pumpAndSettle();
+      expect(find.text('Try again'), findsOneWidget);
+      await tester.tap(find.text('Take the quick test instead'));
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Question 2?'), findsOneWidget);
+      await tester.tap(find.text('Take the quick test instead'));
+      expect(quick, 2);
+    });
+
+    testWidgets('fits a small screen with large text', (tester) async {
+      tester.view.physicalSize = const Size(320, 560);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final tutor = _FakeTutor()..replies.add('Lange Frage ' * 30);
+      await tester.pumpWidget(
+        app(tutor, textScale: 2, size: const Size(320, 560)),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

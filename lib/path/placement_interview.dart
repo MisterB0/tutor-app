@@ -1,0 +1,330 @@
+import 'package:flutter/foundation.dart';
+
+import '../ai/ai_json.dart';
+import 'path_models.dart';
+import 'placement.dart';
+
+/// Sends one request to the model. [onText] gets the whole text so far and
+/// starts over when a request has to be repeated.
+typedef AskInterviewer =
+    Future<String> Function({
+      required String systemPrompt,
+      required String prompt,
+      void Function(String text)? onText,
+    });
+
+enum InterviewPhase { asking, waiting, summarizing, finished, failed }
+
+class InterviewMessage {
+  const InterviewMessage({required this.fromLearner, required this.text});
+
+  final bool fromLearner;
+  final String text;
+}
+
+/// The placement as a conversation: the model asks, reacts to every answer and
+/// adapts the next question.
+///
+/// The model never picks the starting unit. It only reports facts, such as
+/// which check words the learner knew, and [resultFrom] turns those into a unit
+/// with fixed rules. The check words come from the curriculum, so the right
+/// answers are known.
+class PlacementInterview extends ChangeNotifier {
+  PlacementInterview({
+    required this.curriculum,
+    required this.language,
+    required this.ask,
+  });
+
+  final PathCurriculum curriculum;
+
+  /// English name of the language the tutor speaks.
+  final String language;
+  final AskInterviewer ask;
+
+  /// Answers after which the interview ends.
+  static const int maxAnswers = 6;
+
+  /// Answers after which the learner may end it early.
+  static const int minAnswers = 2;
+
+  final List<InterviewMessage> _messages = [];
+  InterviewPhase _phase = InterviewPhase.asking;
+  String _liveText = '';
+  PlacementResult? _result;
+  bool _finishing = false;
+  bool _disposed = false;
+
+  List<InterviewMessage> get messages => List.unmodifiable(_messages);
+  InterviewPhase get phase => _phase;
+
+  /// The message being written right now.
+  String get liveText => _liveText;
+  PlacementResult? get result => _result;
+
+  int get answers => _messages.where((message) => message.fromLearner).length;
+  double get progress => _phase == InterviewPhase.finished
+      ? 1
+      : (answers / (maxAnswers + 1)).clamp(0, 1).toDouble();
+  bool get canFinish =>
+      _phase == InterviewPhase.waiting && answers >= minAnswers;
+
+  Future<void> start() => _askNext();
+
+  Future<void> answer(String text) async {
+    final cleaned = _oneLine(text, 400);
+    if (_phase != InterviewPhase.waiting || cleaned.isEmpty) return;
+    _messages.add(InterviewMessage(fromLearner: true, text: cleaned));
+    await (answers >= maxAnswers ? _summarize() : _askNext());
+  }
+
+  /// Ends the interview with what is known so far.
+  Future<void> finish() async {
+    if (canFinish) await _summarize();
+  }
+
+  /// Repeats the step that failed. No answer is lost.
+  Future<void> retry() async {
+    if (_phase != InterviewPhase.failed) return;
+    await (_finishing ? _summarize() : _askNext());
+  }
+
+  Future<void> _askNext() async {
+    _set(InterviewPhase.asking);
+    try {
+      final reply = _clean(
+        await ask(
+          systemPrompt: _systemPrompt,
+          prompt: '$_transcript\nYour next message: $_instruction',
+          onText: (text) {
+            _liveText = _clean(text);
+            _notify();
+          },
+        ),
+      );
+      if (reply.isEmpty) throw const FormatException('Empty question');
+      _messages.add(InterviewMessage(fromLearner: false, text: reply));
+      _set(InterviewPhase.waiting);
+    } catch (error) {
+      debugPrint('[placement] question failed: $error');
+      _set(InterviewPhase.failed);
+    }
+  }
+
+  Future<void> _summarize() async {
+    _finishing = true;
+    _set(InterviewPhase.summarizing);
+    try {
+      final prompt = '$_transcript\n$_summaryRequest';
+      Future<Map<String, dynamic>?> request(String text) async =>
+          decodeJsonObject(
+            await ask(systemPrompt: _summarySystemPrompt, prompt: text),
+          );
+      final json =
+          await request(prompt) ?? await request('$prompt$jsonRepairSuffix');
+      if (json == null) throw const FormatException('No summary');
+      _result = resultFrom(curriculum, json);
+      _set(InterviewPhase.finished);
+    } catch (error) {
+      debugPrint('[placement] summary failed: $error');
+      _set(InterviewPhase.failed);
+    }
+  }
+
+  /// Turns the reported facts into a starting point. Anything missing or
+  /// unknown counts as not known, so a bad summary starts too early rather than
+  /// too late.
+  static PlacementResult resultFrom(
+    PathCurriculum curriculum,
+    Map<String, dynamic> json,
+  ) {
+    final rawKnown = json['known_words'];
+    final known = {
+      if (rawKnown is List)
+        for (final word in rawKnown) '$word'.trim(),
+    };
+    // Whoever knows a word of a later unit does not start in an earlier one.
+    var vocabularyUpTo = 0;
+    for (final check in checksFor(curriculum)) {
+      if (known.contains(check.word.writing)) {
+        vocabularyUpTo = check.unit.order;
+      }
+    }
+    bool knowsAll(String script) =>
+        '${json[script] ?? ''}'.trim().toLowerCase() == 'all';
+
+    bool isKnown(PathUnit unit) {
+      final kana = unit.nodes.where((node) => node.isKana).firstOrNull;
+      return kana == null
+          ? unit.order <= vocabularyUpTo
+          : knowsAll(kana.kanaScript ?? 'hiragana');
+    }
+
+    final start = curriculum.units.firstWhere(
+      (unit) => !isKnown(unit),
+      orElse: () => curriculum.units.last,
+    );
+    final rawInterests = json['interests'];
+    final interests = <String>{
+      if (rawInterests is List)
+        for (final interest in rawInterests)
+          // Interests are stored as one comma separated setting.
+          _oneLine('$interest'.replaceAll(',', ' '), 30),
+    }..remove('');
+    String text(String key, int length) => switch (json[key]) {
+      final String value => _oneLine(value, length),
+      final List<dynamic> values => _oneLine(values.join(', '), length),
+      _ => '',
+    };
+    final struggles = text('difficulties', 120);
+    final style = text('learning_style', 80);
+    return PlacementResult(
+      startUnit: start,
+      level: Placement.levelForOrder(start.order),
+      interests: List.unmodifiable(interests.take(5)),
+      correct: 0,
+      total: 0,
+      goal: text('goal', 100),
+      notes: [
+        if (struggles.isNotEmpty) 'Finds difficult: $struggles',
+        if (style.isNotEmpty) 'Learns best with: $style',
+      ].join('. '),
+    );
+  }
+
+  /// The words the interview asks about, from easy to hard. Every second
+  /// vocabulary unit has one, so three questions cover the whole path.
+  static List<({PathUnit unit, PathWord word})> checksFor(
+    PathCurriculum curriculum,
+  ) {
+    final all = [
+      for (final unit in curriculum.units)
+        if (unit.nodes.where((node) => node.isLesson).firstOrNull?.lesson
+            case final lesson? when lesson.words.isNotEmpty)
+          (unit: unit, word: lesson.words.first),
+    ];
+    return [for (var index = 1; index < all.length; index += 2) all[index]];
+  }
+
+  String get _systemPrompt =>
+      '''You are Tutor, a warm Japanese teacher meeting a new learner. You chat in $language to find out where the learner should start.
+
+Rules:
+- Write in $language, informally, like to a friend.
+- If the learner asked something, answer that first in one sentence.
+- Then react to what they said, and ask exactly one question.
+- At most three short sentences in total. No lists, no markdown, no romaji.
+- Never ask a question again that you have already asked.
+- Never name a level or a lesson. The app decides that later.
+
+Facts: There are 46 basic hiragana and 46 basic katakana, 92 characters together. The app teaches both step by step and has many example sentences.''';
+
+  /// What to do after 0, 1, 2 … answers. The app picks the check words, so it
+  /// knows the right answers and the questions get harder in a fixed way.
+  String get _instruction {
+    final checks = checksFor(curriculum);
+    String ask(int index, String otherwise) {
+      final check = checks.elementAtOrNull(index);
+      if (check == null) return otherwise;
+      return 'If the learner knows no Japanese yet, do not test them. $otherwise '
+          'Otherwise ask what the word ${check.word.writing} means, without '
+          'giving away the meaning.';
+    }
+
+    String judge(int index) {
+      final check = checks.elementAtOrNull(index);
+      if (check == null || _answerTo(check.word) == null) return '';
+      return 'You just asked about ${check.word.writing}. It means '
+          '"${check.word.meaning}". Say kindly whether the answer was right and '
+          'give the meaning. ';
+    }
+
+    return switch (answers) {
+      0 => 'Greet the learner and ask why they want to learn Japanese.',
+      1 =>
+        'Ask what they already know, and whether they can read hiragana and '
+            'katakana completely.',
+      2 => ask(0, 'Ask what they look forward to most.'),
+      3 => judge(0) + ask(1, 'Ask what they expect to be hard.'),
+      4 => judge(1) + ask(2, 'Ask how they like to learn.'),
+      _ =>
+        '${judge(2)}Ask which topics they would enjoy in lessons, such as '
+            'food, travel, games or work.',
+    };
+  }
+
+  /// What the learner said when the tutor asked about [word], or null when it
+  /// was never asked.
+  String? _answerTo(PathWord word) {
+    for (var index = 1; index < _messages.length; index++) {
+      final question = _messages[index - 1];
+      if (_messages[index].fromLearner &&
+          !question.fromLearner &&
+          question.text.contains(word.writing) &&
+          question.text.contains('?')) {
+        return _messages[index].text;
+      }
+    }
+    return null;
+  }
+
+  String get _transcript => _messages.isEmpty
+      ? 'The conversation starts now.'
+      : [
+          'Conversation so far:',
+          for (final message in _messages)
+            '${message.fromLearner ? 'Learner' : 'Tutor'}: ${message.text}',
+          '',
+        ].join('\n');
+
+  static const _summarySystemPrompt =
+      'You extract facts from a conversation. You answer with exactly one JSON '
+      'object and nothing else. You never guess: what was not said is unknown.';
+
+  List<String> get _checkAnswers => [
+    for (final check in checksFor(curriculum))
+      if (_answerTo(check.word) case final answer?)
+        '- ${check.word.writing} means "${check.word.meaning}". '
+            'The learner answered: "$answer"',
+  ];
+
+  String get _summaryRequest =>
+      '''Check questions:
+${_checkAnswers.isEmpty ? 'none' : _checkAnswers.join('\n')}
+
+Summarise the learner as JSON with this structure:
+{"hiragana":"none|some|all","katakana":"none|some|all","known_words":[],"goal":"","interests":[""],"difficulties":"","learning_style":""}
+
+- "hiragana" and "katakana": "all" only if the learner said they can read it completely.
+- "known_words": the words from the check questions whose answer gives the right meaning. An answer like "no idea" is wrong. Empty if there are none.
+- "goal", "difficulties", "learning_style": a few English words from what the learner said, or "".
+- "interests": up to 5 topics in English, one or two words each.''';
+
+  static String _oneLine(String text, int length) {
+    final line = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return line.length <= length ? line : line.substring(0, length).trim();
+  }
+
+  /// Small models sometimes add their role or markdown.
+  static String _clean(String text) => text
+      .replaceAll(RegExp(r'[*_#`]+'), '')
+      .trimLeft()
+      .replaceFirst(RegExp(r'^Tutor:\s*'), '')
+      .trim();
+
+  void _set(InterviewPhase phase) {
+    _phase = phase;
+    _liveText = '';
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

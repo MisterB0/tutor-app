@@ -415,3 +415,30 @@ TextStyle expressiveHeadline(BuildContext context, {double size = 40}) =>
       fontWeight: FontWeight.w800,
       letterSpacing: -0.5,
     );
+
+/// Animates its own height and width to fit [child].
+///
+/// [AnimatedSize] cannot run with a zero duration, so the child is shown
+/// directly when the system asks to reduce motion.
+class SmoothSize extends StatelessWidget {
+  const SmoothSize({
+    required this.child,
+    this.duration = const Duration(milliseconds: 280),
+    this.alignment = Alignment.topCenter,
+    super.key,
+  });
+
+  final Widget child;
+  final Duration duration;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? child
+      : AnimatedSize(
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          alignment: alignment,
+          child: child,
+        );
+}

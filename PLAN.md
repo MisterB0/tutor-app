@@ -128,3 +128,9 @@ Schrittweise, nach jedem Schritt testen:
 - [x] Ring um Lektionen mit fälliger Wiederholung in der Themefarbe
 - [x] `PageMorph` baut die verlassene Seite nicht mehr neu auf (Scrollposition bleibt, weniger Ruckler)
 - [ ] Auf dem Handy ansehen
+
+## Version 1.4.4 (24.12.2026)
+- [x] Einstellungen: Kopf-Bubble deckungsgleich mit dem Menü, einheitliche Abstände, alles in einem Scrollbereich
+- [x] Menü: Fällig-Anzeige bündig rechts, X mittig in der Bubble
+- [~] Pfad-Einstieg als Chat mit dem Tutor; Fragen mit Gemma E4B (Ollama) auf dem PC erprobt, noch nicht auf dem Handy
+- [~] Zweiter KI-Durchgang prüft Lektionssätze: am PC bestanden 17 von 24 Lektionen im ersten Versuch, einzelne holprige Sätze bleiben

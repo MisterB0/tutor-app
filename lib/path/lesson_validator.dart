@@ -1,3 +1,4 @@
+import '../dictionary/japanese_query.dart';
 import 'path_models.dart';
 
 /// Checks AI-written lesson content before it may replace the fixed content.
@@ -58,6 +59,11 @@ abstract final class LessonValidator {
 
     final ja = compact(text.ja);
     final reading = compact(text.reading);
+    // Lessons teach verbs as たべる, but sentences need たべます.
+    final baseForms = {
+      for (final part in '${text.ja} ${text.reading}'.split(' '))
+        ...deinflectJapanese(part.replaceAll(_punctuation, '')),
+    };
     final used = <String>{};
     for (final rawId in rawIds) {
       final id = '$rawId'.trim();
@@ -67,7 +73,9 @@ abstract final class LessonValidator {
       // never credit a word the learner did not see.
       if (_contains(ja, word.writing) ||
           _contains(ja, word.reading) ||
-          _contains(reading, word.reading)) {
+          _contains(reading, word.reading) ||
+          baseForms.contains(compact(word.writing)) ||
+          baseForms.contains(compact(word.reading))) {
         used.add(id);
       }
     }
@@ -120,9 +128,12 @@ abstract final class LessonValidator {
     var reading = _normalize(rawReading);
     final en = rawEn.trim();
     if (ja.isEmpty || reading.isEmpty || en.isEmpty) return null;
+    if (_japanese.hasMatch(en)) return null;
     if (_foreignLetter.hasMatch(ja) || _foreignLetter.hasMatch(reading)) {
       return null;
     }
+    // 「なまえは です」: a small model sometimes leaves the word out.
+    if (_missingWord.hasMatch(ja)) return null;
     if (!_japanese.hasMatch(ja) || _kanji.hasMatch(reading)) return null;
     final hasKanji = _kanji.hasMatch(ja);
     if (hasKanji && !allowKanji) return null;
@@ -132,7 +143,7 @@ abstract final class LessonValidator {
     // Text without kanji is its own reading. Copying it removes a common
     // source of wrong romaji.
     if (!hasKanji) reading = ja.replaceFirst(RegExp(r'[。．.]$'), '');
-    return (ja: ja, reading: reading, en: en);
+    return (ja: ja, reading: reading, en: en[0].toUpperCase() + en.substring(1));
   }
 
   static bool _contains(String text, String word) {
@@ -140,13 +151,29 @@ abstract final class LessonValidator {
     return needle.isNotEmpty && text.contains(needle);
   }
 
-  static String _normalize(String text) =>
-      text.trim().replaceAll(RegExp(r'\s+'), ' ');
+  /// Single spaces, and particles attached to the word before them as in the
+  /// fixed lessons: 「わたし は がくせい です。」 becomes 「わたしは がくせいです。」.
+  static String _normalize(String text) => text
+      .trim()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(RegExp(r' (?=[。、！？])'), '')
+      .replaceAllMapped(
+        RegExp(
+          r'(?<=[^\s。、！？]) (?=(?:は|が|を|に|へ|で|と|も|の|か|ですか|です|でした)(?:[\s。、！？]|$))',
+        ),
+        (_) => '',
+      );
 
   /// [text] without spaces, for comparisons.
   static String compact(String text) => text.replaceAll(RegExp(r'\s+'), '');
 
   static bool hasKanji(String text) => _kanji.hasMatch(text);
+
+  static final RegExp _punctuation = RegExp(r'[。、！？「」]');
+
+  static final RegExp _missingWord = RegExp(
+    r'(?:^|\s|。)(?:です|ですか)(?:[。？]|$)|[^\s]+[はがを]です|[はがを][。？]?$',
+  );
 
   static final RegExp _kanji = RegExp(r'\p{Script=Han}', unicode: true);
 

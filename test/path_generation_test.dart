@@ -28,6 +28,9 @@ class _FakeRuntime implements LocalModelRuntime {
   int cancelled = 0;
   bool rejectPrompts = false;
 
+  /// Sentence numbers the proofreader rejects.
+  Set<int> rejected = {};
+
   @override
   Future<void> setSystemPrompt(String prompt, {bool tools = true}) async {
     if (rejectPrompts) throw StateError('rejected');
@@ -45,6 +48,16 @@ class _FakeRuntime implements LocalModelRuntime {
     List<String> imagePaths = const [],
   }) {
     history.add(prompt);
+    if (systemPrompt == PathGenerator.proofreadSystemPrompt) {
+      return Stream.value(
+        jsonEncode({
+          'checks': [
+            for (var n = 1; n <= 12; n++)
+              {'n': n, 'problem': '', 'ok': !rejected.contains(n)},
+          ],
+        }),
+      );
+    }
     final reply = replies.isEmpty ? 'ok' : replies.removeAt(0);
     if (reply != null) return Stream.value(reply);
     final controller = StreamController<String>();
@@ -482,6 +495,53 @@ void main() {
       expect(store.jobs['u2_l2']!.state, 'failed');
       expect(store.jobs['u2_l2']!.attempts, 1);
       expect(store.jobs['u2_l3']!.state, 'done');
+    });
+
+    test('sentences the proofreader rejects are dropped', () async {
+      runtime
+        ..rejected = {1}
+        ..replies.addAll([reply('u2_l2'), reply('u2_l3')]);
+      await runner.plan(openNodeId: 'u2_l1');
+      expect(store.lessons['u2_l2']!.aiContent!.sentences, hasLength(5));
+    });
+
+    test('too many rejected sentences keep the fixed lesson', () async {
+      runtime
+        ..rejected = {1, 2}
+        ..replies.addAll([reply('u2_l2'), reply('u2_l3')]);
+      await runner.plan(openNodeId: 'u2_l1');
+      expect(store.lessons.containsKey('u2_l2'), isFalse);
+      expect(store.jobs['u2_l2']!.state, 'failed');
+    });
+
+    test('unclear verdicts never approve a sentence', () async {
+      const line = PathDialogueLine(
+        speaker: 'A',
+        ja: 'はい。',
+        reading: 'はい',
+        en: 'Yes.',
+      );
+      final content = PathLessonContent(
+        sentences: [
+          for (var i = 0; i < 6; i++)
+            PathSentence(ja: 'はい$i', reading: 'はい', en: 'Yes'),
+        ],
+        dialogue: const [line, line, line, line],
+      );
+      Future<PathLessonContent?> check(String answer) =>
+          PathGenerator.proofread(content, (_, {onText}) async => answer);
+      expect(await check('looks good'), isNull);
+      expect(await check('{"checks":[]}'), isNull);
+      final partly = await check(
+        jsonEncode({
+          'checks': [
+            for (var n = 1; n <= 9; n++) {'n': '$n', 'ok': true},
+            {'n': 6, 'ok': false},
+          ],
+        }),
+      );
+      expect(partly!.sentences, hasLength(5));
+      expect(partly.dialogue, isEmpty, reason: 'line 10 was not judged');
     });
 
     test('a lesson is given up after three attempts', () async {

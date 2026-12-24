@@ -605,12 +605,20 @@ class _PlacementScreenState extends State<PlacementScreen> {
     }
     final usedQuiz =
         _selectedLevel != PlacementLevel.beginner && _quizQuestions.isNotEmpty;
+    final missed = [
+      if (usedQuiz)
+        for (final (index, question) in _quizQuestions.indexed)
+          if (_answers[index] != question.answerIndex) question.prompt,
+    ];
     final result = Placement.result(
       curriculum: widget.curriculum,
       selfLevel: _selectedLevel,
       interests: _interests.toList(growable: false),
       correct: usedQuiz ? _correctAnswers : 0,
       total: usedQuiz ? _quizQuestions.length : 0,
+      notes: missed.isEmpty
+          ? ''
+          : 'Did not know in the placement test: ${missed.join(' / ')}',
     );
     widget.onCompleted(result);
   }

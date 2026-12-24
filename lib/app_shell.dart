@@ -25,6 +25,7 @@ import 'path/path_settings.dart';
 import 'screens/dictionary_library_screen.dart';
 import 'screens/kana_screen.dart';
 import 'screens/lesson_screen.dart';
+import 'screens/placement_chat_screen.dart';
 import 'screens/placement_screen.dart';
 import 'path/placement.dart';
 import 'screens/chat_screen.dart';
@@ -403,6 +404,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       if (!_pathPreferences.placementDone) {
         setState(() {
           _activeTool = 'Placement';
+          _useQuickPlacement = false;
         });
       }
     } else {
@@ -439,6 +441,38 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     );
   }
 
+  /// The learner chose the fixed test instead of the chat.
+  bool _useQuickPlacement = false;
+
+  /// One request of the placement chat. Comes before lesson jobs and starts
+  /// again when something else needed the model in between.
+  Future<String> _askPlacementTutor({
+    required String systemPrompt,
+    required String prompt,
+    void Function(String text)? onText,
+  }) async {
+    await _startupLoad.future;
+    // About a minute. After that the chat offers to try again.
+    for (var tries = 0; tries < 150; tries++) {
+      if (!mounted || _activeTool != 'Placement') break;
+      await _coordinator.yieldToChat();
+      final model = _loadedModelId;
+      if (model == null) throw StateError('No model is loaded');
+      try {
+        if (!_inForeground) throw const GenerationInterrupted();
+        onText?.call('');
+        return await _coordinator.runInBackground(
+          modelId: model,
+          systemPrompt: systemPrompt,
+          body: (ask) => ask(prompt, onText: onText),
+        );
+      } on GenerationInterrupted {
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+      }
+    }
+    throw const GenerationInterrupted();
+  }
+
   Future<void> _finishPlacement(PlacementResult result) async {
     Haptics.success();
     final updatedPreferences = _pathPreferences.copyWith(
@@ -450,7 +484,15 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     await _store?.setSetting('path_start_unit', result.startUnit.id);
     await _store?.setSetting('path_interests', result.interests.join(','));
     await _store?.setSetting('path_placement_done', '1');
+    await _store?.setSetting('path_notes', result.notes);
     await _store?.setSetting('learner_level', result.level.storageValue);
+    // A goal the learner wrote in their profile stays.
+    if (result.goal.isNotEmpty && _learnerProfile.targetGoal.trim().isEmpty) {
+      await _store?.setSetting('learner_goal', result.goal);
+    }
+    final profile = await _store?.loadLearnerProfile();
+    if (profile != null) _learnerProfile = profile;
+    unawaited(_syncEffectiveSystemPrompt());
 
     final skippedIds = PathProgress.nodesBeforeUnit(_pathCurriculum!, result.startUnit.id);
     await _store?.markPathNodesDone(skippedIds);
@@ -476,6 +518,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       );
       _showSettings = false;
       _activeTool = 'Placement';
+      _useQuickPlacement = false;
     });
     await _refreshPath();
   }
@@ -1942,6 +1985,24 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
         progress: _pathSnapshot?.lessons[_activeLessonNode!.id],
       );
     }
+    if (_activeTool == 'Placement' &&
+        _pathCurriculum != null &&
+        !_useQuickPlacement) {
+      // Whether a model is installed is only known shortly after the start.
+      if (!_modelsChecked && !_startupLoad.isCompleted) {
+        return Center(child: CircularProgressIndicator(color: scheme.primary));
+      }
+      if (_installedModelIds.isNotEmpty) {
+        return PlacementChatScreen(
+          key: const ValueKey('placement-chat'),
+          curriculum: _pathCurriculum!,
+          ask: _askPlacementTutor,
+          onCompleted: _finishPlacement,
+          onUseQuickTest: () => setState(() => _useQuickPlacement = true),
+          onBack: _closeStudyTool,
+        );
+      }
+    }
     if (_activeTool == 'Placement' && _pathCurriculum != null) {
       return PlacementScreen(
         key: const ValueKey('placement'),
@@ -2147,7 +2208,6 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                           ),
                           child: RepaintBoundary(
                             child: SettingsOverlay(
-                              designHeight: designHeight,
                               externalApiEnabled: _externalApi,
                               streakEnabled: _streakEnabled,
                               wifiEnabled: _wifiEnabled,

@@ -10,12 +10,13 @@ import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/app_info.dart';
 import '../util/haptics.dart';
+import '../widgets/app_top_bar.dart';
+import '../widgets/expressive_components.dart';
 import '../widgets/figma_asset.dart';
 import '../widgets/language_picker.dart';
 
 class SettingsOverlay extends StatefulWidget {
   const SettingsOverlay({
-    required this.designHeight,
     required this.externalApiEnabled,
     required this.streakEnabled,
     required this.wifiEnabled,
@@ -52,7 +53,6 @@ class SettingsOverlay extends StatefulWidget {
   final Future<void> Function()? onResetPath;
   final String? pathModelId;
   final ValueChanged<String?>? onChoosePathModel;
-  final double designHeight;
   final bool externalApiEnabled;
   final bool streakEnabled;
   final bool wifiEnabled;
@@ -89,15 +89,13 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   Future<void> _editLearnerProfile() async {
     final saved = await showDialog<LearnerProfileNotes>(
       context: context,
-      builder: (context) => _LearnerProfileDialog(
-        initialProfile: widget.learnerProfile,
-      ),
+      builder: (context) =>
+          _LearnerProfileDialog(initialProfile: widget.learnerProfile),
     );
     if (saved != null) {
       widget.onSaveLearnerProfile?.call(saved);
     }
   }
-
 
   Future<void> _editSystemPrompt() async {
     final saved = await showDialog<String>(
@@ -133,16 +131,26 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             children: [
               Text(
                 sheetContext.l10n.t('Select Story Mode Model'),
-                style: TextStyle(color: x.ink, fontSize: 20, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  color: x.ink,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 16),
               ListTile(
-                title: Text(sheetContext.l10n.t('Default / Auto'), style: TextStyle(fontWeight: FontWeight.w700, color: x.ink)),
+                title: Text(
+                  sheetContext.l10n.t('Default / Auto'),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: x.ink),
+                ),
                 onTap: () => Navigator.of(sheetContext).pop(null),
               ),
               for (final m in models)
                 ListTile(
-                  title: Text(m.id, style: TextStyle(fontWeight: FontWeight.w700, color: x.ink)),
+                  title: Text(
+                    m.id,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: x.ink),
+                  ),
                   onTap: () => Navigator.of(sheetContext).pop(m.id),
                 ),
             ],
@@ -315,27 +323,25 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final panelHeight = widget.designHeight - 140;
-
     return Stack(
       fit: StackFit.expand,
       children: [
-        Positioned(
-          left: 17,
-          top: 8,
-          width: 368,
-          height: 56,
-          child: _SettingsHeader(onClose: widget.onClose),
+        PageTitleBar(
+          title: context.l10n.t('Settings'),
+          closeLabel: context.l10n.t('Close'),
+          onClose: widget.onClose,
         ),
         Positioned(
-          left: 20,
-          right: 20,
-          top: 72,
+          left: AppTopBar.sideInset,
+          right: AppTopBar.sideInset,
+          top:
+              AppTopBar.topInset +
+              AppTopBar.height +
+              ExpressiveMetrics.spacingS,
           bottom: 79,
           child: _FrostedPanel(
             learnerProfile: widget.learnerProfile,
             onEditLearnerProfile: _editLearnerProfile,
-            height: panelHeight,
             externalApiEnabled: widget.externalApiEnabled,
             streakEnabled: widget.streakEnabled,
             wifiEnabled: widget.wifiEnabled,
@@ -435,68 +441,10 @@ class _SystemPromptDialogState extends State<_SystemPromptDialog> {
   }
 }
 
-class _SettingsHeader extends StatelessWidget {
-  const _SettingsHeader({required this.onClose});
-
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.scheme;
-    return Container(
-      height: 56,
-      decoration: BoxDecoration(
-        color: scheme.secondary,
-        borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusPill),
-      ),
-      child: Stack(
-        children: [
-          Center(
-            child: Text(
-              context.l10n.t('Settings'),
-              style: TextStyle(
-                color: scheme.onSecondary,
-                fontSize: 20,
-                height: 1.2,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Positioned(
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: 56,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                Haptics.tap();
-                onClose();
-              },
-              child: Center(
-                child: Transform.rotate(
-                  angle: 0.7853981634,
-                  child: FigmaAsset(
-                    'assets/icons/add_round.svg',
-                    width: 24,
-                    height: 24,
-                    color: scheme.onSecondary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _FrostedPanel extends StatelessWidget {
   const _FrostedPanel({
     required this.learnerProfile,
     required this.onEditLearnerProfile,
-    required this.height,
     required this.externalApiEnabled,
     required this.streakEnabled,
     required this.wifiEnabled,
@@ -527,7 +475,6 @@ class _FrostedPanel extends StatelessWidget {
 
   final LearnerProfileNotes learnerProfile;
   final VoidCallback onEditLearnerProfile;
-  final double height;
   final bool externalApiEnabled;
   final bool streakEnabled;
   final bool wifiEnabled;
@@ -557,281 +504,214 @@ class _FrostedPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final moved = externalApiEnabled ? 116.0 : 0.0;
     final scheme = context.scheme;
     final l10n = context.l10n;
     final brightness = Theme.of(context).brightness;
+    final profileActive = [
+      learnerProfile.targetGoal,
+      learnerProfile.currentLevel,
+      learnerProfile.grammarFocus,
+      learnerProfile.recurringMistakes,
+    ].any((note) => note.trim().isNotEmpty);
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusXL),
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          border: Border.all(color: scheme.outlineVariant, width: 0.8),
-          borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusXL),
-        ),
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            Positioned(
-              left: ExpressiveMetrics.pageHorizontal,
-              right: ExpressiveMetrics.pageHorizontal,
-              top: ExpressiveMetrics.spacingM,
-              child: Row(
-                children: [
-                  Expanded(child: _SettingsLabel(l10n.t('Use External AI API'))),
-                  const SizedBox(width: ExpressiveMetrics.spacingM),
-                  AnimatedToggle(
-                    value: externalApiEnabled,
-                    offIcon: true,
-                    onChanged: onExternalApiChanged,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        border: Border.all(color: scheme.outlineVariant, width: 0.8),
+        borderRadius: ExpressiveMetrics.borderRadiusXL,
+      ),
+      child: ClipRRect(
+        borderRadius: ExpressiveMetrics.borderRadiusXL,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: ExpressiveMetrics.pageHorizontal,
+            vertical: ExpressiveMetrics.spacingM,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SettingsRow(
+                label: l10n.t('Themes'),
+                trailing: _AppearanceSelector(
+                  value: appearance,
+                  onChanged: onAppearanceTap,
+                ),
+              ),
+              const SizedBox(height: ExpressiveMetrics.spacingS),
+              SizedBox(
+                height: 115,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final id in AppThemeId.values) ...[
+                        if (id != AppThemeId.values.first)
+                          const SizedBox(width: ExpressiveMetrics.spacingM),
+                        _ThemeTile(
+                          id: id,
+                          brightness: brightness,
+                          selected: selectedTheme == id,
+                          onTap: () => onThemeTap(id),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ),
-            ),
-            if (externalApiEnabled) ...[
-              Positioned(
-                left: ExpressiveMetrics.pageHorizontal,
-                right: ExpressiveMetrics.pageHorizontal,
-                top: ExpressiveMetrics.spacingL + ExpressiveMetrics.spacingM,
-                child: _ApiField(
-                  label: l10n.t('API URL'),
-                  hint: 'https://api.example.com/v1',
                 ),
               ),
-              Positioned(
-                left: ExpressiveMetrics.pageHorizontal,
-                right: ExpressiveMetrics.pageHorizontal,
-                top: ExpressiveMetrics.spacingL + ExpressiveMetrics.spacingM + 56,
-                child: _ApiField(
-                  label: l10n.t('API Key'),
-                  hint: l10n.t('Enter your API key'),
-                  obscureText: true,
+              const SizedBox(height: ExpressiveMetrics.spacingS),
+              _SettingsRow(
+                label: l10n.t('Language'),
+                trailing: _ActionPill(
+                  label: selectedLanguage == AppLanguage.system
+                      ? l10n.t('System default')
+                      : selectedLanguage.nativeName,
+                  onTap: onChooseLanguage,
                 ),
               ),
-            ],
-            // One block that moves down when the API fields appear. The
-            // rows spread over the remaining height, so the panel does not
-            // end in a large empty area. Short screens can scroll instead.
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeInOutCubic,
-              left: ExpressiveMetrics.pageHorizontal,
-              right: ExpressiveMetrics.pageHorizontal,
-              top: 44 + moved,
-              bottom: ExpressiveMetrics.spacingM,
-              child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+              _SettingsRow(
+                label: l10n.t('Haptic Feedback'),
+                trailing: AnimatedToggle(
+                  value: hapticsEnabled,
+                  onChanged: onHapticsChanged ?? (_) {},
+                ),
+              ),
+              _SettingsRow(
+                label: l10n.t('Enable Streak Tracking'),
+                trailing: AnimatedToggle(
+                  value: streakEnabled,
+                  onChanged: onStreakChanged,
+                ),
+              ),
+              const _SettingsDivider(),
+              _SettingsRow(
+                label: l10n.t('Download over Wi-Fi only'),
+                trailing: AnimatedToggle(
+                  value: wifiEnabled,
+                  onChanged: onWifiChanged,
+                ),
+              ),
+              _SettingsRow(
+                label: l10n.t('Story Mode Model'),
+                trailing: _ActionPill(
+                  label: pathModelId ?? l10n.t('Default / Auto'),
+                  onTap: onChoosePathModel ?? () {},
+                ),
+              ),
+              _SettingsRow(
+                label: l10n.t('Use External AI API'),
+                trailing: AnimatedToggle(
+                  value: externalApiEnabled,
+                  offIcon: true,
+                  onChanged: onExternalApiChanged,
+                ),
+              ),
+              SmoothSize(
+                child: externalApiEnabled
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: ExpressiveMetrics.spacingS,
+                        ),
+                        child: Column(
                           children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _SettingsLabel(l10n.t('Themes')),
-                                ),
-                                const SizedBox(width: ExpressiveMetrics.spacingM),
-                                _AppearanceSelector(
-                                  value: appearance,
-                                  onChanged: onAppearanceTap,
-                                ),
-                              ],
+                            _ApiField(
+                              label: l10n.t('API URL'),
+                              hint: 'https://api.example.com/v1',
                             ),
-
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              height: 115,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    for (final id in AppThemeId.values) ...[
-                                      if (id != AppThemeId.values.first)
-                                        const SizedBox(width: 12),
-                                      _ThemeTile(
-                                        id: id,
-                                        brightness: brightness,
-                                        selected: selectedTheme == id,
-                                        onTap: () => onThemeTap(id),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
+                            const SizedBox(height: ExpressiveMetrics.spacingM),
+                            _ApiField(
+                              label: l10n.t('API Key'),
+                              hint: l10n.t('Enter your API key'),
+                              obscureText: true,
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-                        _SettingsRow(
-                          label: l10n.t('Language'),
-                          trailing: SizedBox(
-                            width: 156,
-                            height: 48,
-                            child: _ActionPill(
-                              label: selectedLanguage == AppLanguage.system
-                                  ? l10n.t('System default')
-                                  : selectedLanguage.nativeName,
-                              onTap: onChooseLanguage,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _SettingsRow(
-                          label: l10n.t('Enable Streak Tracking'),
-                          trailing: AnimatedToggle(
-                            value: streakEnabled,
-                            onChanged: onStreakChanged,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _SettingsRow(
-                          label: l10n.t('Download over Wi-Fi only'),
-                          trailing: AnimatedToggle(
-                            value: wifiEnabled,
-                            onChanged: onWifiChanged,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _SettingsRow(
-                          label: l10n.t('Haptic Feedback'),
-                          trailing: AnimatedToggle(
-                            value: hapticsEnabled,
-                            onChanged: onHapticsChanged ?? (_) {},
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _SettingsRow(
-                          label: l10n.t('Story Mode Model'),
-                          trailing: SizedBox(
-                            width: 156,
-                            height: 48,
-                            child: _ActionPill(
-                              label: pathModelId ?? l10n.t('Default / Auto'),
-                              onTap: onChoosePathModel ?? () {},
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _SettingsRow(
-                          label: l10n.t('Restart Onboarding'),
-                          trailing: SizedBox(
-                            width: 156,
-                            height: 48,
-                            child: _ActionPill(
-                              label: l10n.t('Restart Now'),
-                              onTap: onRestart,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _SettingsRow(
-                          label: l10n.t('Reset Learning Path'),
-                          trailing: SizedBox(
-                            width: 156,
-                            height: 48,
-                            child: _ActionPill(
-                              label: l10n.t('Reset Path'),
-                              onTap: () async {
-                                final reset = onResetPath;
-                                if (reset != null) {
-                                  await reset();
-                                  onMessage(l10n.t('Learning path reset successfully.'));
-                                } else {
-                                  onMessage(l10n.t('Learning path reset is not connected.'));
-                                }
-                              },
-                            ),
-                          ),
-                        ),
-                        _SettingsRow(
-                          label: l10n.t('Reset User Data'),
-                          trailing: SizedBox(
-                            width: 156,
-                            height: 48,
-                            child: _ResetPill(
-                              progress: resetProgress,
-                              onStart: onResetStart,
-                              onEnd: onResetEnd,
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(
-                          height: 44,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: _SettingsAction(
-                              label:
-                              (learnerProfile.targetGoal.trim().isNotEmpty ||
-                                  learnerProfile.currentLevel.trim().isNotEmpty ||
-                                  learnerProfile.grammarFocus.trim().isNotEmpty ||
-                                  learnerProfile.recurringMistakes.trim().isNotEmpty)
-                                  ? l10n.t('Learner Profile · Active')
-                                  : l10n.t('Learner Profile'),
-                              icon: Icons.person_outline_rounded,
-                              onTap: onEditLearnerProfile,
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(
-                          height: 44,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: _SettingsAction(
-                              label: systemPromptCustomized
-                                  ? l10n.t('System Prompt · Custom')
-                                  : l10n.t('System Prompt'),
-                              icon: Icons.tune_rounded,
-                              onTap: onEditSystemPrompt,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          height: 44,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: _SettingsAction(
-                              label: l10n.t('Manage Models ({count})', {
-                                'count': installedModelCount,
-                              }),
-                              icon: Icons.storage_rounded,
-                              onTap: onManageModels,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          l10n.t('Tutor · Version {version}', {
-                            'version': appVersion,
-                          }),
-                          style: TextStyle(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+              const _SettingsDivider(),
+              _SettingsAction(
+                label: l10n.t(
+                  profileActive
+                      ? 'Learner Profile · Active'
+                      : 'Learner Profile',
+                ),
+                icon: Icons.person_outline_rounded,
+                onTap: onEditLearnerProfile,
+              ),
+              _SettingsAction(
+                label: l10n.t(
+                  systemPromptCustomized
+                      ? 'System Prompt · Custom'
+                      : 'System Prompt',
+                ),
+                icon: Icons.tune_rounded,
+                onTap: onEditSystemPrompt,
+              ),
+              _SettingsAction(
+                label: l10n.t('Manage Models ({count})', {
+                  'count': installedModelCount,
+                }),
+                icon: Icons.storage_rounded,
+                onTap: onManageModels,
+              ),
+              const _SettingsDivider(),
+              _SettingsRow(
+                label: l10n.t('Restart Onboarding'),
+                trailing: _ActionPill(
+                  label: l10n.t('Restart Now'),
+                  onTap: onRestart,
                 ),
               ),
-            ),
-          ],
+              _SettingsRow(
+                label: l10n.t('Reset Learning Path'),
+                trailing: _ActionPill(
+                  label: l10n.t('Reset Path'),
+                  onTap: () async {
+                    final reset = onResetPath;
+                    if (reset != null) {
+                      await reset();
+                      onMessage(l10n.t('Learning path reset successfully.'));
+                    } else {
+                      onMessage(
+                        l10n.t('Learning path reset is not connected.'),
+                      );
+                    }
+                  },
+                ),
+              ),
+              _SettingsRow(
+                label: l10n.t('Reset User Data'),
+                trailing: _ResetPill(
+                  progress: resetProgress,
+                  onStart: onResetStart,
+                  onEnd: onResetEnd,
+                ),
+              ),
+              const SizedBox(height: ExpressiveMetrics.spacingM),
+              Text(
+                l10n.t('Tutor · Version {version}', {'version': appVersion}),
+                textAlign: TextAlign.center,
+                style: ExpressiveMetrics.subtitle(context),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// Separates groups of settings with the same space above and below.
+class _SettingsDivider extends StatelessWidget {
+  const _SettingsDivider();
+
+  @override
+  Widget build(BuildContext context) => Divider(
+    height: ExpressiveMetrics.spacingXL,
+    thickness: 1,
+    color: context.scheme.outlineVariant.withValues(alpha: 0.6),
+  );
 }
 
 class _SettingsLabel extends StatelessWidget {
@@ -856,7 +736,8 @@ class _SettingsLabel extends StatelessWidget {
 }
 
 /// One settings option with its control on the right. The label gets its own
-/// space so long text never runs underneath the control.
+/// space so long text never runs underneath the control. All rows share one
+/// height, whatever the control is.
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({required this.label, required this.trailing});
 
@@ -865,16 +746,13 @@ class _SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: 44),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(child: _SettingsLabel(label)),
-          const SizedBox(width: 12),
-          trailing,
-        ],
-      ),
+    constraints: const BoxConstraints(minHeight: 56),
+    child: Row(
+      children: [
+        Expanded(child: _SettingsLabel(label)),
+        const SizedBox(width: ExpressiveMetrics.spacingM),
+        trailing,
+      ],
     ),
   );
 }
@@ -1202,7 +1080,7 @@ class _SettingsAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 44,
+    height: ExpressiveMetrics.minTouchTarget,
     child: TextButton.icon(
       onPressed: () {
         Haptics.select();
@@ -1210,18 +1088,26 @@ class _SettingsAction extends StatelessWidget {
       },
       style: TextButton.styleFrom(
         foregroundColor: context.scheme.primary,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        // The icon lines up with the labels of the rows above.
+        padding: EdgeInsets.zero,
+        alignment: AlignmentDirectional.centerStart,
+        shape: const RoundedRectangleBorder(
+          borderRadius: ExpressiveMetrics.borderRadiusS,
+        ),
       ),
-      icon: Icon(icon, size: 17),
+      icon: Icon(icon, size: 20),
       label: Text(
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
       ),
     ),
   );
 }
+
+const double _pillWidth = 156;
+const double _pillHeight = 44;
 
 class _ActionPill extends StatelessWidget {
   const _ActionPill({required this.label, required this.onTap});
@@ -1238,12 +1124,10 @@ class _ActionPill extends StatelessWidget {
         onTap();
       },
       child: Container(
-        constraints: const BoxConstraints(
-          minHeight: ExpressiveMetrics.minTouchTarget,
-        ),
+        width: _pillWidth,
+        height: _pillHeight,
         padding: const EdgeInsets.symmetric(
           horizontal: ExpressiveMetrics.spacingM,
-          vertical: ExpressiveMetrics.spacingS,
         ),
         decoration: BoxDecoration(
           color: scheme.primary,
@@ -1286,42 +1170,48 @@ class _ResetPill extends StatelessWidget {
       onLongPressStart: (_) => onStart(),
       onLongPressEnd: (_) => onEnd(),
       onTapCancel: onEnd,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusPill),
-        child: Stack(
-          children: [
-            Positioned.fill(child: ColoredBox(color: scheme.error)),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: progress,
-                heightFactor: 1,
-                child: ColoredBox(
-                  color: scheme.onError.withValues(alpha: 0.35),
-                ),
-              ),
-            ),
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: ExpressiveMetrics.spacingM),
-                child: Text(
-                  progress == 0
-                      ? context.l10n.t('Hold for 3 Sec.')
-                      : context.l10n.t('Holding… {percent}%', {
-                          'percent': (progress * 100).round(),
-                        }),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: scheme.onError,
-                    fontSize: 14,
-                    height: 18 / 14,
-                    fontWeight: FontWeight.w800,
+      child: SizedBox(
+        width: _pillWidth,
+        height: _pillHeight,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(ExpressiveMetrics.radiusPill),
+          child: Stack(
+            children: [
+              Positioned.fill(child: ColoredBox(color: scheme.error)),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: progress,
+                  heightFactor: 1,
+                  child: ColoredBox(
+                    color: scheme.onError.withValues(alpha: 0.35),
                   ),
                 ),
               ),
-            ),
-          ],
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ExpressiveMetrics.spacingM,
+                  ),
+                  child: Text(
+                    progress == 0
+                        ? context.l10n.t('Hold for 3 Sec.')
+                        : context.l10n.t('Holding… {percent}%', {
+                            'percent': (progress * 100).round(),
+                          }),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onError,
+                      fontSize: 14,
+                      height: 18 / 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1423,10 +1313,7 @@ class _LearnerProfileDialogState extends State<_LearnerProfileDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.t('Cancel')),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(l10n.t('Save')),
-        ),
+        FilledButton(onPressed: _submit, child: Text(l10n.t('Save'))),
       ],
     );
   }

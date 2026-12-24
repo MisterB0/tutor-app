@@ -3,7 +3,12 @@ import 'dart:async';
 import 'local_model_runtime.dart';
 
 /// Sends one prompt in a background session and returns the full reply.
-typedef AskModel = Future<String> Function(String prompt);
+/// [onText] gets the whole text so far whenever more arrives.
+typedef AskModel =
+    Future<String> Function(
+      String prompt, {
+      void Function(String text)? onText,
+    });
 
 /// Thrown inside a background session when the chat needs the model.
 class GenerationInterrupted implements Exception {
@@ -156,7 +161,9 @@ class GenerationCoordinator {
       session.check();
       await runtime.setSystemPrompt(systemPrompt, tools: false);
       session.check();
-      final result = await body((prompt) => _ask(session, prompt));
+      final result = await body(
+        (prompt, {onText}) => _ask(session, prompt, onText),
+      );
       session.check();
       return result;
     } finally {
@@ -167,7 +174,11 @@ class GenerationCoordinator {
     }
   }
 
-  Future<String> _ask(_Session session, String prompt) async {
+  Future<String> _ask(
+    _Session session,
+    String prompt,
+    void Function(String text)? onText,
+  ) async {
     session.check();
     final reply = StringBuffer();
     final done = session.reply = Completer<void>();
@@ -176,6 +187,7 @@ class GenerationCoordinator {
         .listen(
           (chunk) {
             reply.write(chunk);
+            onText?.call(reply.toString());
             if (reply.length > maxReplyLength && !done.isCompleted) {
               done.complete();
             }

@@ -837,8 +837,13 @@ class LocalLearningStore {
       // progress so the learner is not dropped into a path without lessons.
       await txn.delete(
         'app_settings',
-        where: 'key IN (?, ?, ?)',
-        whereArgs: ['path_start_unit', 'path_interests', 'path_placement_done'],
+        where: 'key IN (?, ?, ?, ?)',
+        whereArgs: [
+          'path_start_unit',
+          'path_interests',
+          'path_notes',
+          'path_placement_done',
+        ],
       );
     });
   }
@@ -853,6 +858,7 @@ class LocalLearningStore {
     });
     await setSetting('path_start_unit', '');
     await setSetting('path_interests', '');
+    await setSetting('path_notes', '');
     await setSetting('path_placement_done', '0');
   }
 

@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../path/path_settings.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
+import '../util/haptics.dart';
 import 'figma_asset.dart';
 import 'mode_toggle.dart';
 
@@ -206,6 +207,89 @@ class AppTopBar extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Title bar of the menu and the settings above it. Has the place and size of
+/// [AppTopBar], so the bubble stays put when one page opens over another.
+class PageTitleBar extends StatelessWidget {
+  const PageTitleBar({
+    required this.title,
+    required this.closeLabel,
+    required this.onClose,
+    this.centerTitle = true,
+    super.key,
+  });
+
+  final String title;
+  final String closeLabel;
+  final VoidCallback onClose;
+  final bool centerTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    return Positioned(
+      left: AppTopBar.sideInset,
+      right: AppTopBar.sideInset,
+      top: AppTopBar.topInset,
+      height: AppTopBar.height,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.secondary,
+          borderRadius: BorderRadius.circular(AppTopBar.height / 2),
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Align(
+                alignment: centerTitle
+                    ? Alignment.center
+                    : AlignmentDirectional.centerStart,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: scheme.onSecondary,
+                    fontSize: 18,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Semantics(
+                button: true,
+                label: closeLabel,
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    Haptics.tap();
+                    onClose();
+                  },
+                  // A square as high as the bar centres the cross in the
+                  // round end of the bubble.
+                  child: SizedBox.square(
+                    dimension: AppTopBar.height,
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 24,
+                      color: scheme.onSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

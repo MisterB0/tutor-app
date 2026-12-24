@@ -134,6 +134,43 @@ void main() {
       expect(_drops(_sentence('ほんです。', ids: ['w2'])), isFalse);
     });
 
+    test('recognises conjugated verbs', () {
+      final result = LessonValidator.validate(
+        json: {
+          'sentences': [
+            _sentence('ごはんを たべます。', ids: ['v1']),
+            _sentence('えきへ いきました。', ids: ['v2']),
+            _sentence('みずは のみません。', ids: ['v1']),
+            ..._good(5),
+          ],
+        },
+        allowedWords: const [
+          ..._words,
+          PathWord(id: 'v1', writing: 'たべる', reading: 'たべる', meaning: 'eat'),
+          PathWord(id: 'v2', writing: 'いく', reading: 'いく', meaning: 'go'),
+        ],
+        maxSentenceLength: 25,
+      )!;
+      expect(result.sentences.take(2).map((s) => s.wordIds), [
+        ['v1'],
+        ['v2'],
+      ]);
+      expect(result.sentences, hasLength(7));
+    });
+
+    test('attaches loose particles and drops sentences with a gap', () {
+      final result = _validate({
+        'sentences': [
+          _sentence('これ は みず です か。'),
+          _sentence('みず の なまえ は です。'),
+          _sentence('みず は。'),
+          ..._good(5),
+        ],
+      })!;
+      expect(result.sentences.first.ja, 'これは みずですか。');
+      expect(result.sentences, hasLength(6));
+    });
+
     test('credits only words that occur in the sentence', () {
       final result = _validate({
         'sentences': [

@@ -180,6 +180,7 @@ class PathJobRunner extends ChangeNotifier {
       await _save(node.id, 'running', attempts);
       final settings = await store.getSettings(const [
         'path_interests',
+        'path_notes',
         'learner_level',
       ]);
       final request = PathLessonRequest.compose(
@@ -189,12 +190,20 @@ class PathJobRunner extends ChangeNotifier {
         now: DateTime.now(),
         interests: PathPreferences.fromSettings(settings).interests,
         level: settings['learner_level'] ?? '',
+        notes: settings['path_notes'] ?? '',
       );
-      final content = await coordinator.runInBackground(
+      final draft = await coordinator.runInBackground(
         modelId: model,
         systemPrompt: PathGenerator.systemPrompt,
         body: (ask) => PathGenerator.generate(request, ask),
       );
+      final content = draft == null
+          ? null
+          : await coordinator.runInBackground(
+              modelId: model,
+              systemPrompt: PathGenerator.proofreadSystemPrompt,
+              body: (ask) => PathGenerator.proofread(draft, ask),
+            );
       if (content == null) {
         await _save(node.id, 'failed', attempts + 1);
       } else {

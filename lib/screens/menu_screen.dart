@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../util/chat_title.dart';
 import '../util/haptics.dart';
+import '../widgets/app_top_bar.dart';
 import '../widgets/figma_asset.dart';
 
 class MenuScreen extends StatelessWidget {
@@ -37,12 +38,11 @@ class MenuScreen extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Positioned(
-          left: 17,
-          top: 8,
-          width: 368,
-          height: 38,
-          child: _MenuHeader(onClose: onClose),
+        PageTitleBar(
+          title: l10n.t('Menu'),
+          closeLabel: l10n.t('Close'),
+          centerTitle: false,
+          onClose: onClose,
         ),
         _MenuAction(
           top: 60,
@@ -77,35 +77,11 @@ class MenuScreen extends StatelessWidget {
           icon: 'assets/icons/order.svg',
           iconWidth: 26,
           label: l10n.t('Flashcards'),
+          trailing: dueCount > 0
+              ? _DueBadge(l10n.t('{count} due', {'count': dueCount}))
+              : null,
           onTap: () => onSelect('flashcards'),
         ),
-        if (dueCount > 0)
-          Positioned(
-            left: 185,
-            top: 177,
-            child: GestureDetector(
-              onTap: () {
-                Haptics.select();
-                onSelect('flashcards');
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  l10n.t('{count} due', {'count': dueCount}),
-                  style: TextStyle(
-                    color: scheme.onPrimary,
-                    fontSize: 12,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-          ),
         Positioned(
           left: 25,
           top: 213,
@@ -236,64 +212,6 @@ class MenuScreen extends StatelessWidget {
   }
 }
 
-class _MenuHeader extends StatelessWidget {
-  const _MenuHeader({required this.onClose});
-
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.scheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.secondary,
-        borderRadius: const BorderRadius.all(Radius.circular(45)),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 10,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: Text(
-                context.l10n.t('Menu'),
-                style: TextStyle(
-                  color: scheme.onSecondary,
-                  fontSize: 20,
-                  height: 1.2,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 6,
-            top: 5,
-            width: 24,
-            height: 24,
-            child: GestureDetector(
-              onTap: () {
-                Haptics.tap();
-                onClose();
-              },
-              child: Transform.rotate(
-                angle: 0.7853981634,
-                child: FigmaAsset(
-                  'assets/icons/add_round.svg',
-                  width: 24,
-                  height: 24,
-                  color: scheme.onSecondary,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _MenuAction extends StatelessWidget {
   const _MenuAction({
     required this.top,
@@ -302,6 +220,7 @@ class _MenuAction extends StatelessWidget {
     this.iconWidth = 24,
     required this.label,
     required this.onTap,
+    this.trailing,
   });
 
   final double top;
@@ -311,10 +230,15 @@ class _MenuAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
+  /// Sits at the right edge of the page; the label gives way to it.
+  final Widget? trailing;
+
   @override
   Widget build(BuildContext context) {
+    final trailing = this.trailing;
     return Positioned(
       left: 21,
+      right: trailing == null ? null : AppTopBar.sideInset,
       top: top,
       height: 29,
       child: GestureDetector(
@@ -341,7 +265,13 @@ class _MenuAction extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            _MenuText(label),
+            if (trailing == null)
+              _MenuText(label)
+            else ...[
+              Expanded(child: _MenuText(label)),
+              const SizedBox(width: 8),
+              trailing,
+            ],
           ],
         ),
       ),
@@ -412,6 +342,36 @@ class _MenuText extends StatelessWidget {
         fontSize: fontSize,
         height: height,
         fontWeight: fontWeight,
+      ),
+    );
+  }
+}
+
+class _DueBadge extends StatelessWidget {
+  const _DueBadge(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            color: scheme.onPrimary,
+            fontSize: 12,
+            height: 1,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ),
     );
   }
