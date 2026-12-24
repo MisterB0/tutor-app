@@ -14,6 +14,7 @@ import 'ai/model_catalog.dart';
 import 'ai/model_options.dart';
 import 'ai/model_router.dart';
 import 'chat/chat_attachment.dart';
+import 'chat/chat_language.dart';
 import 'chat/chat_message.dart';
 import 'chat/streaming_text_controller.dart';
 import 'data/attachment_picker.dart';
@@ -1161,11 +1162,16 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     }
   }
 
+  String get _appLanguageName => mounted
+      ? context.l10n.language.englishName
+      : AppLanguage.english.englishName;
+
   Future<String> _buildEffectiveSystemPrompt(
     LocalLearningStore? store, {
     String? basePrompt,
   }) async {
-    final rawBase = (basePrompt ?? _systemPrompt).trim();
+    final rawBase =
+        '${chatLanguageRule(_appLanguageName)}\n\n${(basePrompt ?? _systemPrompt).trim()}';
     if (store == null) return rawBase;
 
     final snapshot = await store.getVocabularySnapshot();
@@ -1985,12 +1991,18 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
 
   String _promptForTool(String prompt, String? toolName) {
     if (toolName == 'Flashcards') {
-      return 'Create 10 useful Japanese study flashcards for this request: "$prompt". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short set name","cards":[{"front":"Japanese word or phrase","back":"kana reading — English meaning"}]}. Keep each side concise and accurate.';
+      return 'Create 10 useful Japanese study flashcards for this request: "$prompt". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short set name","cards":[{"front":"Japanese word or phrase","back":"kana reading — meaning"}]}. Write the title and the meanings in the language of the request. Keep each side concise and accurate.';
     }
     if (toolName == 'Quizzes') {
-      return 'Create a beginner-friendly Japanese multiple-choice quiz for this request: "$prompt". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short quiz name","questions":[{"question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"..."}]}. Create 5 questions. answerIndex must be a zero-based index into the options array.';
+      return 'Create a beginner-friendly Japanese multiple-choice quiz for this request: "$prompt". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short quiz name","questions":[{"question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"..."}]}. Create 5 questions. Write the title, questions and explanations in the language of the request. answerIndex must be a zero-based index into the options array.';
     }
-    return prompt;
+    return prompt +
+        chatLanguageReminder([
+          for (final message in _messages)
+            if (message.role == ChatMessageRole.user) message.text,
+          // An image alone comes with an English question the app wrote.
+          if (_promptController.text.trim().isNotEmpty) prompt,
+        ], _appLanguageName);
   }
 
   Map<String, dynamic>? _decodeActivity(String response) =>
