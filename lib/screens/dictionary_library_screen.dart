@@ -126,43 +126,9 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
     final rowId = '${row['id']}';
     setState(() => _busyEntryId = rowId);
     try {
-      final sets = await widget.store.getFlashcardSets();
-      if (!mounted) return;
-      final result = await showModalBottomSheet<DeckPickerResult>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: context.scheme.surfaceContainerLow,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-        ),
-        builder: (_) => DeckPickerSheet(
-          decks: [
-            for (final set in sets)
-              DeckChoice(
-                id: '${set['id']}',
-                title: '${set['title']}',
-                cardCount: (set['card_count'] as num?)?.toInt() ?? 0,
-              ),
-          ],
-        ),
-      );
+      final result = await pickDeckAndAdd(context, widget.store, card);
       if (result == null || !mounted) return;
-
-      String setId;
-      String deckTitle;
-      if (result.deck != null) {
-        setId = result.deck!.id;
-        deckTitle = result.deck!.title;
-      } else {
-        deckTitle = result.newTitle!.trim();
-        setId = await widget.store.createFlashcardDeck(title: deckTitle);
-      }
-      final added = await widget.store.addFlashcardToSet(
-        setId: setId,
-        front: card.front,
-        back: card.back,
-      );
-      if (!mounted) return;
+      final (:setId, title: deckTitle, :added) = result;
       final openDeck = widget.onOpenDeck;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()

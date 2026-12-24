@@ -49,6 +49,7 @@ import 'util/haptics.dart';
 import 'util/problem.dart';
 import 'util/shell_metrics.dart';
 import 'util/startup_trace.dart';
+import 'widgets/word_lookup_sheet.dart';
 import 'widgets/app_top_bar.dart';
 import 'widgets/bottom_morph.dart';
 import 'widgets/bubble_reveal.dart';
@@ -798,6 +799,27 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _chatViewRevision++;
       _navDirection = 1;
     });
+  }
+
+  void _lookUpWords(String text) {
+    final store = _store;
+    if (store == null) return;
+    Haptics.select();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => WordLookupSheet(
+        text: text,
+        store: store,
+        onOpenDictionary: () {
+          Navigator.pop(sheetContext);
+          setState(() {
+            _navDirection = 1;
+            _activeTool = 'Dictionary';
+          });
+        },
+      ),
+    );
   }
 
   void _openStudySet(String toolName, String setId) {
@@ -2228,6 +2250,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                 key: const ValueKey('chat'),
                                 designHeight: designHeight,
                                 onOpenStudySet: _openStudySet,
+                                onLookUp: _lookUpWords,
                                 composerHeight: composerHeight,
                                 messages: List<ChatMessage>.unmodifiable(
                                   _messages,

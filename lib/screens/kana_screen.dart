@@ -105,6 +105,8 @@ class _KanaScreenState extends State<KanaScreen> {
   // ------------------------------------------------------------- data
 
   Future<void> _loadProgress() async {
+    // The row tiles need to know which characters can be drawn.
+    await KanaStrokes.load();
     final map = await widget.store.getKanaProgress();
     final dueRecognize = await widget.store.getDueKanaCount(
       mode: KanaModes.recognize,
@@ -256,7 +258,12 @@ class _KanaScreenState extends State<KanaScreen> {
       final p = _progressMap['${k.char}-$mode'];
       return p != null && p.isDue();
     }).toList();
-    return due.isEmpty ? KanaData.forScript(_selectedScript) : due;
+    // Nothing due: practise what is open so far, not rows still locked.
+    return due.isEmpty
+        ? KanaData.forScript(_selectedScript)
+              .where((k) => _unlockStatus.isRowUnlocked(k.rowId))
+              .toList()
+        : due;
   }
 
   void _startRecognizeReview() {
@@ -291,7 +298,11 @@ class _KanaScreenState extends State<KanaScreen> {
     _playQuestionAudioIfNeeded(sessionItems.first);
   }
 
-  void _startWritingSession(List<Kana> kanaItems) {
+  void _startWritingSession(List<Kana> items) {
+    // Only the basic characters come with stroke data.
+    final kanaItems = items
+        .where((kana) => KanaStrokes.hasStrokes(kana.char))
+        .toList();
     if (kanaItems.isEmpty) return;
     setState(() {
       _writeItems = kanaItems;
@@ -979,7 +990,8 @@ class _KanaScreenState extends State<KanaScreen> {
               tooltip: context.l10n.t('Kana Practice'),
               onPressed: () => _startRowQuiz(row),
             ),
-            _RowAction(
+            if (kanaList.any((kana) => KanaStrokes.hasStrokes(kana.char)))
+              _RowAction(
               icon: Icons.draw_rounded,
               tooltip: context.l10n.t('Write'),
               onPressed: () => _startRowWriting(row),
@@ -1058,12 +1070,27 @@ class _KanaScreenState extends State<KanaScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      StrokeCanvasPreview(
-                        key: ValueKey('preview-${item.char}'),
-                        char: item.char,
-                        size: 176,
-                        showNumbers: true,
-                      ),
+                      if (KanaStrokes.hasStrokes(item.char))
+                        StrokeCanvasPreview(
+                          key: ValueKey('preview-${item.char}'),
+                          char: item.char,
+                          size: 176,
+                          showNumbers: true,
+                        )
+                      else
+                        // No stroke order for these, so show the character.
+                        SizedBox.square(
+                          dimension: 176,
+                          child: FittedBox(
+                            child: Text(
+                              item.char,
+                              style: TextStyle(
+                                color: context.x.ink,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
                       const SizedBox(height: 8),
                       Text(
                         item.romaji,

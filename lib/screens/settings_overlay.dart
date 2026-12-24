@@ -8,6 +8,7 @@ import '../ai/external_api_settings.dart';
 import '../ai/model_catalog.dart';
 import '../ai/model_options.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/reminder_rows.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/app_info.dart';
@@ -608,6 +609,7 @@ class _FrostedPanel extends StatelessWidget {
                   onChanged: onHapticsChanged ?? (_) {},
                 ),
               ),
+              const _ReminderRows(),
               _SettingsRow(
                 label: l10n.t('Enable Streak Tracking'),
                 trailing: AnimatedToggle(
@@ -1300,4 +1302,83 @@ class _LearnerProfileDialogState extends State<_LearnerProfileDialog> {
       ],
     );
   }
+}
+
+/// Turns the daily reminder on and picks its time.
+class _ReminderRows extends StatefulWidget {
+  const _ReminderRows();
+
+  @override
+  State<_ReminderRows> createState() => _ReminderRowsState();
+}
+
+class _ReminderRowsState extends State<_ReminderRows> {
+  bool _enabled = false;
+  TimeOfDay _time = const TimeOfDay(hour: 18, minute: 0);
+
+  @override
+  void initState() {
+    super.initState();
+    ReminderChannel.load().then((value) async {
+      if (value == null || !mounted) return;
+      setState(() {
+        _enabled = value.enabled;
+        _time = value.time;
+      });
+      // Saved again so the notification follows the app language.
+      if (value.enabled) await _save(enabled: true, time: value.time);
+    });
+  }
+
+  Future<void> _save({required bool enabled, required TimeOfDay time}) async {
+    setState(() {
+      _enabled = enabled;
+      _time = time;
+    });
+    final allowed = await ReminderChannel.save(
+      context,
+      enabled: enabled,
+      time: time,
+    );
+    if (!allowed && mounted) {
+      setState(() => _enabled = false);
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            context.l10n.t('Allow notifications to get reminders.'),
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _SettingsRow(
+        label: context.l10n.t('Daily reminder'),
+        trailing: AnimatedToggle(
+          value: _enabled,
+          onChanged: (value) => _save(enabled: value, time: _time),
+        ),
+      ),
+      if (_enabled)
+        _SettingsRow(
+          label: context.l10n.t('Reminder time'),
+          trailing: _ActionPill(
+            label: _time.format(context),
+            onTap: () async {
+              final picked = await showTimePicker(
+                context: context,
+                initialTime: _time,
+              );
+              if (picked != null && mounted) {
+                await _save(enabled: true, time: picked);
+              }
+            },
+          ),
+        ),
+    ],
+  );
 }

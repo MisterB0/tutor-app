@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
 import '../chat/chat_message.dart';
+import '../chat/japanese_links.dart';
 import '../chat/streaming_text_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
@@ -18,12 +19,16 @@ class ChatScreen extends StatefulWidget {
     required this.onOpenStudySet,
     required this.messages,
     this.composerHeight = 66,
+    this.onLookUp,
     super.key,
   });
 
   final double designHeight;
   final void Function(String toolName, String setId) onOpenStudySet;
   final List<ChatMessage> messages;
+
+  /// Called with the Japanese text the learner tapped in an answer.
+  final ValueChanged<String>? onLookUp;
 
   /// Height of the prompt composer, so the message list can keep clear of it.
   final double composerHeight;
@@ -190,7 +195,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 itemBuilder: (context, index) => Padding(
                   padding: const EdgeInsets.only(bottom: 18),
                   child: _MessageView(
-                    message: widget.messages[index],
+                      onLookUp: widget.onLookUp,
+                      message: widget.messages[index],
                     onOpenStudySet: widget.onOpenStudySet,
                   ),
                 ),
@@ -264,7 +270,13 @@ class _ChatScreenState extends State<ChatScreen> {
 }
 
 class _MessageView extends StatelessWidget {
-  const _MessageView({required this.message, required this.onOpenStudySet});
+  const _MessageView({
+    required this.message,
+    required this.onOpenStudySet,
+    this.onLookUp,
+  });
+
+  final ValueChanged<String>? onLookUp;
 
   final ChatMessage message;
   final void Function(String toolName, String setId) onOpenStudySet;
@@ -374,8 +386,13 @@ class _MessageView extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(top: active || toolTitle != null ? 10 : 0),
             child: MarkdownBody(
-              data: message.text,
+              data: onLookUp == null ? message.text : linkJapanese(message.text),
               selectable: true,
+              onTapLink: (text, href, title) {
+                if (href != null && href.startsWith('ja:')) {
+                  onLookUp?.call(Uri.decodeComponent(href.substring(3)));
+                }
+              },
               styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
                   .copyWith(
                     p: TextStyle(
@@ -401,6 +418,11 @@ class _MessageView extends StatelessWidget {
                       fontSize: 18,
                       height: 1.2,
                       fontWeight: FontWeight.w800,
+                    ),
+                    a: TextStyle(
+                      color: scheme.primary,
+                      decoration: TextDecoration.underline,
+                      decorationStyle: TextDecorationStyle.dotted,
                     ),
                     strong: const TextStyle(fontWeight: FontWeight.w800),
                     em: const TextStyle(fontStyle: FontStyle.italic),

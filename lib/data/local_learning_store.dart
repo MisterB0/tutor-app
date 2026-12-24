@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -684,6 +685,45 @@ class LocalLearningStore {
           };
         })
         .toList(growable: false);
+  }
+
+  /// The dictionary words that make up [text], found by always taking the
+  /// longest known word first. Lone kana are particles and are skipped.
+  Future<List<Map<String, Object?>>> lookupWords(String text) async {
+    final runes = text.runes.take(60).map(String.fromCharCode).toList();
+    final found = <String, Map<String, Object?>>{};
+    var start = 0;
+    while (start < runes.length) {
+      var step = 1;
+      for (var length = math.min(12, runes.length - start); length > 0; length--) {
+        final part = runes.sublist(start, start + length).join();
+        if (length == 1 && RegExp(r'[\u3040-\u30ff]').hasMatch(part)) continue;
+        final variants = dictionarySearchVariants(part);
+        if (variants.isEmpty) continue;
+        final rows = await _db.rawQuery(
+          '''
+          SELECT e.id, e.kanji_json, e.readings_json, e.senses_json
+          FROM dictionary_terms t JOIN dictionary_entries e ON e.id = t.entry_id
+          WHERE t.term IN (${List.filled(variants.length, '?').join(',')})
+          GROUP BY e.id ORDER BY MIN(t.term != ?), e.id LIMIT 2
+          ''',
+          [...variants, variants.first],
+        );
+        if (rows.isEmpty) continue;
+        for (final row in rows) {
+          found['${row['id']}'] = {
+            ...row,
+            'kanji': jsonDecode(row['kanji_json'] as String),
+            'readings': jsonDecode(row['readings_json'] as String),
+            'senses': jsonDecode(row['senses_json'] as String),
+          };
+        }
+        step = length;
+        break;
+      }
+      start += step;
+    }
+    return found.values.toList();
   }
 
   Future<void> createConversation(

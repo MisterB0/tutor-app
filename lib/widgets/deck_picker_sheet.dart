@@ -1,6 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../data/local_learning_store.dart';
+import '../dictionary/dictionary_card.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 
@@ -31,6 +33,44 @@ class DeckPickerResult {
 ///
 /// It only chooses a destination; the caller creates the deck and the card so
 /// this widget stays independent of storage and easy to test.
+/// Asks for a deck and adds [card] to it. `null` when the learner backed out.
+Future<({String setId, String title, bool added})?> pickDeckAndAdd(
+  BuildContext context,
+  LocalLearningStore store,
+  DictionaryCardDraft card,
+) async {
+  final sets = await store.getFlashcardSets();
+  if (!context.mounted) return null;
+  final result = await showModalBottomSheet<DeckPickerResult>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: context.scheme.surfaceContainerLow,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+    ),
+    builder: (_) => DeckPickerSheet(
+      decks: [
+        for (final set in sets)
+          DeckChoice(
+            id: '${set['id']}',
+            title: '${set['title']}',
+            cardCount: (set['card_count'] as num?)?.toInt() ?? 0,
+          ),
+      ],
+    ),
+  );
+  if (result == null) return null;
+  final title = result.deck?.title ?? result.newTitle!.trim();
+  final setId =
+      result.deck?.id ?? await store.createFlashcardDeck(title: title);
+  final added = await store.addFlashcardToSet(
+    setId: setId,
+    front: card.front,
+    back: card.back,
+  );
+  return (setId: setId, title: title, added: added);
+}
+
 class DeckPickerSheet extends StatefulWidget {
   const DeckPickerSheet({required this.decks, super.key});
 

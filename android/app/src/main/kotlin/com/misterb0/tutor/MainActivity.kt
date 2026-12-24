@@ -265,6 +265,37 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/reminder")
+            .setMethodCallHandler { call, result ->
+                val prefs = ReminderReceiver.preferences(this)
+                when (call.method) {
+                    "get" -> result.success(
+                        mapOf(
+                            "enabled" to (prefs.getBoolean("enabled", false) && mayNotify()),
+                            "hour" to prefs.getInt("hour", 18),
+                            "minute" to prefs.getInt("minute", 0),
+                        )
+                    )
+                    "set" -> {
+                        prefs.edit()
+                            .putBoolean("enabled", call.argument<Boolean>("enabled") == true)
+                            .putInt("hour", call.argument<Int>("hour") ?: 18)
+                            .putInt("minute", call.argument<Int>("minute") ?: 0)
+                            .putString("title", call.argument<String>("title"))
+                            .putString("body", call.argument<String>("body"))
+                            .apply()
+                        ReminderReceiver.schedule(this)
+                        if (mayNotify() || call.argument<Boolean>("enabled") != true) {
+                            result.success(true)
+                        } else {
+                            pendingReminder = result
+                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REMINDER_PERMISSION)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/power")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -319,6 +350,19 @@ class MainActivity : FlutterActivity() {
                 capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
         } catch (_: Throwable) {
             false
+        }
+    }
+
+    private var pendingReminder: MethodChannel.Result? = null
+
+    private fun mayNotify(): Boolean = Build.VERSION.SDK_INT < 33 ||
+        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REMINDER_PERMISSION) {
+            pendingReminder?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            pendingReminder = null
         }
     }
 
@@ -781,6 +825,7 @@ class MainActivity : FlutterActivity() {
     )
 
     companion object {
+        private const val REMINDER_PERMISSION = 842
         const val DEFAULT_SYSTEM_PROMPT = """You are Tutor, a patient and practical Japanese language tutor. Adapt explanations to the learner's apparent level and keep the conversation encouraging, clear, and useful.
 
 Teach Japanese accurately. When relevant, include kanji, kana reading, romaji only when it helps, and a natural English meaning. Explain nuance, politeness, and grammar briefly. Do not present uncertain claims as facts; say when context is needed.

@@ -43,6 +43,22 @@ abstract final class KanaData {
     KanaRow(id: 'ya', name: 'Ya-Row (や/ヤ)', order: 8),
     KanaRow(id: 'ra', name: 'Ra-Row (ら/ラ)', order: 9),
     KanaRow(id: 'wa', name: 'Wa-Row (わ/ワ)', order: 10),
+    KanaRow(id: 'ga', name: 'Ga-Row (が/ガ)', order: 11),
+    KanaRow(id: 'za', name: 'Za-Row (ざ/ザ)', order: 12),
+    KanaRow(id: 'da', name: 'Da-Row (だ/ダ)', order: 13),
+    KanaRow(id: 'ba', name: 'Ba-Row (ば/バ)', order: 14),
+    KanaRow(id: 'pa', name: 'Pa-Row (ぱ/パ)', order: 15),
+    KanaRow(id: 'kya', name: 'Kya-Row (きゃ/キャ)', order: 16),
+    KanaRow(id: 'sha', name: 'Sha-Row (しゃ/シャ)', order: 17),
+    KanaRow(id: 'cha', name: 'Cha-Row (ちゃ/チャ)', order: 18),
+    KanaRow(id: 'nya', name: 'Nya-Row (にゃ/ニャ)', order: 19),
+    KanaRow(id: 'hya', name: 'Hya-Row (ひゃ/ヒャ)', order: 20),
+    KanaRow(id: 'mya', name: 'Mya-Row (みゃ/ミャ)', order: 21),
+    KanaRow(id: 'rya', name: 'Rya-Row (りゃ/リャ)', order: 22),
+    KanaRow(id: 'gya', name: 'Gya-Row (ぎゃ/ギャ)', order: 23),
+    KanaRow(id: 'ja', name: 'Ja-Row (じゃ/ジャ)', order: 24),
+    KanaRow(id: 'bya', name: 'Bya-Row (びゃ/ビャ)', order: 25),
+    KanaRow(id: 'pya', name: 'Pya-Row (ぴゃ/ピャ)', order: 26),
   ];
 
   static const List<Kana> hiragana = [
@@ -111,6 +127,96 @@ abstract final class KanaData {
     Kana(char: 'わ', romaji: 'wa', script: KanaScript.hiragana, rowId: 'wa', order: 44),
     Kana(char: 'を', romaji: 'o (wo)', script: KanaScript.hiragana, rowId: 'wa', order: 45),
     Kana(char: 'ん', romaji: 'n', script: KanaScript.hiragana, rowId: 'wa', order: 46),
+
+    // ga-row
+    Kana(char: 'が', romaji: 'ga', script: KanaScript.hiragana, rowId: 'ga', order: 47),
+    Kana(char: 'ぎ', romaji: 'gi', script: KanaScript.hiragana, rowId: 'ga', order: 48),
+    Kana(char: 'ぐ', romaji: 'gu', script: KanaScript.hiragana, rowId: 'ga', order: 49),
+    Kana(char: 'げ', romaji: 'ge', script: KanaScript.hiragana, rowId: 'ga', order: 50),
+    Kana(char: 'ご', romaji: 'go', script: KanaScript.hiragana, rowId: 'ga', order: 51),
+
+    // za-row
+    Kana(char: 'ざ', romaji: 'za', script: KanaScript.hiragana, rowId: 'za', order: 52),
+    Kana(char: 'じ', romaji: 'ji', script: KanaScript.hiragana, rowId: 'za', order: 53),
+    Kana(char: 'ず', romaji: 'zu', script: KanaScript.hiragana, rowId: 'za', order: 54),
+    Kana(char: 'ぜ', romaji: 'ze', script: KanaScript.hiragana, rowId: 'za', order: 55),
+    Kana(char: 'ぞ', romaji: 'zo', script: KanaScript.hiragana, rowId: 'za', order: 56),
+
+    // da-row
+    Kana(char: 'だ', romaji: 'da', script: KanaScript.hiragana, rowId: 'da', order: 57),
+    Kana(char: 'ぢ', romaji: 'ji', script: KanaScript.hiragana, rowId: 'da', order: 58),
+    Kana(char: 'づ', romaji: 'zu', script: KanaScript.hiragana, rowId: 'da', order: 59),
+    Kana(char: 'で', romaji: 'de', script: KanaScript.hiragana, rowId: 'da', order: 60),
+    Kana(char: 'ど', romaji: 'do', script: KanaScript.hiragana, rowId: 'da', order: 61),
+
+    // ba-row
+    Kana(char: 'ば', romaji: 'ba', script: KanaScript.hiragana, rowId: 'ba', order: 62),
+    Kana(char: 'び', romaji: 'bi', script: KanaScript.hiragana, rowId: 'ba', order: 63),
+    Kana(char: 'ぶ', romaji: 'bu', script: KanaScript.hiragana, rowId: 'ba', order: 64),
+    Kana(char: 'べ', romaji: 'be', script: KanaScript.hiragana, rowId: 'ba', order: 65),
+    Kana(char: 'ぼ', romaji: 'bo', script: KanaScript.hiragana, rowId: 'ba', order: 66),
+
+    // pa-row
+    Kana(char: 'ぱ', romaji: 'pa', script: KanaScript.hiragana, rowId: 'pa', order: 67),
+    Kana(char: 'ぴ', romaji: 'pi', script: KanaScript.hiragana, rowId: 'pa', order: 68),
+    Kana(char: 'ぷ', romaji: 'pu', script: KanaScript.hiragana, rowId: 'pa', order: 69),
+    Kana(char: 'ぺ', romaji: 'pe', script: KanaScript.hiragana, rowId: 'pa', order: 70),
+    Kana(char: 'ぽ', romaji: 'po', script: KanaScript.hiragana, rowId: 'pa', order: 71),
+
+    // kya-row
+    Kana(char: 'きゃ', romaji: 'kya', script: KanaScript.hiragana, rowId: 'kya', order: 72),
+    Kana(char: 'きゅ', romaji: 'kyu', script: KanaScript.hiragana, rowId: 'kya', order: 73),
+    Kana(char: 'きょ', romaji: 'kyo', script: KanaScript.hiragana, rowId: 'kya', order: 74),
+
+    // sha-row
+    Kana(char: 'しゃ', romaji: 'sha', script: KanaScript.hiragana, rowId: 'sha', order: 75),
+    Kana(char: 'しゅ', romaji: 'shu', script: KanaScript.hiragana, rowId: 'sha', order: 76),
+    Kana(char: 'しょ', romaji: 'sho', script: KanaScript.hiragana, rowId: 'sha', order: 77),
+
+    // cha-row
+    Kana(char: 'ちゃ', romaji: 'cha', script: KanaScript.hiragana, rowId: 'cha', order: 78),
+    Kana(char: 'ちゅ', romaji: 'chu', script: KanaScript.hiragana, rowId: 'cha', order: 79),
+    Kana(char: 'ちょ', romaji: 'cho', script: KanaScript.hiragana, rowId: 'cha', order: 80),
+
+    // nya-row
+    Kana(char: 'にゃ', romaji: 'nya', script: KanaScript.hiragana, rowId: 'nya', order: 81),
+    Kana(char: 'にゅ', romaji: 'nyu', script: KanaScript.hiragana, rowId: 'nya', order: 82),
+    Kana(char: 'にょ', romaji: 'nyo', script: KanaScript.hiragana, rowId: 'nya', order: 83),
+
+    // hya-row
+    Kana(char: 'ひゃ', romaji: 'hya', script: KanaScript.hiragana, rowId: 'hya', order: 84),
+    Kana(char: 'ひゅ', romaji: 'hyu', script: KanaScript.hiragana, rowId: 'hya', order: 85),
+    Kana(char: 'ひょ', romaji: 'hyo', script: KanaScript.hiragana, rowId: 'hya', order: 86),
+
+    // mya-row
+    Kana(char: 'みゃ', romaji: 'mya', script: KanaScript.hiragana, rowId: 'mya', order: 87),
+    Kana(char: 'みゅ', romaji: 'myu', script: KanaScript.hiragana, rowId: 'mya', order: 88),
+    Kana(char: 'みょ', romaji: 'myo', script: KanaScript.hiragana, rowId: 'mya', order: 89),
+
+    // rya-row
+    Kana(char: 'りゃ', romaji: 'rya', script: KanaScript.hiragana, rowId: 'rya', order: 90),
+    Kana(char: 'りゅ', romaji: 'ryu', script: KanaScript.hiragana, rowId: 'rya', order: 91),
+    Kana(char: 'りょ', romaji: 'ryo', script: KanaScript.hiragana, rowId: 'rya', order: 92),
+
+    // gya-row
+    Kana(char: 'ぎゃ', romaji: 'gya', script: KanaScript.hiragana, rowId: 'gya', order: 93),
+    Kana(char: 'ぎゅ', romaji: 'gyu', script: KanaScript.hiragana, rowId: 'gya', order: 94),
+    Kana(char: 'ぎょ', romaji: 'gyo', script: KanaScript.hiragana, rowId: 'gya', order: 95),
+
+    // ja-row
+    Kana(char: 'じゃ', romaji: 'ja', script: KanaScript.hiragana, rowId: 'ja', order: 96),
+    Kana(char: 'じゅ', romaji: 'ju', script: KanaScript.hiragana, rowId: 'ja', order: 97),
+    Kana(char: 'じょ', romaji: 'jo', script: KanaScript.hiragana, rowId: 'ja', order: 98),
+
+    // bya-row
+    Kana(char: 'びゃ', romaji: 'bya', script: KanaScript.hiragana, rowId: 'bya', order: 99),
+    Kana(char: 'びゅ', romaji: 'byu', script: KanaScript.hiragana, rowId: 'bya', order: 100),
+    Kana(char: 'びょ', romaji: 'byo', script: KanaScript.hiragana, rowId: 'bya', order: 101),
+
+    // pya-row
+    Kana(char: 'ぴゃ', romaji: 'pya', script: KanaScript.hiragana, rowId: 'pya', order: 102),
+    Kana(char: 'ぴゅ', romaji: 'pyu', script: KanaScript.hiragana, rowId: 'pya', order: 103),
+    Kana(char: 'ぴょ', romaji: 'pyo', script: KanaScript.hiragana, rowId: 'pya', order: 104),
   ];
 
   static const List<Kana> katakana = [
@@ -179,6 +285,96 @@ abstract final class KanaData {
     Kana(char: 'ワ', romaji: 'wa', script: KanaScript.katakana, rowId: 'wa', order: 44),
     Kana(char: 'ヲ', romaji: 'o (wo)', script: KanaScript.katakana, rowId: 'wa', order: 45),
     Kana(char: 'ン', romaji: 'n', script: KanaScript.katakana, rowId: 'wa', order: 46),
+
+    // ga-row
+    Kana(char: 'ガ', romaji: 'ga', script: KanaScript.katakana, rowId: 'ga', order: 47),
+    Kana(char: 'ギ', romaji: 'gi', script: KanaScript.katakana, rowId: 'ga', order: 48),
+    Kana(char: 'グ', romaji: 'gu', script: KanaScript.katakana, rowId: 'ga', order: 49),
+    Kana(char: 'ゲ', romaji: 'ge', script: KanaScript.katakana, rowId: 'ga', order: 50),
+    Kana(char: 'ゴ', romaji: 'go', script: KanaScript.katakana, rowId: 'ga', order: 51),
+
+    // za-row
+    Kana(char: 'ザ', romaji: 'za', script: KanaScript.katakana, rowId: 'za', order: 52),
+    Kana(char: 'ジ', romaji: 'ji', script: KanaScript.katakana, rowId: 'za', order: 53),
+    Kana(char: 'ズ', romaji: 'zu', script: KanaScript.katakana, rowId: 'za', order: 54),
+    Kana(char: 'ゼ', romaji: 'ze', script: KanaScript.katakana, rowId: 'za', order: 55),
+    Kana(char: 'ゾ', romaji: 'zo', script: KanaScript.katakana, rowId: 'za', order: 56),
+
+    // da-row
+    Kana(char: 'ダ', romaji: 'da', script: KanaScript.katakana, rowId: 'da', order: 57),
+    Kana(char: 'ヂ', romaji: 'ji', script: KanaScript.katakana, rowId: 'da', order: 58),
+    Kana(char: 'ヅ', romaji: 'zu', script: KanaScript.katakana, rowId: 'da', order: 59),
+    Kana(char: 'デ', romaji: 'de', script: KanaScript.katakana, rowId: 'da', order: 60),
+    Kana(char: 'ド', romaji: 'do', script: KanaScript.katakana, rowId: 'da', order: 61),
+
+    // ba-row
+    Kana(char: 'バ', romaji: 'ba', script: KanaScript.katakana, rowId: 'ba', order: 62),
+    Kana(char: 'ビ', romaji: 'bi', script: KanaScript.katakana, rowId: 'ba', order: 63),
+    Kana(char: 'ブ', romaji: 'bu', script: KanaScript.katakana, rowId: 'ba', order: 64),
+    Kana(char: 'ベ', romaji: 'be', script: KanaScript.katakana, rowId: 'ba', order: 65),
+    Kana(char: 'ボ', romaji: 'bo', script: KanaScript.katakana, rowId: 'ba', order: 66),
+
+    // pa-row
+    Kana(char: 'パ', romaji: 'pa', script: KanaScript.katakana, rowId: 'pa', order: 67),
+    Kana(char: 'ピ', romaji: 'pi', script: KanaScript.katakana, rowId: 'pa', order: 68),
+    Kana(char: 'プ', romaji: 'pu', script: KanaScript.katakana, rowId: 'pa', order: 69),
+    Kana(char: 'ペ', romaji: 'pe', script: KanaScript.katakana, rowId: 'pa', order: 70),
+    Kana(char: 'ポ', romaji: 'po', script: KanaScript.katakana, rowId: 'pa', order: 71),
+
+    // kya-row
+    Kana(char: 'キャ', romaji: 'kya', script: KanaScript.katakana, rowId: 'kya', order: 72),
+    Kana(char: 'キュ', romaji: 'kyu', script: KanaScript.katakana, rowId: 'kya', order: 73),
+    Kana(char: 'キョ', romaji: 'kyo', script: KanaScript.katakana, rowId: 'kya', order: 74),
+
+    // sha-row
+    Kana(char: 'シャ', romaji: 'sha', script: KanaScript.katakana, rowId: 'sha', order: 75),
+    Kana(char: 'シュ', romaji: 'shu', script: KanaScript.katakana, rowId: 'sha', order: 76),
+    Kana(char: 'ショ', romaji: 'sho', script: KanaScript.katakana, rowId: 'sha', order: 77),
+
+    // cha-row
+    Kana(char: 'チャ', romaji: 'cha', script: KanaScript.katakana, rowId: 'cha', order: 78),
+    Kana(char: 'チュ', romaji: 'chu', script: KanaScript.katakana, rowId: 'cha', order: 79),
+    Kana(char: 'チョ', romaji: 'cho', script: KanaScript.katakana, rowId: 'cha', order: 80),
+
+    // nya-row
+    Kana(char: 'ニャ', romaji: 'nya', script: KanaScript.katakana, rowId: 'nya', order: 81),
+    Kana(char: 'ニュ', romaji: 'nyu', script: KanaScript.katakana, rowId: 'nya', order: 82),
+    Kana(char: 'ニョ', romaji: 'nyo', script: KanaScript.katakana, rowId: 'nya', order: 83),
+
+    // hya-row
+    Kana(char: 'ヒャ', romaji: 'hya', script: KanaScript.katakana, rowId: 'hya', order: 84),
+    Kana(char: 'ヒュ', romaji: 'hyu', script: KanaScript.katakana, rowId: 'hya', order: 85),
+    Kana(char: 'ヒョ', romaji: 'hyo', script: KanaScript.katakana, rowId: 'hya', order: 86),
+
+    // mya-row
+    Kana(char: 'ミャ', romaji: 'mya', script: KanaScript.katakana, rowId: 'mya', order: 87),
+    Kana(char: 'ミュ', romaji: 'myu', script: KanaScript.katakana, rowId: 'mya', order: 88),
+    Kana(char: 'ミョ', romaji: 'myo', script: KanaScript.katakana, rowId: 'mya', order: 89),
+
+    // rya-row
+    Kana(char: 'リャ', romaji: 'rya', script: KanaScript.katakana, rowId: 'rya', order: 90),
+    Kana(char: 'リュ', romaji: 'ryu', script: KanaScript.katakana, rowId: 'rya', order: 91),
+    Kana(char: 'リョ', romaji: 'ryo', script: KanaScript.katakana, rowId: 'rya', order: 92),
+
+    // gya-row
+    Kana(char: 'ギャ', romaji: 'gya', script: KanaScript.katakana, rowId: 'gya', order: 93),
+    Kana(char: 'ギュ', romaji: 'gyu', script: KanaScript.katakana, rowId: 'gya', order: 94),
+    Kana(char: 'ギョ', romaji: 'gyo', script: KanaScript.katakana, rowId: 'gya', order: 95),
+
+    // ja-row
+    Kana(char: 'ジャ', romaji: 'ja', script: KanaScript.katakana, rowId: 'ja', order: 96),
+    Kana(char: 'ジュ', romaji: 'ju', script: KanaScript.katakana, rowId: 'ja', order: 97),
+    Kana(char: 'ジョ', romaji: 'jo', script: KanaScript.katakana, rowId: 'ja', order: 98),
+
+    // bya-row
+    Kana(char: 'ビャ', romaji: 'bya', script: KanaScript.katakana, rowId: 'bya', order: 99),
+    Kana(char: 'ビュ', romaji: 'byu', script: KanaScript.katakana, rowId: 'bya', order: 100),
+    Kana(char: 'ビョ', romaji: 'byo', script: KanaScript.katakana, rowId: 'bya', order: 101),
+
+    // pya-row
+    Kana(char: 'ピャ', romaji: 'pya', script: KanaScript.katakana, rowId: 'pya', order: 102),
+    Kana(char: 'ピュ', romaji: 'pyu', script: KanaScript.katakana, rowId: 'pya', order: 103),
+    Kana(char: 'ピョ', romaji: 'pyo', script: KanaScript.katakana, rowId: 'pya', order: 104),
   ];
 
   static List<Kana> all = [...hiragana, ...katakana];

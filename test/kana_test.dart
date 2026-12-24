@@ -15,10 +15,10 @@ import 'package:tutor_app/widgets/stroke_canvas.dart';
 
 void main() {
   group('KanaData Integrity', () {
-    test('contains 46 hiragana and 46 katakana without duplicates', () {
-      expect(KanaData.hiragana.length, equals(46));
-      expect(KanaData.katakana.length, equals(46));
-      expect(KanaData.all.length, equals(92));
+    test('contains all hiragana and katakana without duplicates', () {
+      expect(KanaData.hiragana.length, equals(104));
+      expect(KanaData.katakana.length, equals(104));
+      expect(KanaData.all.length, equals(208));
 
       final charSet = <String>{};
       for (final k in KanaData.all) {
@@ -214,9 +214,9 @@ void main() {
   });
 
   group('Stroke data', () {
-    testWidgets('bundled strokes parse for all 92 kana', (tester) async {
+    testWidgets('bundled strokes parse for the 92 basic kana', (tester) async {
       await KanaStrokes.load();
-      for (final kana in KanaData.all) {
+      for (final kana in KanaData.all.where((k) => k.order <= 46)) {
         expect(
           KanaStrokes.hasStrokes(kana.char),
           isTrue,
