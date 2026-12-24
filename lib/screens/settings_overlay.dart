@@ -4,7 +4,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:tutor_app/data/local_learning_store.dart';
 
+import '../ai/external_api_settings.dart';
 import '../ai/model_catalog.dart';
+import '../ai/model_options.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
@@ -12,6 +14,7 @@ import '../util/app_info.dart';
 import '../util/haptics.dart';
 import '../widgets/app_top_bar.dart';
 import '../widgets/expressive_components.dart';
+import '../widgets/external_api_form.dart';
 import '../widgets/figma_asset.dart';
 import '../widgets/language_picker.dart';
 
@@ -43,6 +46,8 @@ class SettingsOverlay extends StatefulWidget {
     this.onResetUserData,
     this.onResetPath,
     this.pathModelId,
+    this.pathModels = const [],
+    this.externalApi,
     this.onChoosePathModel,
     this.learnerProfile = const LearnerProfileNotes(),
     this.onSaveLearnerProfile,
@@ -52,6 +57,12 @@ class SettingsOverlay extends StatefulWidget {
   final ValueChanged<LearnerProfileNotes>? onSaveLearnerProfile;
   final Future<void> Function()? onResetPath;
   final String? pathModelId;
+
+  /// Models that can write lessons, favorites first.
+  final List<ModelOption> pathModels;
+
+  /// Providers and keys. Null when they cannot be set up, as in tests.
+  final ExternalApiSettings? externalApi;
   final ValueChanged<String?>? onChoosePathModel;
   final bool externalApiEnabled;
   final bool streakEnabled;
@@ -111,7 +122,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
   }
 
   Future<void> _choosePathModel() async {
-    final models = widget.installedModels;
+    final models = widget.pathModels;
     final selected = await showModalBottomSheet<String?>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -145,14 +156,32 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
                 ),
                 onTap: () => Navigator.of(sheetContext).pop(null),
               ),
-              for (final m in models)
-                ListTile(
-                  title: Text(
-                    m.id,
-                    style: TextStyle(fontWeight: FontWeight.w700, color: x.ink),
-                  ),
-                  onTap: () => Navigator.of(sheetContext).pop(m.id),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final model in models)
+                      ListTile(
+                        leading: model.favorite
+                            ? Icon(Icons.star_rounded, color: scheme.primary)
+                            : null,
+                        title: Text(
+                          model.name,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: x.ink,
+                          ),
+                        ),
+                        subtitle: Text(
+                          sheetContext.l10n.t(
+                            model.provider ?? 'On this device',
+                          ),
+                        ),
+                        onTap: () => Navigator.of(sheetContext).pop(model.id),
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
         );
@@ -343,6 +372,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             learnerProfile: widget.learnerProfile,
             onEditLearnerProfile: _editLearnerProfile,
             externalApiEnabled: widget.externalApiEnabled,
+            externalApi: widget.externalApi,
             streakEnabled: widget.streakEnabled,
             wifiEnabled: widget.wifiEnabled,
             hapticsEnabled: widget.hapticsEnabled,
@@ -446,6 +476,7 @@ class _FrostedPanel extends StatelessWidget {
     required this.learnerProfile,
     required this.onEditLearnerProfile,
     required this.externalApiEnabled,
+    required this.externalApi,
     required this.streakEnabled,
     required this.wifiEnabled,
     required this.hapticsEnabled,
@@ -476,6 +507,7 @@ class _FrostedPanel extends StatelessWidget {
   final LearnerProfileNotes learnerProfile;
   final VoidCallback onEditLearnerProfile;
   final bool externalApiEnabled;
+  final ExternalApiSettings? externalApi;
   final bool streakEnabled;
   final bool wifiEnabled;
   final bool hapticsEnabled;
@@ -594,7 +626,9 @@ class _FrostedPanel extends StatelessWidget {
               _SettingsRow(
                 label: l10n.t('Story Mode Model'),
                 trailing: _ActionPill(
-                  label: pathModelId ?? l10n.t('Default / Auto'),
+                  label: pathModelId == null
+                      ? l10n.t('Default / Auto')
+                      : modelDisplayName(pathModelId!),
                   onTap: onChoosePathModel ?? () {},
                 ),
               ),
@@ -607,26 +641,8 @@ class _FrostedPanel extends StatelessWidget {
                 ),
               ),
               SmoothSize(
-                child: externalApiEnabled
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: ExpressiveMetrics.spacingS,
-                        ),
-                        child: Column(
-                          children: [
-                            _ApiField(
-                              label: l10n.t('API URL'),
-                              hint: 'https://api.example.com/v1',
-                            ),
-                            const SizedBox(height: ExpressiveMetrics.spacingM),
-                            _ApiField(
-                              label: l10n.t('API Key'),
-                              hint: l10n.t('Enter your API key'),
-                              obscureText: true,
-                            ),
-                          ],
-                        ),
-                      )
+                child: externalApiEnabled && externalApi != null
+                    ? ExternalApiForm(settings: externalApi!)
                     : const SizedBox(width: double.infinity),
               ),
               const _SettingsDivider(),
@@ -1028,39 +1044,6 @@ class _ThemeTile extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ApiField extends StatelessWidget {
-  const _ApiField({
-    required this.label,
-    required this.hint,
-    this.obscureText = false,
-  });
-
-  final String label;
-  final String hint;
-  final bool obscureText;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.scheme;
-    return TextField(
-      obscureText: obscureText,
-      style: TextStyle(color: scheme.onSurface, fontSize: 13),
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        isDense: true,
-        filled: true,
-        fillColor: scheme.surfaceContainerLowest,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(9),
-          borderSide: BorderSide.none,
         ),
       ),
     );

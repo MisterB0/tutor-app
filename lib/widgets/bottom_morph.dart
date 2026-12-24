@@ -3,6 +3,7 @@ import 'dart:io';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../ai/model_options.dart';
 import '../ai/local_model_runtime.dart';
 import '../chat/chat_attachment.dart';
 import '../l10n/app_localizations.dart';
@@ -31,13 +32,14 @@ class BottomMorph extends StatelessWidget {
     required this.promptExpanded,
     required this.modelOpen,
     required this.selectedModel,
-    required this.installedModelIds,
+    required this.models,
     required this.downloadStates,
     required this.attachments,
     required this.onOpenSettings,
     required this.onToggleModel,
     required this.onSelectModel,
     required this.onDownloadModel,
+    required this.onToggleFavorite,
     required this.onSend,
     required this.isGenerating,
     required this.onStop,
@@ -54,13 +56,14 @@ class BottomMorph extends StatelessWidget {
   final bool promptExpanded;
   final bool modelOpen;
   final String selectedModel;
-  final Set<String> installedModelIds;
+  final List<ModelOption> models;
   final Map<String, ModelDownloadEvent> downloadStates;
   final List<ChatAttachment> attachments;
   final VoidCallback onOpenSettings;
   final VoidCallback onToggleModel;
   final ValueChanged<String> onSelectModel;
   final ValueChanged<String> onDownloadModel;
+  final ValueChanged<String> onToggleFavorite;
   final VoidCallback onSend;
   final bool isGenerating;
   final VoidCallback onStop;
@@ -84,6 +87,7 @@ class BottomMorph extends StatelessWidget {
         ? Duration.zero
         : const Duration(milliseconds: 320);
     final scheme = context.scheme;
+    final openHeight = ModelPicker.openHeight(models.length);
 
     return Stack(
       fit: StackFit.expand,
@@ -99,18 +103,19 @@ class BottomMorph extends StatelessWidget {
             left: 20,
             right: 20,
             bottom: inputHeight + (modelOpen ? 30 : 24),
-            height: modelOpen ? 219 : 48,
+            height: modelOpen ? openHeight : ModelPicker.buttonHeight,
             child: ClipRect(
               child: OverflowBox(
                 alignment: Alignment.topCenter,
                 minHeight: 0,
-                maxHeight: 219,
+                maxHeight: openHeight,
                 child: SizedBox(
-                  height: 219,
+                  height: openHeight,
                   child: ModelPicker(
                     isOpen: modelOpen,
                     selectedModel: selectedModel,
-                    installedModelIds: installedModelIds,
+                    models: models,
+                    onToggleFavorite: onToggleFavorite,
                     downloadStates: downloadStates,
                     onToggle: onToggleModel,
                     onSelect: onSelectModel,

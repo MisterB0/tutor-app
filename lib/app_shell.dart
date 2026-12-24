@@ -1,13 +1,18 @@
 import 'dart:async';
+import 'dart:convert';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MissingPluginException;
 
 import 'ai/ai_json.dart';
+import 'ai/external_api.dart';
+import 'ai/external_api_settings.dart';
 import 'ai/generation_coordinator.dart';
 import 'ai/local_model_runtime.dart';
 import 'ai/model_catalog.dart';
+import 'ai/model_options.dart';
+import 'ai/model_router.dart';
 import 'chat/chat_attachment.dart';
 import 'chat/chat_message.dart';
 import 'chat/streaming_text_controller.dart';
@@ -93,7 +98,6 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   String? _pathKanaScript;
   String? _pathModelId;
   bool _returnToPathAfterTool = false;
-  bool _externalApi = false;
   bool _streakEnabled = true;
   bool _wifiEnabled = true;
   bool _hapticsEnabled = true;
@@ -104,7 +108,28 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   int _dueFlashcards = 0;
   final List<ChatAttachment> _pendingAttachments = [];
   String _systemPrompt = _defaultSystemPrompt;
-  final TutorRuntime _runtime = TutorRuntime();
+  late final ExternalApiSettings _externalApi = ExternalApiSettings(
+    saveSetting: (key, value) async => _store?.setSetting(key, value),
+  )..addListener(_onExternalApiChanged);
+  late final ModelRouter _runtime = ModelRouter(
+    local: TutorRuntime(),
+    client: _externalApi.client,
+  );
+
+  /// Models marked with a long press, in the order they were marked.
+  List<String> _favoriteModels = const [];
+
+  /// Every model that can be used right now, on the phone or at a provider.
+  Set<String> get _availableModelIds => {
+    ..._installedModelIds,
+    ..._externalApi.modelIds,
+  };
+
+  List<ModelOption> get _modelOptions => modelOptions(
+    installed: _installedModelIds,
+    external: _externalApi.modelIds,
+    favorites: _favoriteModels,
+  );
   late final GenerationCoordinator _coordinator = GenerationCoordinator(
     runtime: _runtime,
     buildChatPrompt: () async =>
@@ -203,7 +228,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       return null;
     }
     final chosen = _pathModelId;
-    return chosen != null && _installedModelIds.contains(chosen)
+    return chosen != null && _availableModelIds.contains(chosen)
         ? chosen
         : _loadedModelId;
   }
@@ -260,7 +285,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'path_interests',
         'path_placement_done',
         'path_model_id',
+        'favorite_models',
+        ...ExternalApiSettings.settingKeys,
       ]);
+      _favoriteModels = _decodeFavorites(settings['favorite_models']);
+      await _externalApi.load(settings);
       StartupTrace.mark('settings');
       final savedPrompt = settings['system_prompt'];
       final savedModel = settings['selected_model'];
@@ -304,7 +333,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _pathSnapshot = pathSnapshot;
         _showOnboarding = !onboardingCompleted;
         if (savedModel != null &&
-            ModelCatalog.all.any((model) => model.id == savedModel)) {
+            (ModelCatalog.all.any((model) => model.id == savedModel) ||
+                _externalApi.modelIds.contains(savedModel))) {
           _selectedModel = savedModel;
         }
         _systemPrompt = savedPrompt ?? _defaultSystemPrompt;
@@ -403,6 +433,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       if (!mounted || _homeMode != HomeMode.path) return;
       if (!_pathPreferences.placementDone) {
         setState(() {
+          _returnToPathAfterTool = true;
           _activeTool = 'Placement';
           _useQuickPlacement = false;
         });
@@ -510,6 +541,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   Future<void> _resetPathMode() async {
     Haptics.success();
     await _withoutLessonJobs(() async => _store?.resetPathMode());
+    await _store?.setSetting('home_mode', 'path');
     setState(() {
       _pathPreferences = _pathPreferences.copyWith(
         startUnitId: null,
@@ -517,6 +549,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         placementDone: false,
       );
       _showSettings = false;
+      // The menu lies above every other page, also above the new start.
+      _showMenu = false;
+      _homeMode = HomeMode.path;
+      _navDirection = 1;
+      _returnToPathAfterTool = true;
       _activeTool = 'Placement';
       _useQuickPlacement = false;
     });
@@ -599,7 +636,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   /// on top of onboarding or a page transition.
   void _maybeShowModelSetupPrompt() {
     if (!mounted || _modelPromptShown || _modelPromptScheduled) return;
-    if (!_modelsChecked || _installedModelIds.isNotEmpty) return;
+    if (!_modelsChecked || _availableModelIds.isNotEmpty) return;
     if (_showOnboarding || _showMenu || _showSettings || _showStreak) return;
     if (_activeTool != null) return;
     if (_homeMode == HomeMode.path) return;
@@ -607,7 +644,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _modelPromptScheduled = false;
       if (!mounted || _modelPromptShown) return;
-      if (!_modelsChecked || _installedModelIds.isNotEmpty) return;
+      if (!_modelsChecked || _availableModelIds.isNotEmpty) return;
       if (_showOnboarding || _showMenu || _showSettings || _showStreak) return;
       if (_activeTool != null) return;
       if (_homeMode == HomeMode.path) return;
@@ -900,6 +937,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _lessonRunner?.dispose();
+    _externalApi.dispose();
     _downloadSubscription?.cancel();
     _generationSubscription?.cancel();
     _promptController.dispose();
@@ -915,10 +953,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _modelsChecked = true;
       });
       _maybeShowModelSetupPrompt();
-      if (models.isEmpty || !autoLoad) return;
+      final available = _availableModelIds;
+      if (available.isEmpty || !autoLoad) return;
       final saved = await _store?.getSetting('selected_model');
-      final savedIsInstalled = models.any((model) => model.id == saved);
-      final modelToLoad = savedIsInstalled ? saved! : models.first.id;
+      final modelToLoad = available.contains(saved) ? saved! : available.first;
       setState(() => _selectedModel = modelToLoad);
       await _ensureModelLoaded(modelToLoad);
       if (saved != modelToLoad) {
@@ -965,8 +1003,47 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     }
   }
 
-  String _modelName(String id) =>
-      ModelCatalog.all.where((model) => model.id == id).firstOrNull?.name ?? id;
+  String _modelName(String id) => modelDisplayName(id);
+
+  static List<String> _decodeFavorites(String? stored) {
+    try {
+      final ids = jsonDecode(stored ?? '[]');
+      return ids is List ? ids.whereType<String>().toList() : const [];
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  void _toggleFavoriteModel(String id) {
+    Haptics.success();
+    setState(() {
+      _favoriteModels = _favoriteModels.contains(id)
+          ? _favoriteModels.where((favorite) => favorite != id).toList()
+          : [..._favoriteModels, id];
+    });
+    unawaited(
+      _store?.setSetting('favorite_models', jsonEncode(_favoriteModels)),
+    );
+  }
+
+  /// Providers were added, removed or switched off. The chat falls back to a
+  /// model on the phone when its own is gone.
+  void _onExternalApiChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (!isExternalModel(_selectedModel) ||
+        _availableModelIds.contains(_selectedModel)) {
+      return;
+    }
+    final local = _installedModelIds.firstOrNull;
+    setState(() => _selectedModel = local ?? ModelCatalog.gemma4E4b.id);
+    _loadedModelId = null;
+    if (local != null) unawaited(_selectModel(local));
+  }
+
+  /// Provider problems have texts of their own; others are shown as they are.
+  Object _errorText(Object error) =>
+      error is ExternalApiException ? context.l10n.t(error.message) : error;
 
   Future<void> _downloadModel(String id) async {
     final l10n = context.l10n;
@@ -1007,7 +1084,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
 
   Future<void> _selectModel(String id) async {
     final l10n = context.l10n;
-    if (!_installedModelIds.contains(id)) {
+    if (!_availableModelIds.contains(id)) {
       _showMessage(
         l10n.t('Download {name} before selecting it.', {
           'name': _modelName(id),
@@ -1015,9 +1092,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       );
       return;
     }
-    _showMessage(
-      l10n.t('Loading {name} on this device…', {'name': _modelName(id)}),
-    );
+    if (!isExternalModel(id)) {
+      _showMessage(
+        l10n.t('Loading {name} on this device…', {'name': _modelName(id)}),
+      );
+    }
     try {
       await _coordinator.runForChat(() => _ensureModelLoaded(id));
       if (!mounted) return;
@@ -1028,7 +1107,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       await _store?.setSetting('selected_model', id);
       _showMessage(l10n.t('{name} is ready.', {'name': _modelName(id)}));
     } catch (error) {
-      _showMessage(l10n.t('Could not load model: {error}', {'error': error}));
+      _showMessage(l10n.t('Could not load model: {error}', {'error': _errorText(error)}));
     }
   }
 
@@ -1655,6 +1734,11 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
           // images. If nothing was produced yet, retry once on a fresh
           // conversation with a trimmed transcript and text only.
           if (output.isNotEmpty || _cancelRequested) rethrow;
+          // A wrong key or a missing connection does not get better at once.
+          if (error is ExternalApiException &&
+              error != ExternalApiException.failed) {
+            rethrow;
+          }
           debugPrint(
             'Generation failed, retrying on a fresh conversation: $error',
           );
@@ -1864,7 +1948,9 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
         );
       }
       _showMessage(
-        l10n.t('Could not generate a response: {error}', {'error': error}),
+        l10n.t('Could not generate a response: {error}', {
+          'error': _errorText(error),
+        }),
       );
     } finally {
       stream?.finish();
@@ -1992,7 +2078,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
       if (!_modelsChecked && !_startupLoad.isCompleted) {
         return Center(child: CircularProgressIndicator(color: scheme.primary));
       }
-      if (_installedModelIds.isNotEmpty) {
+      if (_availableModelIds.isNotEmpty) {
         return PlacementChatScreen(
           key: const ValueKey('placement-chat'),
           curriculum: _pathCurriculum!,
@@ -2131,7 +2217,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                       onStartReview: _startAdaptiveReview,
                                       onSkipToUnit: _skipToUnit,
                                       showPersonalizationOff:
-                                          _installedModelIds.isEmpty,
+                                          _availableModelIds.isEmpty,
                                       preparingNext:
                                           _lessonRunner?.isPreparing ?? false,
                                       preparationOf: (node) =>
@@ -2171,7 +2257,8 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                               promptExpanded: _promptExpanded,
                               modelOpen: _modelOpen,
                               selectedModel: _selectedModel,
-                              installedModelIds: _installedModelIds,
+                              models: _modelOptions,
+                              onToggleFavorite: _toggleFavoriteModel,
                               downloadStates: _downloadStates,
                               attachments: _pendingAttachments,
                               onOpenSettings: () =>
@@ -2214,7 +2301,12 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                           ),
                           child: RepaintBoundary(
                             child: SettingsOverlay(
-                              externalApiEnabled: _externalApi,
+                              externalApiEnabled: _externalApi.enabled,
+                              externalApi: _externalApi,
+                              pathModels: [
+                                for (final model in _modelOptions)
+                                  if (model.available) model,
+                              ],
                               streakEnabled: _streakEnabled,
                               wifiEnabled: _wifiEnabled,
                               hapticsEnabled: _hapticsEnabled,
@@ -2230,7 +2322,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                   setState(() => _showSettings = false),
                               onExternalApiChanged: (value) {
                                 Haptics.select();
-                                setState(() => _externalApi = value);
+                                unawaited(_externalApi.setEnabled(value));
                               },
                               onStreakChanged: (value) async {
                                 Haptics.select();

@@ -1,49 +1,79 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../ai/local_model_runtime.dart';
-import '../ai/model_catalog.dart';
+import '../ai/model_options.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import 'expressive_components.dart';
 import 'figma_asset.dart';
 
 class ModelPicker extends StatelessWidget {
   const ModelPicker({
     required this.isOpen,
     required this.selectedModel,
+    required this.models,
     required this.onToggle,
     required this.onSelect,
     required this.onDownload,
-    required this.installedModelIds,
+    required this.onToggleFavorite,
     required this.downloadStates,
     super.key,
   });
   final bool isOpen;
   final String selectedModel;
+
+  /// Already sorted, favorites first.
+  final List<ModelOption> models;
   final VoidCallback onToggle;
   final ValueChanged<String> onSelect;
   final ValueChanged<String> onDownload;
-  final Set<String> installedModelIds;
+
+  /// Called on a long press.
+  final ValueChanged<String> onToggleFavorite;
   final Map<String, ModelDownloadEvent> downloadStates;
+
+  static const double buttonHeight = 48;
+  static const double _rowHeight = 48;
+  static const double _searchHeight = 52;
+  static const double _hintHeight = 28;
+  static const double _padding = 8;
+
+  /// A provider can have hundreds of models; then a search field appears.
+  static bool _searchable(int count) => count > 8;
+
+  /// Height of the open picker for [count] models. The list scrolls when it is
+  /// longer.
+  static double openHeight(int count) =>
+      buttonHeight +
+      2 * _padding +
+      _hintHeight +
+      (_searchable(count) ? _searchHeight : 0) +
+      _rowHeight * math.min(count, 6);
 
   @override
   Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       SizedBox(
-        height: 48,
+        height: buttonHeight,
         child: Align(
           alignment: Alignment.centerLeft,
           child: _SplitButton(isOpen: isOpen, onToggle: onToggle),
         ),
       ),
       if (isOpen)
-        _ModelList(
-          selectedModel: selectedModel,
-          onSelect: onSelect,
-          onDownload: onDownload,
-          installedModelIds: installedModelIds,
-          downloadStates: downloadStates,
+        Expanded(
+          child: _ModelList(
+            selectedModel: selectedModel,
+            models: models,
+            onSelect: onSelect,
+            onDownload: onDownload,
+            onToggleFavorite: onToggleFavorite,
+            downloadStates: downloadStates,
+          ),
         ),
     ],
   );
@@ -137,75 +167,113 @@ class _SplitButton extends StatelessWidget {
   }
 }
 
-class _ModelList extends StatelessWidget {
+class _ModelList extends StatefulWidget {
   const _ModelList({
     required this.selectedModel,
+    required this.models,
     required this.onSelect,
     required this.onDownload,
-    required this.installedModelIds,
+    required this.onToggleFavorite,
     required this.downloadStates,
   });
   final String selectedModel;
+  final List<ModelOption> models;
   final ValueChanged<String> onSelect;
   final ValueChanged<String> onDownload;
-  final Set<String> installedModelIds;
+  final ValueChanged<String> onToggleFavorite;
   final Map<String, ModelDownloadEvent> downloadStates;
+
+  @override
+  State<_ModelList> createState() => _ModelListState();
+}
+
+class _ModelListState extends State<_ModelList> {
+  String _query = '';
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
-    final muted = scheme.onPrimary.withValues(alpha: 0.72);
+    final l10n = context.l10n;
+    final query = _query.trim().toLowerCase();
+    final models = [
+      for (final model in widget.models)
+        if (query.isEmpty ||
+            '${model.name} ${model.provider ?? ''}'.toLowerCase().contains(
+              query,
+            ))
+          model,
+    ];
+    final faded = scheme.onPrimary.withValues(alpha: 0.72);
     return Container(
-      width: 362,
-      height: 171,
+      padding: const EdgeInsets.symmetric(vertical: ModelPicker._padding),
       decoration: BoxDecoration(
         color: scheme.primary,
-        borderRadius: const BorderRadius.all(Radius.circular(20)),
+        borderRadius: const BorderRadius.all(Radius.circular(22)),
       ),
-      child: Stack(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
         children: [
-          Positioned(
-            left: 11,
-            top: 9,
-            child: Text(
-              context.l10n.t('Recommended'),
-              style: TextStyle(
-                color: muted,
-                fontSize: 11,
-                height: 13 / 11,
-                fontWeight: FontWeight.w800,
+          if (ModelPicker._searchable(widget.models.length))
+            SizedBox(
+              height: ModelPicker._searchHeight,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: TextField(
+                  onChanged: (value) => setState(() => _query = value),
+                  style: TextStyle(color: scheme.onPrimary, fontSize: 15),
+                  cursorColor: scheme.onPrimary,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: scheme.onPrimary.withValues(alpha: 0.12),
+                    contentPadding: EdgeInsets.zero,
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: faded,
+                    ),
+                    hintText: l10n.t('Search models'),
+                    hintStyle: TextStyle(color: faded, fontSize: 15),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          Expanded(
+            child: Material(
+              type: MaterialType.transparency,
+              child: ListView.builder(
+                padding: EdgeInsets.zero,
+                itemExtent: ModelPicker._rowHeight,
+                itemCount: models.length,
+                itemBuilder: (context, index) => _ModelRow(
+                  key: ValueKey(models[index].id),
+                  model: models[index],
+                  selected: models[index].id == widget.selectedModel,
+                  onSelect: widget.onSelect,
+                  onDownload: widget.onDownload,
+                  onToggleFavorite: widget.onToggleFavorite,
+                  event: widget.downloadStates[models[index].id],
+                ),
               ),
             ),
           ),
-          _ModelRow(
-            top: 26,
-            model: ModelCatalog.gemma4E4b,
-            selectedModel: selectedModel,
-            onSelect: onSelect,
-            onDownload: onDownload,
-            installed: installedModelIds.contains(ModelCatalog.gemma4E4b.id),
-            event: downloadStates[ModelCatalog.gemma4E4b.id],
-          ),
-          Positioned(
-            left: 11,
-            top: 60,
-            child: Text(
-              context.l10n.t('Other models'),
-              style: TextStyle(
-                color: muted,
-                fontSize: 11,
-                height: 13 / 11,
-                fontWeight: FontWeight.w800,
+          SizedBox(
+            height: ModelPicker._hintHeight,
+            child: Center(
+              child: Text(
+                l10n.t('Hold a model to mark it as a favorite'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: faded,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
-          _ModelRow(
-            top: 77,
-            model: ModelCatalog.gemma4E2b,
-            selectedModel: selectedModel,
-            onSelect: onSelect,
-            onDownload: onDownload,
-            installed: installedModelIds.contains(ModelCatalog.gemma4E2b.id),
-            event: downloadStates[ModelCatalog.gemma4E2b.id],
           ),
         ],
       ),
@@ -215,24 +283,25 @@ class _ModelList extends StatelessWidget {
 
 class _ModelRow extends StatelessWidget {
   const _ModelRow({
-    required this.top,
     required this.model,
-    required this.selectedModel,
+    required this.selected,
     required this.onSelect,
     required this.onDownload,
-    required this.installed,
+    required this.onToggleFavorite,
     this.event,
+    super.key,
   });
-  final double top;
-  final ModelDescriptor model;
-  final String selectedModel;
+  final ModelOption model;
+  final bool selected;
   final ValueChanged<String> onSelect;
   final ValueChanged<String> onDownload;
-  final bool installed;
+  final ValueChanged<String> onToggleFavorite;
   final ModelDownloadEvent? event;
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
+    final l10n = context.l10n;
     final downloading =
         event?.status == ModelDownloadStatus.started ||
         event?.status == ModelDownloadStatus.progress;
@@ -240,69 +309,108 @@ class _ModelRow extends StatelessWidget {
     final progress = total == null
         ? null
         : (event!.bytesDownloaded / total).clamp(0.0, 1.0);
-    final selected = selectedModel == model.id;
-    return Positioned(
-      left: 11,
-      right: 14,
-      top: top,
-      height: 28,
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: installed ? () => onSelect(model.id) : null,
-              child: Align(
+    final color = scheme.onPrimary.withValues(alpha: selected ? 1 : 0.8);
+    return Semantics(
+      selected: selected,
+      onLongPressHint: l10n.t(
+        model.favorite ? 'Remove from favorites' : 'Mark as favorite',
+      ),
+      child: InkWell(
+        onTap: model.available
+            ? () => onSelect(model.id)
+            : downloading
+            ? null
+            : () => onDownload(model.id),
+        onLongPress: () => onToggleFavorite(model.id),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              SmoothSize(
+                duration: const Duration(milliseconds: 220),
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  model.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: scheme.onPrimary.withValues(
-                      alpha: selected ? 1 : 0.72,
+                child: model.favorite
+                    ? Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Icon(
+                          Icons.star_rounded,
+                          size: 20,
+                          color: scheme.onPrimary,
+                          semanticLabel: l10n.t('Favorite'),
+                        ),
+                      )
+                    : const SizedBox(height: 20),
+              ),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      model.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 16,
+                        height: 1.2,
+                        fontWeight: selected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                      ),
                     ),
-                    fontSize: 20,
-                    height: 24 / 20,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                  ),
+                    Text(
+                      model.provider == null
+                          ? l10n.t('On this device')
+                          : l10n.t(model.provider!),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: scheme.onPrimary.withValues(alpha: 0.65),
+                        fontSize: 11,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
+              const SizedBox(width: 8),
+              if (downloading) ...[
+                SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    value: progress,
+                    strokeWidth: 2,
+                    color: scheme.onPrimary,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  '${progress == null ? '…' : '${(progress * 100).round()}%'}  ${_formatRate(event?.bytesPerSecond ?? 0)}',
+                  style: TextStyle(
+                    color: scheme.onPrimary,
+                    fontSize: 9,
+                    height: 1,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ] else if (!model.available)
+                FigmaAsset(
+                  'assets/icons/download.svg',
+                  width: 19,
+                  height: 19,
+                  color: scheme.onPrimary,
+                )
+              else if (selected)
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: scheme.onPrimary,
+                  size: 20,
+                ),
+            ],
           ),
-          if (downloading) ...[
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                value: progress,
-                strokeWidth: 2,
-                color: scheme.onPrimary,
-              ),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              '${progress == null ? '…' : '${(progress * 100).round()}%'}  ${_formatRate(event?.bytesPerSecond ?? 0)}',
-              style: TextStyle(
-                color: scheme.onPrimary,
-                fontSize: 9,
-                height: 1,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ] else if (installed)
-            Icon(Icons.check_circle_outline, color: scheme.onPrimary, size: 20)
-          else
-            GestureDetector(
-              onTap: () => onDownload(model.id),
-              child: FigmaAsset(
-                'assets/icons/download.svg',
-                width: 19,
-                height: 19,
-                color: scheme.onPrimary,
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }

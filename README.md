@@ -21,6 +21,7 @@ No account and no cloud AI. Once the model is downloaded, you can learn offline.
 - **Story Mode (Guided Learning Path):** a 2-mode app (Chat | Path) with an S-curve path of 8 structured units and 30+ lessons (Hiragana, Greetings, Self-Introduction, Katakana, Numbers, Food/Ordering, Everyday Verbs, Places). Has a fixed curriculum and works 100% offline, also without a model. With a Gemma model installed, the next two lessons are prepared in the background with new sentences for your interests and weak words. Every sentence is checked first, and mistakes can be reported. Powered by a unified `PracticeFrame`, `FeedbackBar`, `ResultView`, central `ExpressiveMetrics`, Hepburn Romaji engine (`Romaji`), an icon-only Romaji pill that highlights when active, morph transitions between path, exercises and results, Japanese TTS when picking Japanese answers, word accuracy error stats, failed exercise retry, responsive 320 dp top bar with 48x48 min touch targets, and automatic SM-2 flashcard deck generation per unit.
 - **AI tutor chat:** ask about words, grammar and everyday phrases. You can attach images, and search or export past chats. Long chats are compacted automatically: older turns become a short memory summary marked by a "Compacted Chat" divider, so the tutor keeps the context without overflowing the on-device model.
 - **Placement & Onboarding:** with a model installed, the tutor gets to know you in a short chat and reacts to every answer. Without one, a quick test finds your starting point.
+- **External AI (optional):** connect OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral, Groq, DeepSeek or any OpenAI-compatible address with your own key. Their models appear next to the local ones; hold a model to pin it as a favorite.
 - **Flashcards:** spaced repetition (SM-2 style), so cards come back when you need them.
 - **Kana trainer:** all 46 hiragana and 46 katakana in 10 rows, in the app's Material 3 Expressive style with animated stroke order, lessons, 4-option recognition and listening drills, and a writing session that rates each traced character through SM-2.
 - **Quizzes:** practice and review your mistakes with Material 3 Expressive animations, a prompt pinned to the top, Japanese pronunciation when picking Japanese answers, and a "New best score" badge.
@@ -32,7 +33,7 @@ No account and no cloud AI. Once the model is downloaded, you can learn offline.
 
 ## Privacy
 
-The AI runs on your device, and your chats, cards and progress are stored locally. An internet connection is needed to download models and the dictionary.
+By default the AI runs on your device, and your chats, cards and progress are stored locally. If you turn on an external AI and use one of its models, your chats, images and lesson requests go to that provider. Your API key is stored encrypted on the phone. An internet connection is needed to download models and the dictionary.
 
 ## Roadmap
 

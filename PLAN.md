@@ -138,3 +138,10 @@ Schrittweise, nach jedem Schritt testen:
 ## Version 1.4.5 (24.12.2026)
 - [x] Zeichen an jeder Lektion und Text beim Antippen: persönliche Sätze geplant, werden geschrieben, bereit
 - [x] Release-Build behält die LiteRT-LM-Klassen (`android/app/proguard-rules.pro`); Laden auf dem Handy noch zu bestätigen
+
+## Version 1.5.0 (24.12.2026)
+- [x] Externe KI-API: sieben Anbieter und eigene Adresse, Modelle in der Auswahl, Schlüssel verschlüsselt im Android Keystore
+- [~] Mit echter API nur über Ollama geprüft; bei den sieben Anbietern nur Adresse und Ablehnung eines falschen Schlüssels
+- [x] Favoriten durch langes Halten, mit Stern ganz oben
+- [x] Einstiegs-Chat, Lektions-Vorbereitung und Chat während eines Jobs im Emulator mit Gemma E4B über Ollama geprüft
+- [x] Fehler behoben: Nach „Lernpfad zurücksetzen“ blieb das Menü über dem neuen Einstieg liegen

@@ -265,6 +265,29 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        val secrets = SecretStore(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/secrets")
+            .setMethodCallHandler { call, result ->
+                val name = call.argument<String>("name").orEmpty()
+                try {
+                    when (call.method) {
+                        "read" -> result.success(secrets.read(name))
+                        "write" -> {
+                            secrets.write(name, call.argument<String>("value").orEmpty())
+                            result.success(null)
+                        }
+                        "delete" -> {
+                            secrets.delete(name)
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (error: Exception) {
+                    // Without details: they could end up in a log or on screen.
+                    result.error("secret_failed", "The secure storage is not available.", null)
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/share")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
