@@ -1610,20 +1610,21 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
 
   bool _sendBusy = false;
 
-  Future<void> _sendPrompt() async {
+  /// [suggestion] is sent as it is and leaves a typed draft alone.
+  Future<void> _sendPrompt([String? suggestion]) async {
     if (_sendBusy) return;
     _sendBusy = true;
     try {
-      await _sendPromptInner();
+      await _sendPromptInner(suggestion);
     } finally {
       _sendBusy = false;
       unawaited(_afterChatTurn());
     }
   }
 
-  Future<void> _sendPromptInner() async {
+  Future<void> _sendPromptInner(String? suggestion) async {
     final l10n = context.l10n;
-    final typed = _promptController.text.trim();
+    final typed = suggestion ?? _promptController.text.trim();
     final attachments = List<ChatAttachment>.unmodifiable(_pendingAttachments);
     if (typed.isEmpty && attachments.isEmpty) {
       _showMessage(
@@ -1727,7 +1728,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
       _restoreContext = false;
       _pendingAttachments.clear();
     });
-    _promptController.clear();
+    if (suggestion == null) _promptController.clear();
     _syncPromptExpanded();
     final output = StringBuffer();
     try {
@@ -2251,6 +2252,10 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                                 designHeight: designHeight,
                                 onOpenStudySet: _openStudySet,
                                 onLookUp: _lookUpWords,
+                                onSuggestion: (text) =>
+                                    unawaited(_sendPrompt(text)),
+                                onOpenPath: () =>
+                                    unawaited(_setHomeMode(HomeMode.path)),
                                 composerHeight: composerHeight,
                                 messages: List<ChatMessage>.unmodifiable(
                                   _messages,
@@ -2285,7 +2290,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                             onToggleModel: _toggleModelMenu,
                             onSelectModel: _selectModel,
                             onDownloadModel: _downloadModel,
-                            onSend: _sendPrompt,
+                            onSend: () => _sendPrompt(),
                             isGenerating: _isGenerating,
                             onStop: _stopGeneration,
                             onAddAttachment: _pickAttachment,

@@ -100,6 +100,7 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
 
   void _onQueryChanged(String value) {
     _debounce?.cancel();
+    setState(() {});
     _debounce = Timer(const Duration(milliseconds: 240), () => _search(value));
   }
 
@@ -356,14 +357,12 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
             ),
           ),
         Expanded(
-          child: _results.isEmpty
+          child: _results.isEmpty && _controller.text.trim().isEmpty
+              ? _suggestions()
+              : _results.isEmpty
               ? Center(
                   child: Text(
-                    _controller.text.trim().isEmpty
-                        ? context.l10n.t(
-                            'Search thousands of Japanese words and meanings.',
-                          )
-                        : context.l10n.t('No matching entries found.'),
+                    context.l10n.t('No matching entries found.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: scheme.onSurfaceVariant,
@@ -378,6 +377,64 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
                   itemBuilder: (context, index) => _entryCard(_results[index]),
                 ),
         ),
+      ],
+    );
+  }
+
+  /// Words worth knowing first, offered while nothing is searched. The
+  /// meanings are English like the rest of the dictionary.
+  static const List<(String, String, String)> _important = [
+    ('私', 'わたし', 'I, me'),
+    ('人', 'ひと', 'person'),
+    ('水', 'みず', 'water'),
+    ('食べる', 'たべる', 'to eat'),
+    ('飲む', 'のむ', 'to drink'),
+    ('行く', 'いく', 'to go'),
+    ('来る', 'くる', 'to come'),
+    ('見る', 'みる', 'to see'),
+    ('話す', 'はなす', 'to speak'),
+    ('今日', 'きょう', 'today'),
+    ('明日', 'あした', 'tomorrow'),
+    ('時間', 'じかん', 'time'),
+    ('好き', 'すき', 'liked'),
+    ('大きい', 'おおきい', 'big'),
+    ('小さい', 'ちいさい', 'small'),
+    ('友達', 'ともだち', 'friend'),
+    ('学校', 'がっこう', 'school'),
+    ('仕事', 'しごと', 'work'),
+    ('駅', 'えき', 'station'),
+    ('ありがとう', 'ありがとう', 'thank you'),
+  ];
+
+  Widget _suggestions() {
+    final scheme = context.scheme;
+    return ListView(
+      padding: const EdgeInsets.only(top: 10, bottom: 8),
+      children: [
+        Text(
+          context.l10n.t('Important words to start with'),
+          style: TextStyle(
+            color: scheme.onSurface,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        for (final (word, reading, meaning) in _important)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              word == reading ? word : '$word · $reading',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(meaning),
+            trailing: Icon(Icons.search_rounded, color: scheme.primary),
+            onTap: () {
+              Haptics.tap();
+              _controller.text = word;
+              setState(() {});
+              _search(word);
+            },
+          ),
       ],
     );
   }
