@@ -16,6 +16,7 @@ import 'ai/model_catalog.dart';
 import 'ai/model_options.dart';
 import 'ai/model_router.dart';
 import 'chat/chat_attachment.dart';
+import 'chat/answer_check.dart';
 import 'chat/chat_language.dart';
 import 'chat/chat_message.dart';
 import 'chat/streaming_text_controller.dart';
@@ -122,6 +123,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   bool _streakEnabled = true;
   bool _wifiEnabled = true;
   bool _hapticsEnabled = true;
+  bool _checkAnswers = false;
   bool _loadingModel = false;
   bool _systemPromptCustomized = false;
   bool _pickingAttachment = false;
@@ -378,6 +380,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _streakEnabled = streakEnabled;
         _wifiEnabled = wifiEnabled;
         _hapticsEnabled = hapticsEnabled;
+        _checkAnswers = settings['check_answers'] == 'true';
         _streakCount = streakCount;
       });
       StartupTrace.mark('storage ready');
@@ -1496,7 +1499,7 @@ ${profileLines.join('\n')}
         _pathKanaRowId = null;
         _pathKanaScript = null;
         _pathKanaNode = null;
-      _pathKanaNode = null;
+        _pathKanaNode = null;
         _pendingStudySetId = null;
         _showMenu = false;
       });
@@ -1647,6 +1650,35 @@ ${profileLines.join('\n')}
       _generationSubscription = null;
       _generationDone = null;
     });
+  }
+
+  /// Corrects wrong readings with the dictionary and, when the learner turned
+  /// it on, lets the model check its own answer. Any failure keeps the answer.
+  Future<String> _checkAnswer(
+    LocalLearningStore store,
+    String answer,
+    int index,
+    bool Function() stillShown,
+  ) async {
+    var checked = answer;
+    try {
+      if (_checkAnswers) {
+        if (mounted && stillShown() && index < _messages.length) {
+          setState(() {
+            _messages[index] = _messages[index].copyWith(
+              activity: AssistantActivity.checking,
+            );
+          });
+        }
+        final reply = await _collectResponse(reviewPrompt);
+        _nativeContextTokens += _estimateTokens('$reviewPrompt$reply');
+        if (!_cancelRequested) checked = reviewedAnswer(checked, reply);
+      }
+      checked = await fixReadings(checked, store.readingsOf);
+    } catch (error) {
+      debugPrint('Answer check failed: $error');
+    }
+    return checked;
   }
 
   Future<String> _collectResponse(String prompt) async {
@@ -1991,12 +2023,25 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
         });
       }
 
+      // Set before the check: a stop during the second pass is not a cancel.
+      final reviewing = !_cancelRequested;
       var assistantText = output.toString().trim();
       _nativeContextTokens += _estimateTokens(assistantText);
+      if (toolName == null && !_cancelRequested && assistantText.isNotEmpty) {
+        assistantText = await _checkAnswer(
+          store,
+          assistantText,
+          assistantMessageIndex,
+          () =>
+              _conversationId == conversationId &&
+              _chatViewRevision == viewRevision,
+        );
+      }
       String? completedTool;
       String? setId;
       String? actionLabel;
-      final cancelled = _cancelRequested;
+      // Stopping the second pass keeps the answer that is already there.
+      final cancelled = _cancelRequested && !reviewing;
       if (cancelled) {
         Haptics.tap();
         if (assistantText.isEmpty || hiddenStructuredOutput) {
@@ -2593,6 +2638,15 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
                                 setState(() => _wifiEnabled = value);
                                 await _store?.setSetting(
                                   'wifi_only_downloads',
+                                  '$value',
+                                );
+                              },
+                              checkAnswers: _checkAnswers,
+                              onCheckAnswersChanged: (value) async {
+                                Haptics.select();
+                                setState(() => _checkAnswers = value);
+                                await _store?.setSetting(
+                                  'check_answers',
                                   '$value',
                                 );
                               },

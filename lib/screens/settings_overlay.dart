@@ -42,6 +42,8 @@ class SettingsOverlay extends StatefulWidget {
     required this.onDeleteModel,
     required this.onRestartOnboarding,
     this.hapticsEnabled = true,
+    this.checkAnswers = false,
+    this.onCheckAnswersChanged,
     this.selectedLanguage = AppLanguage.system,
     this.onHapticsChanged,
     this.onLanguageSelected,
@@ -71,6 +73,8 @@ class SettingsOverlay extends StatefulWidget {
   final bool streakEnabled;
   final bool wifiEnabled;
   final bool hapticsEnabled;
+  final bool checkAnswers;
+  final ValueChanged<bool>? onCheckAnswersChanged;
   final String systemPrompt;
   final bool systemPromptCustomized;
   final AppThemeId selectedTheme;
@@ -382,6 +386,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             streakEnabled: widget.streakEnabled,
             wifiEnabled: widget.wifiEnabled,
             hapticsEnabled: widget.hapticsEnabled,
+            checkAnswers: widget.checkAnswers,
+            onCheckAnswersChanged: widget.onCheckAnswersChanged,
             systemPromptCustomized: widget.systemPromptCustomized,
             resetProgress: _resetProgress,
             onExternalApiChanged: widget.onExternalApiChanged,
@@ -487,6 +493,8 @@ class _FrostedPanel extends StatelessWidget {
     required this.streakEnabled,
     required this.wifiEnabled,
     required this.hapticsEnabled,
+    required this.checkAnswers,
+    required this.onCheckAnswersChanged,
     required this.systemPromptCustomized,
     required this.resetProgress,
     required this.onExternalApiChanged,
@@ -519,6 +527,8 @@ class _FrostedPanel extends StatelessWidget {
   final bool streakEnabled;
   final bool wifiEnabled;
   final bool hapticsEnabled;
+  final bool checkAnswers;
+  final ValueChanged<bool>? onCheckAnswersChanged;
   final bool systemPromptCustomized;
   final int installedModelCount;
   final double resetProgress;
@@ -592,6 +602,13 @@ class _FrostedPanel extends StatelessWidget {
                       ? l10n.t('System default')
                       : selectedLanguage.nativeName,
                   onTap: onChooseLanguage,
+                ),
+              ),
+              _SettingsRow(
+                label: l10n.t('Check answers twice'),
+                trailing: AnimatedToggle(
+                  value: checkAnswers,
+                  onChanged: onCheckAnswersChanged ?? (_) {},
                 ),
               ),
               _SettingsRow(

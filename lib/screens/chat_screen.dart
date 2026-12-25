@@ -479,8 +479,10 @@ class _MessageView extends StatelessWidget {
                 ? context.l10n.t('The model is still being prepared...')
                 : message.activity == AssistantActivity.thinking
                 ? context.l10n.t('Tutor is thinking...')
+                : message.activity == AssistantActivity.checking
+                ? context.l10n.t('Checking the answer...')
                 : '$toolTitle...',
-            thinking: message.activity == AssistantActivity.thinking,
+            thinking: message.activity != AssistantActivity.usingTool,
           )
         else if (toolTitle != null)
           _ActivityRow(label: toolTitle, thinking: false, completedTool: true),

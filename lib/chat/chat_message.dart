@@ -3,7 +3,7 @@ import 'streaming_text_controller.dart';
 
 enum ChatMessageRole { user, assistant }
 
-enum AssistantActivity { none, thinking, usingTool }
+enum AssistantActivity { none, thinking, usingTool, checking }
 
 class ChatMessage {
   const ChatMessage({

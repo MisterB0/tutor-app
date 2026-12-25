@@ -726,6 +726,23 @@ class LocalLearningStore {
     return found.values.toList();
   }
 
+  /// All readings of the dictionary entries written as [word].
+  Future<List<String>> readingsOf(String word) async {
+    final rows = await _db.rawQuery(
+      '''
+      SELECT e.kanji_json, e.readings_json
+      FROM dictionary_terms t JOIN dictionary_entries e ON e.id = t.entry_id
+      WHERE t.term = ? GROUP BY e.id ORDER BY e.id
+      ''',
+      [word],
+    );
+    return [
+      for (final row in rows)
+        if ((jsonDecode(row['kanji_json'] as String) as List).contains(word))
+          ...(jsonDecode(row['readings_json'] as String) as List).cast<String>(),
+    ];
+  }
+
   Future<void> createConversation(
     String id, {
     String title = 'New Chat',
