@@ -69,8 +69,8 @@ void main() {
     expect(find.text('Hiragana'), findsOneWidget);
     expect(find.text('UNIT 1'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
-    expect(find.text('0/50'), findsOneWidget);
-    expect(find.text('0 of 50 steps complete'), findsOneWidget);
+    expect(find.text('0/82'), findsOneWidget);
+    expect(find.text('0 of 82 steps complete'), findsOneWidget);
     expect(find.byType(PathNodeButton), findsWidgets);
   });
 

@@ -194,6 +194,17 @@ abstract final class PathProgress {
     return 1;
   }
 
+  /// Every node up to the furthest finished one. Lessons added to the path
+  /// later must not pull a learner back who is already past them.
+  static List<String> nodesUpToLastDone(
+    PathCurriculum curriculum,
+    Map<String, PathLessonProgress> progress,
+  ) {
+    final ids = [for (final node in curriculum.nodes) node.id];
+    final last = ids.lastIndexWhere((id) => progress[id]?.isDone ?? false);
+    return ids.sublist(0, last + 1);
+  }
+
   static PathSnapshot build({
     required PathCurriculum curriculum,
     required Map<String, PathLessonProgress> progress,

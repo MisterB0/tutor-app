@@ -312,6 +312,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'path_start_unit',
         'path_interests',
         'path_placement_done',
+        'path_kana_marks_added',
         'path_model_id',
         'favorite_models',
         ...ExternalApiSettings.settingKeys,
@@ -348,6 +349,18 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
               _writtenCurriculum!,
               '${loadedProfile.targetGoal} ${pathPreferences.interests.join(' ')}',
             );
+      // Once, for learners from before the voiced and combined kana rows. The
+      // written order counts: that is the order they learned in.
+      if (_writtenCurriculum != null &&
+          settings['path_kana_marks_added'] != '1') {
+        await store.markPathNodesDone(
+          PathProgress.nodesUpToLastDone(
+            _writtenCurriculum!,
+            await store.getPathLessons(),
+          ),
+        );
+        await store.setSetting('path_kana_marks_added', '1');
+      }
       final pathSnapshot = pathCurriculum == null
           ? null
           : PathProgress.build(

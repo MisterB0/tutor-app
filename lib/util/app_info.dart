@@ -1,2 +1,2 @@
 /// Kept in one place so the settings footer matches `pubspec.yaml`.
-const String appVersion = '1.8.15';
+const String appVersion = '1.8.16';

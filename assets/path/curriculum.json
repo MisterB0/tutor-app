@@ -17,7 +17,23 @@
         {"id": "u1_kana_ma", "title": "Ma-Reihe", "kana_row": "ma", "script": "hiragana"},
         {"id": "u1_kana_ya", "title": "Ya-Reihe", "kana_row": "ya", "script": "hiragana"},
         {"id": "u1_kana_ra", "title": "Ra-Reihe", "kana_row": "ra", "script": "hiragana"},
-        {"id": "u1_kana_wa", "title": "Wa-Reihe", "kana_row": "wa", "script": "hiragana"}
+        {"id": "u1_kana_wa", "title": "Wa-Reihe", "kana_row": "wa", "script": "hiragana"},
+        {"id": "u1_kana_ga", "title": "Ga-Reihe", "kana_row": "ga", "script": "hiragana"},
+        {"id": "u1_kana_za", "title": "Za-Reihe", "kana_row": "za", "script": "hiragana"},
+        {"id": "u1_kana_da", "title": "Da-Reihe", "kana_row": "da", "script": "hiragana"},
+        {"id": "u1_kana_ba", "title": "Ba-Reihe", "kana_row": "ba", "script": "hiragana"},
+        {"id": "u1_kana_pa", "title": "Pa-Reihe", "kana_row": "pa", "script": "hiragana"},
+        {"id": "u1_kana_kya", "title": "Kya-Reihe", "kana_row": "kya", "script": "hiragana"},
+        {"id": "u1_kana_sha", "title": "Sha-Reihe", "kana_row": "sha", "script": "hiragana"},
+        {"id": "u1_kana_cha", "title": "Cha-Reihe", "kana_row": "cha", "script": "hiragana"},
+        {"id": "u1_kana_nya", "title": "Nya-Reihe", "kana_row": "nya", "script": "hiragana"},
+        {"id": "u1_kana_hya", "title": "Hya-Reihe", "kana_row": "hya", "script": "hiragana"},
+        {"id": "u1_kana_mya", "title": "Mya-Reihe", "kana_row": "mya", "script": "hiragana"},
+        {"id": "u1_kana_rya", "title": "Rya-Reihe", "kana_row": "rya", "script": "hiragana"},
+        {"id": "u1_kana_gya", "title": "Gya-Reihe", "kana_row": "gya", "script": "hiragana"},
+        {"id": "u1_kana_ja", "title": "Ja-Reihe", "kana_row": "ja", "script": "hiragana"},
+        {"id": "u1_kana_bya", "title": "Bya-Reihe", "kana_row": "bya", "script": "hiragana"},
+        {"id": "u1_kana_pya", "title": "Pya-Reihe", "kana_row": "pya", "script": "hiragana"}
       ]
     },
     {
@@ -306,7 +322,23 @@
         {"id": "u4_kana_ma", "title": "Ma-Reihe", "kana_row": "ma", "script": "katakana"},
         {"id": "u4_kana_ya", "title": "Ya-Reihe", "kana_row": "ya", "script": "katakana"},
         {"id": "u4_kana_ra", "title": "Ra-Reihe", "kana_row": "ra", "script": "katakana"},
-        {"id": "u4_kana_wa", "title": "Wa-Reihe", "kana_row": "wa", "script": "katakana"}
+        {"id": "u4_kana_wa", "title": "Wa-Reihe", "kana_row": "wa", "script": "katakana"},
+        {"id": "u4_kana_ga", "title": "Ga-Reihe", "kana_row": "ga", "script": "katakana"},
+        {"id": "u4_kana_za", "title": "Za-Reihe", "kana_row": "za", "script": "katakana"},
+        {"id": "u4_kana_da", "title": "Da-Reihe", "kana_row": "da", "script": "katakana"},
+        {"id": "u4_kana_ba", "title": "Ba-Reihe", "kana_row": "ba", "script": "katakana"},
+        {"id": "u4_kana_pa", "title": "Pa-Reihe", "kana_row": "pa", "script": "katakana"},
+        {"id": "u4_kana_kya", "title": "Kya-Reihe", "kana_row": "kya", "script": "katakana"},
+        {"id": "u4_kana_sha", "title": "Sha-Reihe", "kana_row": "sha", "script": "katakana"},
+        {"id": "u4_kana_cha", "title": "Cha-Reihe", "kana_row": "cha", "script": "katakana"},
+        {"id": "u4_kana_nya", "title": "Nya-Reihe", "kana_row": "nya", "script": "katakana"},
+        {"id": "u4_kana_hya", "title": "Hya-Reihe", "kana_row": "hya", "script": "katakana"},
+        {"id": "u4_kana_mya", "title": "Mya-Reihe", "kana_row": "mya", "script": "katakana"},
+        {"id": "u4_kana_rya", "title": "Rya-Reihe", "kana_row": "rya", "script": "katakana"},
+        {"id": "u4_kana_gya", "title": "Gya-Reihe", "kana_row": "gya", "script": "katakana"},
+        {"id": "u4_kana_ja", "title": "Ja-Reihe", "kana_row": "ja", "script": "katakana"},
+        {"id": "u4_kana_bya", "title": "Bya-Reihe", "kana_row": "bya", "script": "katakana"},
+        {"id": "u4_kana_pya", "title": "Pya-Reihe", "kana_row": "pya", "script": "katakana"}
       ]
     },
     {

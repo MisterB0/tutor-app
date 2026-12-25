@@ -46,7 +46,8 @@ void main() {
 
       for (final unit in curriculum.units) {
         if (unit.id == 'u1' || unit.id == 'u4') {
-          expect(unit.nodes.length, 10, reason: unit.id);
+          // The ten basic rows, then five voiced and eleven combined ones.
+          expect(unit.nodes.length, 26, reason: unit.id);
           for (final node in unit.nodes) {
             expect(node.isKana, isTrue);
             expect(node.kanaRowId, isNotNull);
@@ -325,7 +326,16 @@ void main() {
       expect(skipped, contains('u1_kana_a'));
       expect(skipped, contains('u4_kana_wa'));
       expect(skipped, isNot(contains('u5_l1')));
-      expect(skipped.length, 30);
+      expect(skipped.length, 62);
+      // Learners who were past a unit are not sent back to rows added to it.
+      final kept = PathProgress.nodesUpToLastDone(curriculum, {
+        'u2_l1': PathLessonProgress(
+          lessonId: 'u2_l1',
+          status: 'done',
+        ),
+      });
+      expect(kept, containsAll(['u1_kana_wa', 'u1_kana_pya', 'u2_l1']));
+      expect(kept, isNot(contains('u2_l2')));
     });
   });
 
