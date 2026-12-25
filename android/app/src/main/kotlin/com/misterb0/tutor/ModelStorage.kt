@@ -30,6 +30,10 @@ object ModelStorage {
             }
             if (legacy.listFiles().isNullOrEmpty()) legacy.delete()
         }
+        // Models the app no longer offers would fill the storage with no way to delete them.
+        listOf(target, context.cacheDir).flatMap { it.listFiles().orEmpty().toList() }
+            .filter { it.isFile && (it.name.startsWith("LFM") || it.name.startsWith("Qwen")) }
+            .forEach { it.delete() }
         return target
     }
 }

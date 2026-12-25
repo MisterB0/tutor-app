@@ -135,8 +135,7 @@ class _FakeLocal implements LocalModelRuntime {
 
 void main() {
   group('address', () {
-    String? parse(String text) =>
-        ExternalApiClient.parseBaseUrl(text)?.toString();
+    String? parse(String text) => ExternalApiClient.parseBaseUrl(text)?.toString();
 
     test('is completed and cleaned up', () {
       expect(parse('api.example.com'), 'https://api.example.com/v1');
@@ -309,9 +308,12 @@ void main() {
         );
       });
       final first = Completer<void>();
-      final subscription = ExternalApiClient(
-        baseUrl: Uri.parse('http://127.0.0.1:${socket.port}/v1'),
-      ).chat(model: 'm', messages: question).listen((_) => first.complete());
+      final subscription =
+          ExternalApiClient(
+                baseUrl: Uri.parse('http://127.0.0.1:${socket.port}/v1'),
+              )
+              .chat(model: 'm', messages: question)
+              .listen((_) => first.complete());
       await first.future;
       expect(gone.isCompleted, isFalse);
       await subscription.cancel();
@@ -338,10 +340,7 @@ void main() {
       final id = externalModelId('custom', 'gemma4:e4b');
       expect(isExternalModel(id), isTrue);
       expect(isExternalModel('gemma-4-E4B-it'), isFalse);
-      expect(parseExternalModel(id), (
-        providerId: 'custom',
-        model: 'gemma4:e4b',
-      ));
+      expect(parseExternalModel(id), (providerId: 'custom', model: 'gemma4:e4b'));
     });
 
     test('an external chat remembers its conversation', () async {
@@ -393,35 +392,32 @@ void main() {
       log = [];
     });
 
-    test(
-      'several providers survive a restart, keys stay out of settings',
-      () async {
-        final settings = create();
-        await settings.setEnabled(true);
-        expect(await settings.save(openai, key: ' sk-one '), isTrue);
-        expect(await settings.save(groq, key: 'sk-two'), isTrue);
-        expect(stored.values.join(), isNot(contains('sk-')));
-        expect(secrets.values.values, ['sk-one', 'sk-two']);
+    test('several providers survive a restart, keys stay out of settings', () async {
+      final settings = create();
+      await settings.setEnabled(true);
+      expect(await settings.save(openai, key: ' sk-one '), isTrue);
+      expect(await settings.save(groq, key: 'sk-two'), isTrue);
+      expect(stored.values.join(), isNot(contains('sk-')));
+      expect(secrets.values.values, ['sk-one', 'sk-two']);
 
-        final again = create();
-        await again.load(stored);
-        expect(again.modelIds, [
-          'api:openai:model-a',
-          'api:openai:model-b',
-          'api:groq:model-a',
-          'api:groq:model-b',
-        ]);
-        expect(again.client('groq')!.apiKey, 'sk-two');
-        expect(again.error, isNull);
+      final again = create();
+      await again.load(stored);
+      expect(again.modelIds, [
+        'api:openai:model-a',
+        'api:openai:model-b',
+        'api:groq:model-a',
+        'api:groq:model-b',
+      ]);
+      expect(again.client('groq')!.apiKey, 'sk-two');
+      expect(again.error, isNull);
 
-        await again.remove(openai);
-        expect(secrets.values.keys, ['api_key_groq']);
-        expect(again.modelIds, hasLength(2));
-        await again.setEnabled(false);
-        expect(again.modelIds, isEmpty);
-        expect(again.client('groq'), isNull);
-      },
-    );
+      await again.remove(openai);
+      expect(secrets.values.keys, ['api_key_groq']);
+      expect(again.modelIds, hasLength(2));
+      await again.setEnabled(false);
+      expect(again.modelIds, isEmpty);
+      expect(again.client('groq'), isNull);
+    });
 
     test('a rejected key is not saved and the old one stays', () async {
       final settings = create();
@@ -481,19 +477,10 @@ void main() {
       'api:groq:b',
       'gemma-4-E2B-it',
       'gemma-4-E4B-it',
-      'LFM3-1.7B_mixed_int4_ekv4096',
-      'Qwen3.5-4B_mixed_int4_fp16_gpu_composite_v0200',
-      'Qwen3.5-2B_int8_fp16_gpu_composite_v0200',
-      'LFM2.5-1.2B-JP_int8_v0200',
       'api:openai:a',
     ]);
-    expect(options.map((o) => o.favorite).take(2), [true, true]);
-    expect(options.where((o) => o.favorite), hasLength(2));
-    expect(options.where((o) => o.available).map((o) => o.id), [
-      'api:groq:b',
-      'gemma-4-E2B-it',
-      'api:openai:a',
-    ]);
+    expect(options.map((o) => o.favorite), [true, true, false, false]);
+    expect(options.map((o) => o.available), [true, true, false, true]);
     expect(options.first.name, 'b');
     expect(options.first.provider, 'Groq');
   });
@@ -539,16 +526,11 @@ void main() {
     }
 
     await tester.pumpWidget(picker([]));
-    // The list shows six rows; the external model comes after the local ones.
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
-    await tester.pumpAndSettle();
     await tester.longPress(find.text('gpt'));
     await tester.tap(find.text('gpt'));
     expect(held, ['api:openai:gpt']);
     expect(tapped, ['api:openai:gpt']);
     expect(find.byIcon(Icons.star_rounded), findsNothing);
-    await tester.drag(find.byType(ListView), const Offset(0, 300));
-    await tester.pumpAndSettle();
     // Exactly one row is marked as the one in use.
     expect(find.text('On this device · Selected'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);

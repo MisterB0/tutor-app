@@ -19,7 +19,6 @@
 - After choosing a model, onboarding waits for the download and shows its progress.
 - Settings can export an error log, for reporting crashes.
 - A model that got the app closed for lack of memory is not loaded again, and the app offers to delete it.
-- Experimental: LFM3 1.7B as a smaller model to compare with Gemma 4 E2B (text only, no dictionary tool, LFM 1.0 license).
 - The model loads quietly at start. If you write before it is ready, the chat says so.
 
 ## What's new in 1.5: Story Mode

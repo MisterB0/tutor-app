@@ -32,7 +32,6 @@ import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
-import com.google.ai.edge.litertlm.ThinkingConfig
 import com.google.ai.edge.litertlm.EngineConfig
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -854,7 +853,6 @@ class MainActivity : FlutterActivity() {
                         MemoryGuard.loading(this@MainActivity, modelId)
                         val loaded = EngineLoader.load(this@MainActivity, modelFile)
                         val ready = loaded.engine
-                        textOnly = EngineLoader.isTextOnly(modelFile)
                         engineSetting = loaded.backend + if (loaded.speculative) " + MTP" else ""
                         engine = ready
                         conversation = createTutorConversation(ready)
@@ -970,8 +968,7 @@ class MainActivity : FlutterActivity() {
                         val text = message.contents.contents
                             .filterIsInstance<Content.Text>()
                             .joinToString(separator = "") { it.text }
-                        val shown = if (textOnly) text.replace("</think>", "") else text
-                        if (shown.isNotEmpty()) sink?.success(shown)
+                        if (text.isNotEmpty()) sink?.success(text)
                     }
             } catch (error: Throwable) {
                 sink?.error("generation_failed", error.message, null)
@@ -985,9 +982,6 @@ class MainActivity : FlutterActivity() {
     /** Text plus any readable image files, so vision-capable models can see them. */
     private fun buildContents(prompt: String, imagePaths: List<String>): Contents {
         val contents = mutableListOf<Content>()
-        if (textOnly && imagePaths.isNotEmpty()) {
-            return Contents.of("$prompt\n\n(The learner attached an image, but this model cannot see images. Say so.)")
-        }
         for (path in imagePaths) {
             val file = File(path)
             if (file.isFile && file.length() > 0) {
@@ -1015,7 +1009,6 @@ class MainActivity : FlutterActivity() {
                 val title = withContext(Dispatchers.IO) {
                     val titleConversation = activeEngine.createConversation(
                         ConversationConfig(
-                            thinkingConfig = thinking(),
                             systemInstruction = Contents.of(
                                 "Create a clear, concise title for a Japanese learning chat. Return only 3 to 6 words, with no quotation marks or punctuation.",
                             ),
@@ -1045,30 +1038,10 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    @Volatile
-    private var textOnly = false
-
-    /** LFM and Qwen think before answering unless told not to, which is slow. */
-    private fun thinking(): ThinkingConfig? = if (textOnly) ThinkingConfig(false) else null
-
-    private fun systemPrompt(): String {
-        val prompt = customSystemPrompt ?: DEFAULT_SYSTEM_PROMPT
-        if (!textOnly) return prompt
-        return prompt.lines().joinToString("\n") { line ->
-            if ("searchJapaneseDictionary" in line) {
-                "For requests to create quizzes or flashcards, follow the requested format exactly and make the material level-appropriate."
-            } else {
-                line
-            }
-        }
-    }
-
     private fun createTutorConversation(activeEngine: Engine): Conversation = activeEngine.createConversation(
         ConversationConfig(
-            systemInstruction = Contents.of(systemPrompt()),
-            // LFM writes tool calls as plain XML text, which nothing here runs.
-            thinkingConfig = thinking(),
-            tools = if (toolsEnabled && !textOnly) {
+            systemInstruction = Contents.of(customSystemPrompt ?: DEFAULT_SYSTEM_PROMPT),
+            tools = if (toolsEnabled) {
                 listOf(
                     tool(JapaneseDictionaryTool(getDatabasePath("tutor_learning.db").absolutePath)),
                     tool(LearnerProfileTool(getDatabasePath("tutor_learning.db").absolutePath)),
