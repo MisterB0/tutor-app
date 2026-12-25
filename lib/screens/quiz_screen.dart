@@ -12,6 +12,7 @@ import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 import '../widgets/page_morph.dart';
+import '../widgets/quiz_widgets.dart';
 
 /// Quiz experience in the style of Material 3 Expressive. All colours come
 /// from the active theme, so it follows the selected theme and the device's
@@ -57,32 +58,6 @@ class _Mistake {
 }
 
 enum _Phase { list, detail, session, summary }
-
-enum _OptionStatus { idle, selected, correct, wrong, dimmed }
-
-class _OptionColors {
-  const _OptionColors({
-    required this.background,
-    required this.border,
-    required this.badge,
-    required this.badgeText,
-    required this.text,
-  });
-
-  final Color background;
-  final Color border;
-  final Color badge;
-  final Color badgeText;
-  final Color text;
-}
-
-double _fontSizeFor(String text) {
-  final length = text.runes.length;
-  if (length <= 24) return 32;
-  if (length <= 60) return 26;
-  if (length <= 120) return 22;
-  return 19;
-}
 
 class _QuizScreenState extends State<QuizScreen> {
   final math.Random _random = math.Random();
@@ -651,11 +626,12 @@ class _QuizScreenState extends State<QuizScreen> {
           ),
         ),
         // Fixed prompt area at top - doesn't shift
-        _QuestionPrompt(
-          item: item,
-          index: _index,
-          scheme: scheme,
-          dark: Theme.of(context).brightness == Brightness.dark,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: QuizPromptCard(
+            label: context.l10n.t('QUESTION {number}', {'number': _index + 1}),
+            text: item.question,
+          ),
         ),
         // Scrollable options area
         Expanded(
@@ -1058,75 +1034,6 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 }
 
-/// Fixed prompt widget at the top of the quiz session.
-class _QuestionPrompt extends StatelessWidget {
-  const _QuestionPrompt({
-    required this.item,
-    required this.index,
-    required this.scheme,
-    required this.dark,
-  });
-
-  final _QuizItem item;
-  final int index;
-  final ColorScheme scheme;
-  final bool dark;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-        decoration: BoxDecoration(
-          color: scheme.primary,
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: [
-            BoxShadow(
-              color: (dark ? Colors.black : scheme.primary).withValues(
-                alpha: dark ? 0.35 : 0.22,
-              ),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: scheme.onPrimary.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Text(
-                context.l10n.t('QUESTION {number}', {'number': index + 1}),
-                style: TextStyle(
-                  color: scheme.onPrimary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              item.question,
-              style: TextStyle(
-                color: scheme.onPrimary,
-                fontSize: _fontSizeFor(item.question),
-                height: 1.3,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Scrollable list of answer options.
 class _OptionsList extends StatelessWidget {
   const _OptionsList({
@@ -1147,24 +1054,16 @@ class _OptionsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final x = ExpressiveColors.of(context);
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
         for (var i = 0; i < item.options.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: _OptionTile(
+            child: QuizOptionTile(
               index: i,
               text: item.options[i],
               status: _getStatus(i, item, checked, selected, answerIndex),
-              colors: _getOptionColors(
-                _getStatus(i, item, checked, selected, answerIndex),
-                scheme,
-                x,
-              ),
               onTap: checked ? null : () => onTap?.call(i),
               onSpeak: () => onSpeak?.call(item.options[i]),
             ),
@@ -1173,200 +1072,12 @@ class _OptionsList extends StatelessWidget {
     );
   }
 
-  _OptionStatus _getStatus(int i, _QuizItem item, bool checked, int? selected, int answerIndex) {
+  QuizOptionStatus _getStatus(int i, _QuizItem item, bool checked, int? selected, int answerIndex) {
     if (!checked) {
-      return selected == i ? _OptionStatus.selected : _OptionStatus.idle;
+      return selected == i ? QuizOptionStatus.selected : QuizOptionStatus.idle;
     }
-    if (i == answerIndex) return _OptionStatus.correct;
-    if (i == selected) return _OptionStatus.wrong;
-    return _OptionStatus.dimmed;
-  }
-
-  _OptionColors _getOptionColors(_OptionStatus status, ColorScheme scheme, ExpressiveColors x) {
-    switch (status) {
-      case _OptionStatus.idle:
-        return _OptionColors(
-          background: x.tile,
-          border: Colors.transparent,
-          badge: scheme.primary.withValues(alpha: 0.14),
-          badgeText: scheme.primary,
-          text: x.ink,
-        );
-      case _OptionStatus.selected:
-        return _OptionColors(
-          background: x.tileAlt,
-          border: scheme.primary,
-          badge: scheme.primary,
-          badgeText: scheme.onPrimary,
-          text: x.ink,
-        );
-      case _OptionStatus.correct:
-        return _OptionColors(
-          background: x.knowContainer,
-          border: x.know,
-          badge: x.know,
-          badgeText: x.onKnow,
-          text: x.ink,
-        );
-      case _OptionStatus.wrong:
-        return _OptionColors(
-          background: x.practiceContainer,
-          border: x.practice,
-          badge: x.practice,
-          badgeText: x.onPractice,
-          text: x.ink,
-        );
-      case _OptionStatus.dimmed:
-        return _OptionColors(
-          background: x.tile.withValues(alpha: 0.55),
-          border: Colors.transparent,
-          badge: scheme.primary.withValues(alpha: 0.08),
-          badgeText: scheme.primary.withValues(alpha: 0.5),
-          text: x.ink.withValues(alpha: 0.55),
-        );
-    }
-  }
-}
-
-/// Option tile with TTS support for Japanese text.
-class _OptionTile extends StatefulWidget {
-  const _OptionTile({
-    required this.index,
-    required this.text,
-    required this.status,
-    required this.colors,
-    required this.onTap,
-    this.onSpeak,
-  });
-
-  final int index;
-  final String text;
-  final _OptionStatus status;
-  final _OptionColors colors;
-  final VoidCallback? onTap;
-  final VoidCallback? onSpeak;
-
-  @override
-  State<_OptionTile> createState() => _OptionTileState();
-}
-
-class _OptionTileState extends State<_OptionTile> {
-  bool _pressed = false;
-
-  static const BorderRadius _evenRadius = BorderRadius.only(
-    topLeft: Radius.circular(30),
-    topRight: Radius.circular(16),
-    bottomLeft: Radius.circular(16),
-    bottomRight: Radius.circular(30),
-  );
-  static const BorderRadius _oddRadius = BorderRadius.only(
-    topLeft: Radius.circular(16),
-    topRight: Radius.circular(30),
-    bottomLeft: Radius.circular(30),
-    bottomRight: Radius.circular(16),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final status = widget.status;
-    final colors = widget.colors;
-    final radius = _pressed && widget.onTap != null
-        ? BorderRadius.circular(18)
-        : (widget.index.isEven ? _evenRadius : _oddRadius);
-    final letter = String.fromCharCode(65 + widget.index);
-
-    final Widget badgeChild;
-    if (status == _OptionStatus.correct) {
-      badgeChild = Icon(Icons.check_rounded, size: 22, color: colors.badgeText);
-    } else if (status == _OptionStatus.wrong) {
-      badgeChild = Icon(Icons.close_rounded, size: 22, color: colors.badgeText);
-    } else {
-      badgeChild = Text(
-        letter,
-        style: TextStyle(
-          color: colors.badgeText,
-          fontSize: 16,
-          fontWeight: FontWeight.w800,
-        ),
-      );
-    }
-
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(
-        begin: 0,
-        end: status == _OptionStatus.wrong ? 1 : 0,
-      ),
-      duration: const Duration(milliseconds: 450),
-      builder: (context, value, child) => Transform.translate(
-        offset: Offset(math.sin(value * math.pi * 6) * 9 * (1 - value), 0),
-        child: child,
-      ),
-      child: AnimatedScale(
-        scale: status == _OptionStatus.correct ? 1.02 : 1,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutBack,
-        child: Semantics(
-          button: widget.onTap != null,
-          selected: status == _OptionStatus.selected,
-          label: context.l10n.t('Option {letter}: {text}', {
-            'letter': letter,
-            'text': widget.text,
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: widget.onTap == null
-                ? null
-                : (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: () {
-              if (widget.onTap != null) {
-                widget.onTap!();
-                if (widget.onSpeak != null) {
-                  widget.onSpeak!();
-                }
-              }
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutBack,
-              padding: const EdgeInsets.fromLTRB(12, 12, 18, 12),
-              decoration: BoxDecoration(
-                color: colors.background,
-                borderRadius: radius,
-                border: Border.all(color: colors.border, width: 2),
-              ),
-              child: Row(
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 260),
-                    width: 38,
-                    height: 38,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: colors.badge,
-                      shape: BoxShape.circle,
-                    ),
-                    child: badgeChild,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      widget.text,
-                      style: TextStyle(
-                        color: colors.text,
-                        fontSize: 17,
-                        height: 1.25,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    if (i == answerIndex) return QuizOptionStatus.correct;
+    if (i == selected) return QuizOptionStatus.wrong;
+    return QuizOptionStatus.dimmed;
   }
 }

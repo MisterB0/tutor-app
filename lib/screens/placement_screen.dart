@@ -13,6 +13,7 @@ import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/feedback_bar.dart';
 import '../widgets/practice_frame.dart';
+import '../widgets/quiz_widgets.dart';
 
 class PlacementScreen extends StatefulWidget {
   const PlacementScreen({
@@ -407,8 +408,6 @@ class _PlacementScreenState extends State<PlacementScreen> {
   }
 
   Widget _buildQuizStep(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final x = ExpressiveColors.of(context);
     final l10n = context.l10n;
     if (_quizQuestions.isEmpty) {
       return Text(l10n.t('No placement questions available.'));
@@ -435,47 +434,14 @@ class _PlacementScreenState extends State<PlacementScreen> {
           style: ExpressiveMetrics.bodyMedium(context),
         ),
         const SizedBox(height: ExpressiveMetrics.spacingXL),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(ExpressiveMetrics.spacingXL),
-          decoration: BoxDecoration(
-            color: x.tile,
-            borderRadius: ExpressiveMetrics.borderRadiusXL,
-          ),
-          child: Column(
-            children: [
-              Text(
-                l10n.t('Translate or identify'),
-                textAlign: TextAlign.center,
-                style: ExpressiveMetrics.subtitle(context),
-              ),
-              const SizedBox(height: ExpressiveMetrics.spacingM),
-              Text(
-                q.prompt,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: x.ink,
-                  fontSize: 36,
-                  height: 1.2,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              if (romajiPrompt.isNotEmpty && romajiPrompt != q.prompt) ...[
-                const SizedBox(height: ExpressiveMetrics.spacingXS),
-                Text(
-                  romajiPrompt,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
-          ),
+        QuizPromptCard(
+          label: l10n.t('Translate or identify').toUpperCase(),
+          text: q.prompt,
+          detail: romajiPrompt.isNotEmpty && romajiPrompt != q.prompt
+              ? romajiPrompt
+              : null,
         ),
-        const SizedBox(height: ExpressiveMetrics.spacingXL),
+        const SizedBox(height: ExpressiveMetrics.spacingL),
         for (var i = 0; i < q.options.length; i++)
           _buildOptionTile(context, q, i),
       ],
@@ -483,89 +449,19 @@ class _PlacementScreenState extends State<PlacementScreen> {
   }
 
   Widget _buildOptionTile(BuildContext context, PlacementQuestion q, int index) {
-    final x = ExpressiveColors.of(context);
-    final scheme = Theme.of(context).colorScheme;
-
-    final isSelected = _selectedOptionIndex == index;
-    final isCorrect = index == q.answerIndex;
-
-    Color bgColor = x.tile;
-    Color fgColor = x.ink;
-    Widget? icon;
-
-    if (_answered) {
-      if (isSelected) {
-        if (isCorrect) {
-          bgColor = x.successContainer;
-          fgColor = x.success;
-          icon = Icon(Icons.check_circle_rounded, color: x.success, size: 24);
-        } else {
-          bgColor = x.errorContainer;
-          fgColor = x.error;
-          icon = Icon(Icons.cancel_rounded, color: x.error, size: 24);
-        }
-      } else if (isCorrect) {
-        bgColor = x.successContainer.withValues(alpha: 0.5);
-        fgColor = x.success;
-        icon = Icon(
-          Icons.check_circle_outline_rounded,
-          color: x.success,
-          size: 24,
-        );
-      }
-    }
-
-    final badgeBackground = fgColor == x.ink
-        ? scheme.surfaceContainerHighest
-        : fgColor.withValues(alpha: 0.14);
-
     return Padding(
-      padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingM),
-      child: ExpressiveTile(
-        color: bgColor,
-        radius: ExpressiveMetrics.borderRadiusL,
-        padding: const EdgeInsets.symmetric(
-          horizontal: ExpressiveMetrics.spacingL,
-          vertical: ExpressiveMetrics.spacingL,
-        ),
-        selected: _answered ? isSelected : null,
+      padding: const EdgeInsets.only(bottom: 10),
+      child: QuizOptionTile(
+        index: index,
+        text: q.options[index],
+        status: !_answered
+            ? QuizOptionStatus.idle
+            : index == q.answerIndex
+            ? QuizOptionStatus.correct
+            : index == _selectedOptionIndex
+            ? QuizOptionStatus.wrong
+            : QuizOptionStatus.dimmed,
         onTap: _answered ? null : () => _answerOption(q, index),
-        child: Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: badgeBackground,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                String.fromCharCode(65 + index),
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: fgColor,
-                ),
-              ),
-            ),
-            const SizedBox(width: ExpressiveMetrics.spacingL),
-            Expanded(
-              child: Text(
-                q.options[index],
-                style: TextStyle(
-                  color: fgColor,
-                  fontSize: 17,
-                  height: 1.3,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            if (icon != null) ...[
-              const SizedBox(width: ExpressiveMetrics.spacingS),
-              icon,
-            ],
-          ],
-        ),
       ),
     );
   }

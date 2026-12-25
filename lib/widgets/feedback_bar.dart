@@ -63,91 +63,79 @@ class _FeedbackBarState extends State<FeedbackBar> {
     final l10n = context.l10n;
     final isCorrect = widget.isCorrect;
 
-    final bgColor = isCorrect ? x.successContainer : x.errorContainer;
-    final fgColor = isCorrect ? x.success : x.error;
-    final onBtnColor = isCorrect ? x.onSuccess : x.onError;
+    final bgColor = isCorrect ? x.knowContainer : x.practiceContainer;
+    final fgColor = isCorrect ? x.know : x.practice;
     final title = isCorrect
         ? l10n.t('Correct!')
         : (widget.correctAnswerTitle ?? l10n.t('Not quite'));
     final buttonText = widget.buttonText ?? l10n.t('Continue');
 
-    return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 200),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(ExpressiveMetrics.radiusL),
-        ),
-      ),
-      padding: EdgeInsets.only(
-        left: ExpressiveMetrics.pageHorizontal,
-        right: ExpressiveMetrics.pageHorizontal,
-        top: ExpressiveMetrics.spacingM,
-        bottom: MediaQuery.of(context).padding.bottom + ExpressiveMetrics.spacingM,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        ExpressiveMetrics.pageHorizontal,
+        ExpressiveMetrics.spacingS,
+        ExpressiveMetrics.pageHorizontal,
+        MediaQuery.paddingOf(context).bottom + ExpressiveMetrics.spacingM,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: fgColor.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                  color: fgColor,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: ExpressiveMetrics.spacingM),
-              Expanded(
-                child: Column(
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: fgColor,
-                        fontSize: 18,
-                        height: 1.25,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    Icon(
+                      isCorrect
+                          ? Icons.check_circle_rounded
+                          : Icons.cancel_rounded,
+                      color: fgColor,
+                      size: 26,
                     ),
-                    if (!isCorrect && widget.correctAnswerSubtitle != null) ...[
-                      const SizedBox(height: ExpressiveMetrics.spacingXS / 2),
-                      Text(
-                        widget.correctAnswerSubtitle!,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        title,
                         style: TextStyle(
-                          color: fgColor.withValues(alpha: 0.9),
-                          fontSize: 14,
+                          color: fgColor,
+                          fontSize: 19,
                           height: 1.3,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    ],
+                    ),
                   ],
                 ),
-              ),
-            ],
+                if (!isCorrect && widget.correctAnswerSubtitle != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    widget.correctAnswerSubtitle!,
+                    style: TextStyle(
+                      color: x.ink.withValues(alpha: 0.85),
+                      fontSize: 15,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: ExpressiveMetrics.spacingM),
+          const SizedBox(height: ExpressiveMetrics.spacingS),
           FilledButton(
             onPressed: () {
               Haptics.tap();
               widget.onContinue();
             },
-            style: PracticeActionBar.buttonStyle(context).copyWith(
-              backgroundColor: WidgetStatePropertyAll(fgColor),
-              foregroundColor: WidgetStatePropertyAll(onBtnColor),
-            ),
+            style: PracticeActionBar.buttonStyle(context),
             child: Text(buttonText, textAlign: TextAlign.center),
           ),
         ],
