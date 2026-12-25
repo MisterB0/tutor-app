@@ -21,8 +21,8 @@ object EngineLoader {
      */
     private const val SMALL_PHONE_BYTES = 9L * 1024 * 1024 * 1024
 
-    /** LFM has no image or audio part and brings its own context size. */
-    fun isTextOnly(model: File) = model.name.startsWith("LFM")
+    /** Only the Gemma files have image and audio parts; the others bring their own context size. */
+    fun isTextOnly(model: File) = !model.name.startsWith("gemma")
 
     class Loaded(val engine: Engine, val backend: String, val speculative: Boolean)
 

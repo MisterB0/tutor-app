@@ -1048,7 +1048,7 @@ class MainActivity : FlutterActivity() {
     @Volatile
     private var textOnly = false
 
-    /** LFM thinks before answering unless told not to, which is slow. */
+    /** LFM and Qwen think before answering unless told not to, which is slow. */
     private fun thinking(): ThinkingConfig? = if (textOnly) ThinkingConfig(false) else null
 
     private fun systemPrompt(): String {

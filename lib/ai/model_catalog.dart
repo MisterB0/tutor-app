@@ -58,7 +58,37 @@ class ModelDescriptor {
     recommendation: 'Experimental',
   );
 
-  static const all = [gemma4E4b, gemma4E2b, lfm3];
+  static const qwen4b = ModelDescriptor(
+    id: 'Qwen3.5-4B_mixed_int4_fp16_gpu_composite_v0200',
+    name: 'Qwen3.5 4B',
+    repo: 'litert-community/Qwen3.5-4B',
+    revision: '3c1d090db031d567990d88497415f418b5e827e4',
+    fileName: 'Qwen3.5-4B_mixed_int4_fp16_gpu_composite_v0200.litertlm',
+    approximateSizeBytes: 2399256576,
+    recommendation: 'Experimental',
+  );
+
+  static const qwen2b = ModelDescriptor(
+    id: 'Qwen3.5-2B_int8_fp16_gpu_composite_v0200',
+    name: 'Qwen3.5 2B',
+    repo: 'litert-community/Qwen3.5-2B',
+    revision: '2ae0bcc00a9a85f058756a78fcb8bd4890d70ae1',
+    fileName: 'Qwen3.5-2B_int8_fp16_gpu_composite_v0200.litertlm',
+    approximateSizeBytes: 2043740160,
+    recommendation: 'Experimental',
+  );
+
+  static const lfmJp = ModelDescriptor(
+    id: 'LFM2.5-1.2B-JP_int8_v0200',
+    name: 'LFM2.5 1.2B JP (EN)',
+    repo: 'litert-community/LFM2.5-1.2B-JP',
+    revision: '58be63eb2d579c9170c72b4f467e87c991dd354b',
+    fileName: 'LFM2.5-1.2B-JP_int8_v0200.litertlm',
+    approximateSizeBytes: 1248985088,
+    recommendation: 'Experimental · answers only in English or Japanese',
+  );
+
+  static const all = [gemma4E4b, gemma4E2b, lfm3, qwen4b, qwen2b, lfmJp];
 }
 
 abstract final class ModelCatalog {
