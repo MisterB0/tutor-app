@@ -214,6 +214,19 @@ void main() {
   });
 
   group('Stroke data', () {
+    testWidgets('every kana can be written, voiced and combined too', (
+      tester,
+    ) async {
+      await KanaStrokes.load();
+      for (final kana in KanaData.all) {
+        expect(KanaStrokes.hasStrokes(kana.char), isTrue, reason: kana.char);
+      }
+      int strokes(String char) => KanaStrokes.getParsedPaths(char).length;
+      expect(strokes('が'), strokes('か') + 2);
+      expect(strokes('ぱ'), strokes('は') + 1);
+      expect(strokes('キャ'), strokes('キ') + strokes('ヤ'));
+    });
+
     testWidgets('bundled strokes parse for the 92 basic kana', (tester) async {
       await KanaStrokes.load();
       for (final kana in KanaData.all.where((k) => k.order <= 46)) {
@@ -347,6 +360,12 @@ void main() {
       await tester.tap(find.textContaining('A-Row'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
+      // First all characters at a glance.
+      expect(find.text('あ'), findsWidgets);
+      expect(find.text('お'), findsOneWidget);
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(StrokeCanvasPreview), findsOneWidget);
 
       // The a-row has five characters; page through to the last one.
@@ -355,10 +374,24 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
       }
-      expect(find.byTooltip('Done'), findsOneWidget);
-      await tester.tap(find.byTooltip('Done'));
+      expect(find.byTooltip('Write'), findsNothing);
+      await tester.tap(find.text('Write'));
       await tester.pump();
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+
+      // Writing is part of the lesson. A skipped character comes back until
+      // its third try.
+      var tries = 0;
+      while (find.text('Skip').evaluate().isNotEmpty && tries < 30) {
+        await tester.ensureVisible(find.text('Skip'));
+        await tester.pump();
+        await tester.tap(find.text('Skip'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 800));
+        await tester.pump(const Duration(milliseconds: 800));
+        tries++;
+      }
+      expect(tries, 15);
       await tester.pump(const Duration(milliseconds: 1200));
 
       await KanaStrokes.load();

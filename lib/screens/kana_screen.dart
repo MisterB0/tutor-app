@@ -19,7 +19,7 @@ import '../widgets/expressive_progress.dart';
 import '../widgets/page_morph.dart';
 import '../widgets/stroke_canvas.dart';
 
-enum _KanaScreenMode { overview, lesson, lessonSummary, quiz, write, result }
+enum _KanaScreenMode { overview, lessonIntro, lesson, lessonSummary, quiz, write, result }
 
 class KanaScreen extends StatefulWidget {
   const KanaScreen({
@@ -94,6 +94,13 @@ class _KanaScreenState extends State<KanaScreen> {
   // Feedback when a locked row is tapped.
   int? _shakeRowIndex;
   int _shakeTick = 0;
+
+  /// True while the current writing session is the last step of a lesson.
+  bool _lessonWriting = false;
+  final Map<String, int> _writeTries = {};
+
+  /// After this many tries a character passes, so nobody gets stuck.
+  static const int _maxWriteTries = 3;
 
   /// Which kind of session the result screen should summarise.
   bool _lastSessionWasWriting = false;
@@ -216,11 +223,26 @@ class _KanaScreenState extends State<KanaScreen> {
       _lessonIndex = 0;
       _lessonStartedAt = DateTime.now();
       _navDirection = 1;
-      _mode = _KanaScreenMode.lesson;
+      _mode = _KanaScreenMode.lessonIntro;
     });
     // Warm the stroke cache so the finish page can count strokes immediately.
     unawaited(KanaStrokes.load());
-    _playKanaAudio(items.first.char);
+  }
+
+  void _beginLesson() {
+    Haptics.tap();
+    final row = _activeRow;
+    if (row == null) return;
+    _goTo(_KanaScreenMode.lesson);
+    _playKanaAudio(KanaData.forRow(row.id, _selectedScript).first.char);
+  }
+
+  /// Every character of a lesson has to be written before it counts as done.
+  void _startLessonWriting() {
+    final row = _activeRow;
+    if (row == null) return;
+    _startWritingSession(KanaData.forRow(row.id, _selectedScript));
+    setState(() => _lessonWriting = true);
   }
 
   /// Leaves the lesson on its last page and shows the stats summary.
@@ -243,6 +265,8 @@ class _KanaScreenState extends State<KanaScreen> {
     widget.onRecordActivity();
     if (!mounted) return;
     setState(() {
+      _writeAdvancing = false;
+      _writeCharDone = false;
       _lessonCharacters = items.length;
       _lessonStrokes = strokes;
       _lessonSeconds = elapsed < 1 ? 1 : elapsed;
@@ -319,6 +343,8 @@ class _KanaScreenState extends State<KanaScreen> {
         .toList();
     if (kanaItems.isEmpty) return;
     setState(() {
+      _lessonWriting = false;
+      _writeTries.clear();
       _writeItems = kanaItems;
       _writeIndex = 0;
       _writeFirstTryCount = 0;
@@ -433,6 +459,12 @@ class _KanaScreenState extends State<KanaScreen> {
     _writeErrorTotal += errors;
     if (errors == 0) _writeFirstTryCount++;
 
+    // In a lesson a character with mistakes comes back at the end.
+    final tries = _writeTries.update(kana.char, (n) => n + 1, ifAbsent: () => 1);
+    if (_lessonWriting && errors > 0 && tries < _maxWriteTries) {
+      _writeItems.add(kana);
+    }
+
     // Let the finished character stay on screen for a moment.
     await Future<void>.delayed(const Duration(milliseconds: 750));
     if (!mounted) return;
@@ -443,6 +475,9 @@ class _KanaScreenState extends State<KanaScreen> {
         _writeAdvancing = false;
         _writeCharDone = false;
       });
+    } else if (_lessonWriting) {
+      await _loadProgress();
+      await _finishLesson();
     } else {
       widget.onRecordActivity();
       await _finishSession();
@@ -488,6 +523,7 @@ class _KanaScreenState extends State<KanaScreen> {
                         )
                       : switch (_mode) {
                           _KanaScreenMode.overview => _buildOverview(),
+                          _KanaScreenMode.lessonIntro => _buildLessonIntro(),
                           _KanaScreenMode.lesson => _buildLesson(),
                           _KanaScreenMode.lessonSummary =>
                             _buildLessonSummary(),
@@ -509,6 +545,7 @@ class _KanaScreenState extends State<KanaScreen> {
     final l10n = context.l10n;
     final title = switch (_mode) {
       _KanaScreenMode.overview => l10n.t('Kana Trainer'),
+      _KanaScreenMode.lessonIntro ||
       _KanaScreenMode.lesson =>
         _activeRow != null ? _activeRow!.name : l10n.t('Lesson'),
       _KanaScreenMode.lessonSummary => l10n.t('Lesson Complete'),
@@ -1021,6 +1058,70 @@ class _KanaScreenState extends State<KanaScreen> {
 
   // ------------------------------------------------------------- lesson
 
+  /// All characters of the lesson at a glance, before going through them.
+  Widget _buildLessonIntro() {
+    final scheme = context.scheme;
+    final row = _activeRow;
+    if (row == null) return const SizedBox.shrink();
+    final items = KanaData.forRow(row.id, _selectedScript);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      child: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      StaggeredEntrance(
+                        index: i,
+                        child: Container(
+                          width: 104,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          decoration: BoxDecoration(
+                            color: context.x.tile,
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                items[i].char,
+                                style: const TextStyle(fontSize: 40),
+                              ),
+                              Text(
+                                items[i].romaji,
+                                style: TextStyle(
+                                  color: scheme.primary,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: _beginLesson,
+            icon: const Icon(Icons.arrow_forward_rounded),
+            label: Text(context.l10n.t('Start')),
+            style: expressivePrimaryButton(context, height: 60),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildLesson() {
     final scheme = context.scheme;
     final row = _activeRow;
@@ -1159,7 +1260,7 @@ class _KanaScreenState extends State<KanaScreen> {
                             child: FilledButton.icon(
                               onPressed: () {
                                 Haptics.tap();
-                                unawaited(_finishLesson());
+                                _startLessonWriting();
                               },
                               style: FilledButton.styleFrom(
                                 backgroundColor: scheme.primary,
@@ -1171,8 +1272,8 @@ class _KanaScreenState extends State<KanaScreen> {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              icon: const Icon(Icons.check_rounded, size: 20),
-                              label: Text(context.l10n.t('Done')),
+                              icon: const Icon(Icons.draw_rounded, size: 20),
+                              label: Text(context.l10n.t('Write')),
                             ),
                           )
                         : const SizedBox.shrink(key: ValueKey('no-cta')),
@@ -1750,7 +1851,9 @@ class _KanaScreenState extends State<KanaScreen> {
                       );
                     },
                     child: StrokeCanvasWriter(
-                      key: ValueKey('writer-${kana.char}'),
+                      key: ValueKey('writer-$_writeIndex-${kana.char}'),
+                      // A repeat gets the next stroke highlighted.
+                      alwaysHint: (_writeTries[kana.char] ?? 0) > 0,
                       char: kana.char,
                       size: canvasSize,
                       onCompleted: _handleCharacterWritten,

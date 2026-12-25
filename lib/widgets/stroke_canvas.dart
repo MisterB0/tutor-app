@@ -224,11 +224,15 @@ class StrokeCanvasWriter extends StatefulWidget {
     required this.onCompleted,
     this.size = 280,
     this.showTemplate = true,
+    this.alwaysHint = false,
     super.key,
   });
 
   final String char;
   final ValueChanged<int> onCompleted; // returns total error count
+
+  /// Highlights the next stroke from the start, not only after mistakes.
+  final bool alwaysHint;
   final double size;
   final bool showTemplate;
 
@@ -383,7 +387,7 @@ class _StrokeCanvasWriterState extends State<StrokeCanvasWriter> {
                 completedStrokes: _completedStrokes,
                 activeUserPoints: _activeUserPoints,
                 showTemplate: widget.showTemplate,
-                showHint: _showHintForActiveStroke,
+                showHint: widget.alwaysHint || _showHintForActiveStroke,
                 color: scheme.primary,
                 templateColor: scheme.outlineVariant.withValues(alpha: 0.25),
                 hintColor: scheme.tertiary,
