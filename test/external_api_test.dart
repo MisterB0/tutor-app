@@ -477,10 +477,11 @@ void main() {
       'api:groq:b',
       'gemma-4-E2B-it',
       'gemma-4-E4B-it',
+      'LFM3-1.7B_mixed_int4_ekv4096',
       'api:openai:a',
     ]);
-    expect(options.map((o) => o.favorite), [true, true, false, false]);
-    expect(options.map((o) => o.available), [true, true, false, true]);
+    expect(options.map((o) => o.favorite), [true, true, false, false, false]);
+    expect(options.map((o) => o.available), [true, true, false, false, true]);
     expect(options.first.name, 'b');
     expect(options.first.provider, 'Groq');
   });

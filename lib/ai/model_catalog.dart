@@ -47,11 +47,23 @@ class ModelDescriptor {
     recommendation: 'For more devices',
   );
 
-  static const all = [gemma4E4b, gemma4E2b];
+  /// Text only and without the app's tools; here to compare with E2B.
+  static const lfm3 = ModelDescriptor(
+    id: 'LFM3-1.7B_mixed_int4_ekv4096',
+    name: 'LFM3 1.7B',
+    repo: 'litert-community/LFM3-1.7B-LiteRT',
+    revision: '19480fe6a578396991728c48981cbf39407f6bf8',
+    fileName: 'LFM3-1.7B_mixed_int4_ekv4096.litertlm',
+    approximateSizeBytes: 1441693696,
+    recommendation: 'Experimental',
+  );
+
+  static const all = [gemma4E4b, gemma4E2b, lfm3];
 }
 
 abstract final class ModelCatalog {
   static const gemma4E4b = ModelDescriptor.gemma4E4b;
   static const gemma4E2b = ModelDescriptor.gemma4E2b;
-  static const all = [gemma4E4b, gemma4E2b];
+  static const lfm3 = ModelDescriptor.lfm3;
+  static const all = ModelDescriptor.all;
 }

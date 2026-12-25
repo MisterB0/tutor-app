@@ -21,6 +21,9 @@ object EngineLoader {
      */
     private const val SMALL_PHONE_BYTES = 9L * 1024 * 1024 * 1024
 
+    /** LFM has no image or audio part and brings its own context size. */
+    fun isTextOnly(model: File) = model.name.startsWith("LFM")
+
     class Loaded(val engine: Engine, val backend: String, val speculative: Boolean)
 
     fun create(
@@ -38,9 +41,9 @@ object EngineLoader {
             EngineConfig(
                 modelPath = model.absolutePath,
                 backend = backend(),
-                visionBackend = if (vision) backend() else null,
-                audioBackend = Backend.CPU(),
-                maxNumTokens = if (memory.totalMem < SMALL_PHONE_BYTES) 4096 else null,
+                visionBackend = if (vision && !isTextOnly(model)) backend() else null,
+                audioBackend = if (isTextOnly(model)) null else Backend.CPU(),
+                maxNumTokens = if (memory.totalMem < SMALL_PHONE_BYTES && !isTextOnly(model)) 4096 else null,
                 cacheDir = cacheDir.absolutePath,
                 speculativeDecodingConfig = SpeculativeDecodingConfig(
                     if (speculative) SpeculativeDecodingMode.ON else SpeculativeDecodingMode.OFF,
@@ -58,7 +61,7 @@ object EngineLoader {
         activity.getMemoryInfo(memory)
         val tight = model.name.contains("E4B") && memory.totalMem < SMALL_PHONE_BYTES
         val settings = listOfNotNull(
-            ("GPU" to true).takeIf { !tight },
+            ("GPU" to true).takeIf { !tight && !isTextOnly(model) },
             "GPU" to false,
             ("CPU" to true).takeIf { onCpu && !tight },
             "CPU" to false,
