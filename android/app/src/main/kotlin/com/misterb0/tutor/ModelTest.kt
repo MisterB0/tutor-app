@@ -237,7 +237,7 @@ class ModelTest(
 
         // The chat adds this to every message (chat_language.dart).
         private const val REMINDER =
-            "\n\n(Teach me only Japanese. Reply in the language of my own sentences in this chat, not in Japanese.)"
+            "\n\n(Teach me only Japanese. Reply in the language of my own sentences in this chat, not in Japanese. Talk to me like a friend, with the informal \"you\".)"
         private const val LONG =
             "Explain the difference between the particles は and が to a beginner, with examples. About 250 words."
         private val PROMPTS = listOf(

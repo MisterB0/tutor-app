@@ -19,8 +19,8 @@ String chatLanguageReminder(Iterable<String> learnerTexts, String appLanguage) {
   // Naming a language pulls small models towards it, so the app language only
   // appears while a lone "hallo" says too little.
   return words < 3
-      ? '\n\n(Teach me only Japanese. Reply in $appLanguage.)'
-      : '\n\n(Teach me only Japanese. Reply in the language of my own sentences in this chat, not in Japanese.)';
+      ? '\n\n(Teach me only Japanese. Reply in $appLanguage, like a friend, with the informal "you".)'
+      : '\n\n(Teach me only Japanese. Reply in the language of my own sentences in this chat, not in Japanese. Talk to me like a friend, with the informal "you".)';
 }
 
 /// A letter that is neither kana nor kanji.
