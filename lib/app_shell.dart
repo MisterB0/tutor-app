@@ -2354,6 +2354,7 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
                                 onSuggestion: (text) =>
                                     unawaited(_sendPrompt(text)),
                                 composerHeight: composerHeight,
+                                modelPreparing: _loadingModel,
                                 messages: List<ChatMessage>.unmodifiable(
                                   _messages,
                                 ),
@@ -2493,48 +2494,6 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
                               onResetPath: _resetPathMode,
                               pathModelId: _pathModelId,
                               onChoosePathModel: _setPathModel,
-                            ),
-                          ),
-                        ),
-                      if (!_showOnboarding)
-                        Positioned(
-                          left: 20,
-                          right: 20,
-                          top: 54,
-                          child: IgnorePointer(
-                            child: AnimatedOpacity(
-                              opacity: _loadingModel ? 1 : 0,
-                              duration: const Duration(milliseconds: 220),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    context.l10n.t('Preparing {name}', {
-                                      'name': _modelName(_selectedModel),
-                                    }),
-                                    style: TextStyle(
-                                      color: scheme.onSurface,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  SizedBox(
-                                    height: 2,
-                                    // Only build the indeterminate bar while a
-                                    // model prepares. A hidden progress bar
-                                    // would keep scheduling repaints forever.
-                                    child: _loadingModel
-                                        ? LinearProgressIndicator(
-                                            minHeight: 2,
-                                            color: scheme.primary,
-                                            backgroundColor: scheme.primary
-                                                .withValues(alpha: 0.18),
-                                          )
-                                        : null,
-                                  ),
-                                ],
-                              ),
                             ),
                           ),
                         ),

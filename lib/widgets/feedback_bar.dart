@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
+import '../util/answer_sound.dart';
 import '../util/haptics.dart';
 import 'expressive_components.dart';
 import 'practice_frame.dart';
@@ -51,6 +52,7 @@ class _FeedbackBarState extends State<FeedbackBar> {
   }
 
   void _triggerHaptics() {
+    AnswerSound.play(widget.isCorrect);
     if (widget.isCorrect) {
       Haptics.tap();
     } else {

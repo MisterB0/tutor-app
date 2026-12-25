@@ -11,6 +11,7 @@ import '../kana/kana_strokes.dart';
 import '../l10n/app_localizations.dart';
 import '../study/spaced_repetition.dart';
 import '../theme/app_theme.dart';
+import '../util/answer_sound.dart';
 import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
@@ -352,6 +353,7 @@ class _KanaScreenState extends State<KanaScreen> {
       item.isFirstAttemptCorrect = false;
     }
 
+    AnswerSound.play(isCorrect);
     if (isCorrect) {
       Haptics.success();
     } else {
@@ -414,6 +416,7 @@ class _KanaScreenState extends State<KanaScreen> {
   /// Called by [StrokeCanvasWriter] once every stroke of a character is drawn.
   Future<void> _handleCharacterWritten(int errors) async {
     if (_writeAdvancing || _writeIndex >= _writeItems.length) return;
+    AnswerSound.play(errors == 0);
     setState(() {
       _writeAdvancing = true;
       _writeCharDone = true;

@@ -20,6 +20,7 @@ class ChatScreen extends StatefulWidget {
     required this.onOpenStudySet,
     required this.messages,
     this.composerHeight = 66,
+    this.modelPreparing = false,
     this.onLookUp,
     this.onSuggestion,
     super.key,
@@ -37,6 +38,9 @@ class ChatScreen extends StatefulWidget {
 
   /// Height of the prompt composer, so the message list can keep clear of it.
   final double composerHeight;
+
+  /// True while the model loads: a waiting answer says so.
+  final bool modelPreparing;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -202,6 +206,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   child: _MessageView(
                     onLookUp: widget.onLookUp,
                     message: widget.messages[index],
+                    modelPreparing: widget.modelPreparing,
                     onOpenStudySet: widget.onOpenStudySet,
                   ),
                 ),
@@ -374,9 +379,11 @@ class _MessageView extends StatelessWidget {
     required this.message,
     required this.onOpenStudySet,
     this.onLookUp,
+    this.modelPreparing = false,
   });
 
   final ValueChanged<String>? onLookUp;
+  final bool modelPreparing;
 
   final ChatMessage message;
   final void Function(String toolName, String setId) onOpenStudySet;
@@ -468,7 +475,9 @@ class _MessageView extends StatelessWidget {
       children: [
         if (active)
           _ActivityRow(
-            label: message.activity == AssistantActivity.thinking
+            label: modelPreparing
+                ? context.l10n.t('The model is still being prepared...')
+                : message.activity == AssistantActivity.thinking
                 ? context.l10n.t('Tutor is thinking...')
                 : '$toolTitle...',
             thinking: message.activity == AssistantActivity.thinking,

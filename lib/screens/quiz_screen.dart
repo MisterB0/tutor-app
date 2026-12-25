@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../data/local_learning_store.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../util/answer_sound.dart';
 import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
@@ -181,6 +182,7 @@ class _QuizScreenState extends State<QuizScreen> {
     Haptics.tap();
     final item = _queue[_index];
     final isCorrect = _selected == item.answerIndex;
+    AnswerSound.play(isCorrect);
     setState(() {
       _checked = true;
       if (isCorrect) {

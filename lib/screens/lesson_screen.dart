@@ -15,6 +15,7 @@ import '../path/path_progress.dart';
 import '../path/path_settings.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
+import '../util/answer_sound.dart';
 import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
@@ -640,6 +641,7 @@ class _LessonScreenState extends State<LessonScreen> {
       });
     } else {
       Haptics.warning();
+      AnswerSound.play(false);
       unawaited(
         widget.store.recordPathWordResult(
           wordId: leftId,

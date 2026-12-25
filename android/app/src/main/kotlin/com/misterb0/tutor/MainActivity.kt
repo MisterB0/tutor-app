@@ -1,5 +1,7 @@
 package com.misterb0.tutor
 
+import android.media.SoundPool
+import android.media.AudioAttributes
 import android.provider.Settings
 import kotlin.concurrent.thread
 import android.Manifest
@@ -309,6 +311,20 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        // Loaded up front, so the first answer is already audible. Follows the
+        // system sounds: silent when the phone is.
+        val sounds = SoundPool.Builder()
+            .setMaxStreams(2)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+            .build()
+        val right = sounds.load(this, R.raw.answer_right, 1)
+        val wrong = sounds.load(this, R.raw.answer_wrong, 1)
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/app")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -330,6 +346,11 @@ class MainActivity : FlutterActivity() {
                             )
                         }
                         result.success(allowed)
+                    }
+                    "answerSound" -> {
+                        val sound = if (call.arguments == true) right else wrong
+                        sounds.play(sound, 1f, 1f, 1, 0, 1f)
+                        result.success(null)
                     }
                     "installUpdate" -> thread {
                         try {
