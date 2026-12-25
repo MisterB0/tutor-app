@@ -63,12 +63,16 @@ object EngineLoader {
                 if (backend == "CPU" && context.cacheDir.listFiles()?.none { it.name.contains("xnnpack") } != false) {
                     ModelTest.requireCpuSpace(context, model)
                 }
+                // Logged first: a driver crash here leaves no exception behind.
+                CrashLog.add(context, "Starting engine $backend, speculative $speculative, ${model.name}")
                 engine = create(context, model, backend, speculative, context.cacheDir)
                 engine.initialize()
                 Log.i("Tutor", "Engine: $backend, speculative decoding $speculative")
+                CrashLog.add(context, "Engine started: $backend")
                 return Loaded(engine, backend, speculative)
             } catch (error: Throwable) {
                 Log.w("Tutor", "Engine $backend (speculative $speculative) did not start", error)
+                CrashLog.add(context, "Engine $backend did not start: ${error.message}")
                 failure = error
                 try { engine?.close() } catch (_: Throwable) {}
             }

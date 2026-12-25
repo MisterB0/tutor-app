@@ -46,6 +46,7 @@ import 'screens/study_library_screen.dart';
 import 'screens/settings_overlay.dart';
 import 'screens/streak_screen.dart';
 import 'theme/app_theme.dart';
+import 'util/app_log.dart';
 import 'util/chat_title.dart';
 import 'util/context_compressor.dart';
 import 'util/haptics.dart';
@@ -1731,6 +1732,7 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
     final l10n = context.l10n;
     final problem = describeProblem(error);
     final details = problem.details;
+    AppLog.add('$template $error');
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

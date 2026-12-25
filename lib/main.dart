@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'dart:ui' show PlatformDispatcher;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -11,6 +13,7 @@ import 'data/local_learning_store.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_controller.dart';
 import 'theme/app_theme.dart';
+import 'util/app_log.dart';
 import 'util/safe_media_query.dart';
 import 'util/startup_trace.dart';
 
@@ -21,6 +24,14 @@ const bool _logFrameTimings = bool.fromEnvironment('TUTOR_FRAME_LOG');
 void main() {
   StartupTrace.mark('main()');
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    AppLog.add('Flutter error: ${details.exceptionAsString()}\n${details.stack}');
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    AppLog.add('Dart error: $error\n$stack');
+    return false;
+  };
   if (_logFrameTimings) {
     SchedulerBinding.instance.addTimingsCallback((timings) {
       for (final timing in timings) {

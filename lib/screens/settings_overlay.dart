@@ -12,6 +12,7 @@ import '../widgets/reminder_rows.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/app_info.dart';
+import '../util/app_log.dart';
 import '../util/haptics.dart';
 import '../widgets/app_top_bar.dart';
 import '../widgets/expressive_components.dart';
@@ -624,6 +625,13 @@ class _FrostedPanel extends StatelessWidget {
                     onTap: onModelTest!,
                   ),
                 ),
+              _SettingsRow(
+                label: l10n.t('Error log'),
+                trailing: _ActionPill(
+                  label: l10n.t('Export'),
+                  onTap: () => unawaited(_exportLog(context)),
+                ),
+              ),
               _SettingsRow(
                 label: l10n.t('Story Mode Model'),
                 trailing: _ActionPill(
@@ -1432,4 +1440,17 @@ class _ReminderRowsState extends State<_ReminderRows> {
         ),
     ],
   );
+}
+
+Future<void> _exportLog(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = context.l10n;
+  String message;
+  try {
+    if (!await AppLog.export()) return;
+    message = l10n.t('Log saved.');
+  } catch (error) {
+    message = '$error';
+  }
+  messenger.showSnackBar(SnackBar(content: Text(message)));
 }

@@ -16,6 +16,8 @@
 - Calmer message bubbles and model picker, the settings button also closes the settings.
 - Exercises on the learning path look like the quizzes, with springy, responsive layouts.
 - Short sounds for right and wrong answers.
+- After choosing a model, onboarding waits for the download and shows its progress.
+- Settings can export an error log, for reporting crashes.
 - The model loads quietly at start. If you write before it is ready, the chat says so.
 
 ## What's new in 1.5: Story Mode

@@ -59,7 +59,9 @@ class MainActivity : FlutterActivity() {
     private val downloadEventName = "app.tutor/local_models/download_events"
     private val generationEventName = "app.tutor/local_models/generation_events"
     private val pickImageRequest = 9112
+    private val SAVE_LOG_REQUEST = 842
     private var pendingPickResult: MethodChannel.Result? = null
+    private var pendingLogResult: MethodChannel.Result? = null
     private var downloadSink: EventChannel.EventSink? = null
     private var generationSink: EventChannel.EventSink? = null
     private var generationJob: Job? = null
@@ -128,6 +130,11 @@ class MainActivity : FlutterActivity() {
      * Switched only when the app is left: changing the launcher entry of a
      * visible app can close it on some devices.
      */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        CrashLog.add(this, "Android asks to free memory, level $level")
+    }
+
     override fun onStop() {
         super.onStop()
         applyIcon()
@@ -177,6 +184,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        CrashLog.install(this)
 
         val tts = JapaneseTtsService(this)
         ttsService = tts
@@ -347,6 +355,11 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(allowed)
                     }
+                    "log" -> {
+                        CrashLog.add(this, call.arguments as? String ?: "")
+                        result.success(null)
+                    }
+                    "exportLog" -> exportLog(result)
                     "answerSound" -> {
                         val sound = if (call.arguments == true) right else wrong
                         sounds.play(sound, 1f, 1f, 1, 0, 1f)
@@ -570,6 +583,46 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun exportLog(result: MethodChannel.Result) {
+        if (pendingLogResult != null) {
+            result.success(false)
+            return
+        }
+        pendingLogResult = result
+        val name = "tutor-log-" + java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date()) + ".txt"
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TITLE, name)
+        }
+        try {
+            startActivityForResult(intent, SAVE_LOG_REQUEST)
+        } catch (error: Throwable) {
+            pendingLogResult = null
+            result.error("export_failed", error.message ?: "No file picker is available.", null)
+        }
+    }
+
+    private fun writeLog(uri: Uri?) {
+        val pending = pendingLogResult ?: return
+        pendingLogResult = null
+        if (uri == null) {
+            pending.success(false)
+            return
+        }
+        thread {
+            val saved = runCatching {
+                contentResolver.openOutputStream(uri)!!.use { it.write(CrashLog.report(this).toByteArray()) }
+            }
+            runOnUiThread {
+                saved.fold(
+                    { pending.success(true) },
+                    { pending.error("export_failed", it.message, null) },
+                )
+            }
+        }
+    }
+
     private fun pickImage(result: MethodChannel.Result) {
         if (pendingPickResult != null) {
             result.error("picker_busy", "An image picker is already open.", null)
@@ -591,6 +644,10 @@ class MainActivity : FlutterActivity() {
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == SAVE_LOG_REQUEST) {
+            writeLog(data?.data.takeIf { resultCode == RESULT_OK })
+            return
+        }
         if (requestCode != pickImageRequest) return
         val pending = pendingPickResult ?: return
         pendingPickResult = null
@@ -791,6 +848,7 @@ class MainActivity : FlutterActivity() {
                         loadedModelId = null
                         // Left behind when a test crashed the app.
                         ModelTest.clearCache(this@MainActivity)
+                        CrashLog.add(this@MainActivity, "Loading $modelId")
                         val loaded = EngineLoader.load(this@MainActivity, modelFile)
                         val ready = loaded.engine
                         engineSetting = loaded.backend + if (loaded.speculative) " + MTP" else ""
@@ -803,6 +861,7 @@ class MainActivity : FlutterActivity() {
                 }
                 result.success(null)
             } catch (error: Throwable) {
+                CrashLog.add(this@MainActivity, "Loading $modelId failed: ${android.util.Log.getStackTraceString(error)}")
                 result.error("model_load_failed", error.message ?: "The model could not be loaded.", null)
             }
         }
@@ -891,9 +950,14 @@ class MainActivity : FlutterActivity() {
                 sink?.error("model_not_loaded", "Load a downloaded model before sending a prompt.", null)
                 return@launch
             }
+            val log = this@MainActivity
             try {
+                CrashLog.add(log, "Answer started on $engineSetting, ${imagePaths.size} images")
                 activeConversation.sendMessageAsync(buildContents(prompt, imagePaths))
-                    .catch { error -> sink?.error("generation_failed", error.message, null) }
+                    .catch { error ->
+                        CrashLog.add(log, "Answer failed: ${error.message}")
+                        sink?.error("generation_failed", error.message, null)
+                    }
                     .collect { message ->
                         val text = message.contents.contents
                             .filterIsInstance<Content.Text>()
@@ -903,6 +967,7 @@ class MainActivity : FlutterActivity() {
             } catch (error: Throwable) {
                 sink?.error("generation_failed", error.message, null)
             } finally {
+                CrashLog.add(log, "Answer ended")
                 sink?.endOfStream()
             }
         }
