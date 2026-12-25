@@ -159,6 +159,14 @@ eine Unterhaltung wird über die Nachrichten wiederverwendet. Nicht genutzt: Spe
 `BenchmarkInfo`, `maxNumTokens`. Vision läuft beim Laden immer mit, auch ohne Bild.
 Testgerät A024: Snapdragon SM8735, 12 GB RAM. Ob die GPU dort wirklich genutzt wird, ist nicht gemessen.
 
+### Stand 25.12.2026 (1.8.0)
+Gemessen mit E4B auf dem A024 (Model Test): GPU+MTP ~25 statt ~17 Tokens/s, erstes Wort 0,7 s (CPU 4 s).
+Umgesetzt: MTP (GPU immer, CPU nur E4B) mit Rückfall ohne MTP, Backend in Log und Testbericht, kein
+Modell-Titel auf der CPU, `maxNumTokens` 4096 unter 7 GB RAM.
+Offen: Vision erst bei Bedarf laden (der Test misst jetzt "no vision"), System-Prompt kürzen bzw. Session
+mit `clone()` (Nutzen klein auf GPU), Modell bei Speicherwarnung entladen, Werte für E2B.
+Japanische Antworten mit MTP traten im Test ohne die Sprach-Erinnerung des Chats auf; erneut messen.
+
 ### Messen (zuerst, vor jeder Änderung)
 - [ ] `ExperimentalFlags.enableBenchmark = true`; nach jeder Antwort mit Tag `Tutor` loggen:
       Backend, Ladezeit, Zeit bis zum ersten Token, Prefill- und Decode-Tokens/s (`BenchmarkInfo`).

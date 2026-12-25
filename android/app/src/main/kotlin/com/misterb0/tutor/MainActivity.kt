@@ -62,6 +62,7 @@ class MainActivity : FlutterActivity() {
     private var engine: Engine? = null
     private var conversation: Conversation? = null
     private var loadedModelId: String? = null
+    private var engineSetting = ""
     private var customSystemPrompt: String? = null
     private var toolsEnabled = true
     private var ttsService: JapaneseTtsService? = null
@@ -418,7 +419,8 @@ class MainActivity : FlutterActivity() {
             result.error("model_corrupt", "The downloaded model file is incomplete or corrupted. Please re-download it.", null)
             return
         }
-        val test = ModelTest(this, file, customSystemPrompt ?: DEFAULT_SYSTEM_PROMPT) { done, total, label ->
+        val tools = listOf(tool(JapaneseDictionaryTool(getDatabasePath("tutor_learning.db").absolutePath)))
+        val test = ModelTest(this, file, customSystemPrompt ?: DEFAULT_SYSTEM_PROMPT, tools, engineSetting) { done, total, label ->
             runOnUiThread { channel.invokeMethod("progress", mapOf("done" to done, "total" to total, "label" to label)) }
         }
         modelTest = test
@@ -740,22 +742,9 @@ class MainActivity : FlutterActivity() {
                         loadedModelId = null
                         // Left behind when a test crashed the app.
                         ModelTest.clearCache(this@MainActivity)
-                        var next: Engine? = null
-                        try {
-                            val gpu = Engine(EngineConfig(modelPath = modelFile.absolutePath, backend = Backend.GPU(), visionBackend = Backend.GPU(), audioBackend = Backend.CPU(), cacheDir = cacheDir.absolutePath))
-                            next = gpu
-                            gpu.initialize()
-                        } catch (gpuError: Throwable) {
-                            android.util.Log.w("Tutor", "GPU init failed, falling back to CPU", gpuError)
-                            try { next?.close() } catch (_: Throwable) {}
-                            // Without room for its cache the CPU engine kills the app instead of failing.
-                            val cache = cacheDir.listFiles()?.any { it.name.contains("xnnpack") } == true
-                            if (!cache) ModelTest.requireCpuSpace(this@MainActivity, modelFile)
-                            val cpu = Engine(EngineConfig(modelPath = modelFile.absolutePath, backend = Backend.CPU(), visionBackend = Backend.CPU(), audioBackend = Backend.CPU(), cacheDir = cacheDir.absolutePath))
-                            next = cpu
-                            cpu.initialize()
-                        }
-                        val ready = checkNotNull(next)
+                        val loaded = EngineLoader.load(this@MainActivity, modelFile)
+                        val ready = loaded.engine
+                        engineSetting = loaded.backend + if (loaded.speculative) " + MTP" else ""
                         engine = ready
                         conversation = createTutorConversation(ready)
                         loadedModelId = modelId
@@ -886,6 +875,11 @@ class MainActivity : FlutterActivity() {
 
     private fun generateTitle(prompt: String?, response: String?, result: MethodChannel.Result) {
         val activeEngine = engine
+        // On the CPU a model-written title costs seconds; the app keeps its quick title.
+        if (engineSetting.startsWith("CPU")) {
+            result.success("")
+            return
+        }
         if (activeEngine == null || prompt.isNullOrBlank()) {
             result.success("Japanese learning chat")
             return

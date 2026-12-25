@@ -10,17 +10,14 @@ import android.os.Environment
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.MediaStore
-import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
-import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.ExperimentalFlags
-import com.google.ai.edge.litertlm.SpeculativeDecodingConfig
-import com.google.ai.edge.litertlm.SpeculativeDecodingMode
+import com.google.ai.edge.litertlm.ToolProvider
 import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import org.json.JSONObject
@@ -40,8 +37,12 @@ class ModelTest(
     private val context: Context,
     private val modelFile: File,
     private val systemPrompt: String,
+    private val tools: List<ToolProvider>,
+    private val appSetting: String,
     private val onProgress: (done: Int, total: Int, label: String) -> Unit,
 ) {
+    private data class Setting(val backend: String, val mtp: Boolean, val vision: Boolean = true)
+
     /** The conversation that is generating, so a cancel can stop the native work. */
     @Volatile
     var running: Conversation? = null
@@ -63,12 +64,19 @@ class ModelTest(
         report.put("status", "running")
             .put("appVersion", context.packageManager.getPackageInfo(context.packageName, 0).versionName)
             .put("litertlm", "0.21.0")
+            .put("appSetting", appSetting)
             .put("device", device())
             .put("model", JSONObject().put("file", modelFile.name).put("bytes", modelFile.length()))
             .put("thermalStatusStart", thermal())
             .put("results", results)
         // Speculative decoding last: if it crashes natively, the plain results are already saved.
-        val settings = listOf("GPU" to false, "CPU" to false, "GPU" to true, "CPU" to true)
+        val settings = listOf(
+            Setting("GPU", mtp = false),
+            Setting("CPU", mtp = false),
+            Setting("GPU", mtp = true),
+            Setting("GPU", mtp = true, vision = false),
+            Setting("CPU", mtp = true),
+        )
         val total = settings.size * PROMPTS.size
         var done = 0
         clearCache(context)
@@ -76,10 +84,10 @@ class ModelTest(
         val benchmarkBefore = ExperimentalFlags.enableBenchmark
         ExperimentalFlags.enableBenchmark = true
         try {
-            for ((backend, mtp) in settings) {
+            for ((backend, mtp, vision) in settings) {
                 coroutineContext.ensureActive()
-                val label = "$backend" + if (mtp) " + MTP" else ""
-                val entry = JSONObject().put("setting", label).put("backend", backend).put("mtp", mtp)
+                val label = backend + (if (mtp) " + MTP" else "") + (if (vision) "" else ", no vision")
+                val entry = JSONObject().put("setting", label).put("backend", backend).put("mtp", mtp).put("vision", vision)
                 val runs = JSONArray()
                 results.put(entry.put("runs", runs))
                 onProgress(done, total, label)
@@ -88,7 +96,9 @@ class ModelTest(
                 try {
                     if (backend == "CPU") requireCpuSpace(context, modelFile)
                     val started = SystemClock.elapsedRealtime()
-                    engine = createEngine(backend, mtp)
+                    engine = EngineLoader.create(
+                        context, modelFile, backend, mtp, testCache(context).apply { mkdirs() }, vision,
+                    )
                     engine.initialize()
                     entry.put("loadMs", SystemClock.elapsedRealtime() - started)
                     // The first answer pays one-time setup costs, so it is not measured.
@@ -96,7 +106,7 @@ class ModelTest(
                     for ((id, prompt) in PROMPTS) {
                         coroutineContext.ensureActive()
                         onProgress(done, total, "$label · $id")
-                        runs.put(answer(engine, prompt).put("prompt", id))
+                        runs.put(answer(engine, prompt, id == "tool").put("prompt", id))
                         done++
                         save()
                     }
@@ -121,25 +131,14 @@ class ModelTest(
         return results
     }
 
-    private fun createEngine(backend: String, mtp: Boolean): Engine {
-        fun backend() = if (backend == "GPU") Backend.GPU() else Backend.CPU()
-        return Engine(
-            EngineConfig(
-                modelPath = modelFile.absolutePath,
-                backend = backend(),
-                visionBackend = backend(),
-                audioBackend = Backend.CPU(),
-                cacheDir = testCache(context).apply { mkdirs() }.absolutePath,
-                speculativeDecodingConfig = SpeculativeDecodingConfig(
-                    if (mtp) SpeculativeDecodingMode.ON else SpeculativeDecodingMode.OFF,
-                ),
+    /** One answer in a fresh conversation, so nothing is carried over between prompts. */
+    private suspend fun answer(engine: Engine, prompt: String, withTools: Boolean = false): JSONObject {
+        val conversation = engine.createConversation(
+            ConversationConfig(
+                systemInstruction = Contents.of(systemPrompt),
+                tools = if (withTools) tools else emptyList(),
             ),
         )
-    }
-
-    /** One answer in a fresh conversation, so nothing is carried over between prompts. */
-    private suspend fun answer(engine: Engine, prompt: String): JSONObject {
-        val conversation = engine.createConversation(ConversationConfig(systemInstruction = Contents.of(systemPrompt)))
         running = conversation
         try {
             val output = StringBuilder()
@@ -151,6 +150,8 @@ class ModelTest(
                 .put("totalMs", SystemClock.elapsedRealtime() - started)
                 .put("memoryPssMb", Debug.getPss() / 1024)
                 .put("output", output.toString())
+                // How much of the answer is Japanese; the questions are English.
+                .put("japaneseShare", number(output.count { it in '\u3040'..'\u30ff' || it in '\u4e00'..'\u9fff' }.toDouble() / output.length.coerceAtLeast(1)))
             try {
                 val info = conversation.getBenchmarkInfo()
                 result.put("timeToFirstTokenSec", number(info.timeToFirstTokenInSecond))
@@ -234,10 +235,19 @@ class ModelTest(
             }
         }
 
+        // The chat adds this to every message (chat_language.dart).
+        private const val REMINDER =
+            "\n\n(Teach me only Japanese. Reply in the language of my own sentences in this chat, not in Japanese.)"
+        private const val LONG =
+            "Explain the difference between the particles は and が to a beginner, with examples. About 250 words."
         private val PROMPTS = listOf(
-            "short" to "How do I say \"good morning\" politely in Japanese?",
-            "long" to "Explain the difference between the particles は and が to a beginner, with examples. About 250 words.",
+            "short" to "How do I say \"good morning\" politely in Japanese?$REMINDER",
+            "long" to "$LONG$REMINDER",
             "cards" to "Make 5 flashcards about food in Japanese. Answer only with a JSON array of objects with the keys \"front\" and \"back\".",
+            // Repeated because one answer says little about the language it picks.
+            "long2" to "$LONG$REMINDER",
+            "long3" to "$LONG$REMINDER",
+            "tool" to "Look up 水 in the dictionary and tell me what it means.$REMINDER",
         )
     }
 }
