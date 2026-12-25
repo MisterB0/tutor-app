@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -391,6 +393,7 @@ class _StrokeCanvasWriterState extends State<StrokeCanvasWriter> {
                 color: scheme.primary,
                 templateColor: scheme.outlineVariant.withValues(alpha: 0.25),
                 hintColor: scheme.tertiary,
+                onHintColor: scheme.onTertiary,
                 userStrokeColor: scheme.secondary,
               ),
             ),
@@ -428,6 +431,7 @@ class _StrokeCanvasWriterPainter extends CustomPainter {
     required this.color,
     required this.templateColor,
     required this.hintColor,
+    required this.onHintColor,
     required this.userStrokeColor,
   });
 
@@ -439,6 +443,7 @@ class _StrokeCanvasWriterPainter extends CustomPainter {
   final Color color;
   final Color templateColor;
   final Color hintColor;
+  final Color onHintColor;
   final Color userStrokeColor;
 
   @override
@@ -513,22 +518,37 @@ class _StrokeCanvasWriterPainter extends CustomPainter {
     }
   }
 
-  /// A dot at the start of [stroke] and an arrow head at its end.
+  /// A thin arrow inside [stroke], bent like it and pointing the way it runs.
   void _paintDirection(Canvas canvas, Path stroke) {
     final metrics = stroke.computeMetrics().toList();
     if (metrics.isEmpty) return;
-    final start = metrics.first.getTangentForOffset(0);
-    final end = metrics.last.getTangentForOffset(metrics.last.length);
-    if (start == null || end == null) return;
-    final paint = Paint()..color = hintColor;
-    canvas.drawCircle(start.position, 5, paint);
-
-    final along = end.vector / end.vector.distance;
-    final across = Offset(-along.dy, along.dx);
-    final tip = end.position + along * 6;
-    final left = end.position - along * 3 + across * 6;
-    final right = end.position - along * 3 - across * 6;
-    canvas.drawPath(Path()..addPolygon([tip, left, right], true), paint);
+    final metric = metrics.first;
+    final tip = metric.length * 0.82;
+    final end = metric.getTangentForOffset(tip);
+    if (end == null) return;
+    final paint = Paint()
+      // The hinted stroke is already in the hint colour.
+      ..color = showHint ? onHintColor : hintColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(metric.extractPath(metric.length * 0.15, tip), paint);
+    final back = -end.vector;
+    Offset wing(double angle) =>
+        end.position +
+        Offset(
+              back.dx * math.cos(angle) - back.dy * math.sin(angle),
+              back.dx * math.sin(angle) + back.dy * math.cos(angle),
+            ) *
+            4;
+    canvas.drawPath(
+      Path()
+        ..moveTo(wing(0.7).dx, wing(0.7).dy)
+        ..lineTo(end.position.dx, end.position.dy)
+        ..lineTo(wing(-0.7).dx, wing(-0.7).dy),
+      paint,
+    );
   }
 
   @override

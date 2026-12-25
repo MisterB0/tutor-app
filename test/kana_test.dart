@@ -330,6 +330,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800));
 
       expect(find.byType(StrokeCanvasWriter), findsOneWidget);
+      // The title sits in the middle of the screen, not of the space left over.
+      expect(tester.getCenter(find.text('Write')).dx, closeTo(201, 0.5));
       expect(find.text('Skip'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

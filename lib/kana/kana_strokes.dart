@@ -113,8 +113,8 @@ abstract final class KanaStrokes {
       return [
         for (final path in paths) _place(path, 0.9, 0, 10),
         if (offset == 1) ...[
-          parseSvgPathStringToFlutterPath('M80,8L89,21'),
-          parseSvgPathStringToFlutterPath('M93,3L102,16'),
+          parseSvgPathStringToFlutterPath('M80,11L89,24'),
+          parseSvgPathStringToFlutterPath('M92,7L101,20'),
         ] else
           parseSvgPathStringToFlutterPath(
             'M92,5C97,5 101,9 101,14C101,19 97,23 92,23'

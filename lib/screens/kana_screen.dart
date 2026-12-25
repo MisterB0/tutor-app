@@ -585,6 +585,12 @@ class _KanaScreenState extends State<KanaScreen> {
               duration: _motion(context, 240),
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeInCubic,
+              layoutBuilder: (current, previous) => Stack(
+                alignment: _mode == _KanaScreenMode.overview
+                    ? Alignment.centerLeft
+                    : Alignment.center,
+                children: [...previous, ?current],
+              ),
               transitionBuilder: (child, animation) => FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
@@ -613,7 +619,9 @@ class _KanaScreenState extends State<KanaScreen> {
           if (_mode == _KanaScreenMode.overview) ...[
             const SizedBox(width: 8),
             _ScriptSwitcher(value: _selectedScript, onChanged: _switchScript),
-          ],
+          ] else
+            // As wide as the back button side, so the title sits mid-screen.
+            const SizedBox(width: 58),
         ],
       ),
     );
