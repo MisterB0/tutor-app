@@ -14,6 +14,8 @@ class OnboardingScreen extends StatefulWidget {
     required this.runMiniBenchmark,
     required this.initialModelId,
     required this.installedModelIds,
+    this.canSkipModel = false,
+    this.startOnModelPage = false,
     super.key,
   });
 
@@ -23,12 +25,16 @@ class OnboardingScreen extends StatefulWidget {
   final String initialModelId;
   final Set<String> installedModelIds;
 
+  /// Without a usable model, Skip only jumps to the model page.
+  final bool canSkipModel;
+  final bool startOnModelPage;
+
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final PageController _controller = PageController();
+  late final PageController _controller;
   int _page = 0;
   String? _selectedModelId;
   DeviceBenchmark? _benchmark;
@@ -39,6 +45,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void initState() {
     super.initState();
     _selectedModelId = widget.initialModelId;
+    if (widget.startOnModelPage) {
+      _page = _slides.length;
+      _runBenchmark();
+    }
+    _controller = PageController(initialPage: _page);
   }
 
   static const _slides = <({IconData icon, String title, String body})>[
@@ -252,16 +263,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       child: SafeArea(
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: widget.onSkip,
-                child: Text(
-                  context.l10n.t('Skip'),
-                  style: TextStyle(
-                    color: scheme.primary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+            Visibility.maintain(
+              visible: widget.canSkipModel || !recommendationPage,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: widget.canSkipModel
+                      ? widget.onSkip
+                      : () => _controller.animateToPage(
+                          _slides.length,
+                          duration: const Duration(milliseconds: 360),
+                          curve: Curves.easeOutCubic,
+                        ),
+                  child: Text(
+                    context.l10n.t('Skip'),
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),

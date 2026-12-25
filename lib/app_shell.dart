@@ -39,6 +39,7 @@ import 'screens/placement_screen.dart';
 import 'path/placement.dart';
 import 'screens/chat_screen.dart';
 import 'screens/menu_screen.dart';
+import 'screens/model_download_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/path_screen.dart';
 import 'screens/study_library_screen.dart';
@@ -96,6 +97,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   int _chatViewRevision = 0;
   bool _showMenu = false;
   bool _showOnboarding = false;
+
+  /// The model onboarding waits for; the app stays closed until it is installed.
+  String? _awaitedModel;
+  bool _backToModelChoice = false;
   bool _showSettings = false;
   bool _showStreak = false;
   String? _activeTool;
@@ -282,6 +287,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'system_prompt',
         'selected_model',
         'onboarding_completed',
+        'awaited_model',
         'streak_enabled',
         'wifi_only_downloads',
         'haptics_enabled',
@@ -343,6 +349,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _pathCurriculum = pathCurriculum;
         _pathSnapshot = pathSnapshot;
         _showOnboarding = !onboardingCompleted;
+        final awaited = settings['awaited_model'];
+        if (_showOnboarding && awaited != null && awaited.isNotEmpty) {
+          _awaitedModel = awaited;
+        }
         if (savedModel != null &&
             (ModelCatalog.all.any((model) => model.id == savedModel) ||
                 _externalApi.modelIds.contains(savedModel))) {
@@ -378,6 +388,15 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       if (!mounted) return;
       await _refreshInstalledModels(autoLoad: true);
       StartupTrace.mark('model preload finished');
+      final awaited = _awaitedModel;
+      if (awaited != null) {
+        if (_installedModelIds.contains(awaited)) {
+          await _completeOnboarding();
+        } else {
+          // Picks up where it stopped; a running download ignores this.
+          await _downloadModel(awaited, announce: false);
+        }
+      }
     } catch (error) {
       if (mounted) {
         _showProblem('Could not open local learning storage: {error}', error);
@@ -667,10 +686,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
 
   Future<void> _completeOnboarding() async {
     await _store?.setSetting('onboarding_completed', 'true');
+    await _store?.setSetting('awaited_model', '');
     if (mounted) {
       setState(() {
         _navDirection = 1;
         _showOnboarding = false;
+        _awaitedModel = null;
+        _backToModelChoice = false;
       });
       _maybeShowModelSetupPrompt();
     }
@@ -737,10 +759,30 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     _modelPromptShown = true;
     if (_installedModelIds.contains(modelId)) {
       await _selectModel(modelId);
-    } else {
-      await _downloadModel(modelId);
+      await _completeOnboarding();
+      return;
     }
-    await _completeOnboarding();
+    await _store?.setSetting('awaited_model', modelId);
+    if (!mounted) return;
+    setState(() => _awaitedModel = modelId);
+    await _downloadModel(modelId, announce: false);
+  }
+
+  /// Back from the waiting page: stops the download and offers the models again.
+  Future<void> _chooseOtherModel() async {
+    final id = _awaitedModel;
+    if (id == null) return;
+    try {
+      await _runtime.cancelDownload(id);
+    } catch (_) {
+      // Nothing was running.
+    }
+    await _store?.setSetting('awaited_model', '');
+    if (!mounted) return;
+    setState(() {
+      _awaitedModel = null;
+      _backToModelChoice = true;
+    });
   }
 
   Future<void> _selectTheme(AppThemeId id) async {
@@ -1058,9 +1100,14 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     setState(() => _downloadStates[event.modelId] = event);
     if (event.status == ModelDownloadStatus.completed) {
       unawaited(
-        _refreshInstalledModels().then((_) {
-          if (mounted && wasActive && _selectedModel == event.modelId) {
-            return _selectModel(event.modelId);
+        _refreshInstalledModels().then((_) async {
+          if (mounted &&
+              _awaitedModel == event.modelId &&
+              _installedModelIds.contains(event.modelId)) {
+            await _completeOnboarding();
+            if (mounted) await _selectModel(event.modelId);
+          } else if (mounted && wasActive && _selectedModel == event.modelId) {
+            await _selectModel(event.modelId);
           }
         }),
       );
@@ -1121,7 +1168,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     if (local != null) unawaited(_selectModel(local));
   }
 
-  Future<void> _downloadModel(String id) async {
+  Future<void> _downloadModel(String id, {bool announce = true}) async {
     final l10n = context.l10n;
     final model = ModelCatalog.all.where((item) => item.id == id).firstOrNull;
     if (model == null) return;
@@ -1145,6 +1192,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         modelUri: model.downloadUri,
       );
       Haptics.tap();
+      if (!announce) return;
       _showMessage(
         l10n.t('Starting {name} download. You can continue using the app.', {
           'name': model.name,
@@ -2297,7 +2345,31 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
                       PageMorph(
                         direction: _navDirection,
                         background: scheme.surface,
-                        child: _showOnboarding
+                        child: _showOnboarding && _awaitedModel != null
+                            ? ModelDownloadScreen(
+                                key: const ValueKey('model-download'),
+                                modelName: _modelName(_awaitedModel!),
+                                event: _downloadStates[_awaitedModel],
+                                wifiOnly: _wifiEnabled,
+                                onWifiOnlyChanged: (value) {
+                                  setState(() => _wifiEnabled = value);
+                                  unawaited(
+                                    _store?.setSetting(
+                                      'wifi_only_downloads',
+                                      '$value',
+                                    ),
+                                  );
+                                },
+                                onRetry: () => unawaited(
+                                  _downloadModel(
+                                    _awaitedModel!,
+                                    announce: false,
+                                  ),
+                                ),
+                                onChooseOther: () =>
+                                    unawaited(_chooseOtherModel()),
+                              )
+                            : _showOnboarding
                             ? OnboardingScreen(
                                 key: const ValueKey('onboarding'),
                                 onComplete: _finishOnboarding,
@@ -2305,6 +2377,8 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
                                 runMiniBenchmark: _runtime.runMiniBenchmark,
                                 initialModelId: _selectedModel,
                                 installedModelIds: _installedModelIds,
+                                canSkipModel: _availableModelIds.isNotEmpty,
+                                startOnModelPage: _backToModelChoice,
                               )
                             : _showMenu
                             ? MenuScreen(
