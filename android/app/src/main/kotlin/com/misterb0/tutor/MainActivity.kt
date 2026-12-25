@@ -360,6 +360,7 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "exportLog" -> exportLog(result)
+                    "memoryKill" -> result.success(MemoryGuard.killedModel(this))
                     "answerSound" -> {
                         val sound = if (call.arguments == true) right else wrong
                         sounds.play(sound, 1f, 1f, 1, 0, 1f)
@@ -849,18 +850,21 @@ class MainActivity : FlutterActivity() {
                         // Left behind when a test crashed the app.
                         ModelTest.clearCache(this@MainActivity)
                         CrashLog.add(this@MainActivity, "Loading $modelId")
+                        MemoryGuard.loading(this@MainActivity, modelId)
                         val loaded = EngineLoader.load(this@MainActivity, modelFile)
                         val ready = loaded.engine
                         engineSetting = loaded.backend + if (loaded.speculative) " + MTP" else ""
                         engine = ready
                         conversation = createTutorConversation(ready)
                         loadedModelId = modelId
+                        MemoryGuard.loaded(this@MainActivity)
                         android.util.Log.i("Tutor", "Loaded $modelId in ${SystemClock.elapsedRealtime() - started} ms")
                         Unit
                     }
                 }
                 result.success(null)
             } catch (error: Throwable) {
+                MemoryGuard.clear(this@MainActivity)
                 CrashLog.add(this@MainActivity, "Loading $modelId failed: ${android.util.Log.getStackTraceString(error)}")
                 result.error("model_load_failed", error.message ?: "The model could not be loaded.", null)
             }
@@ -870,6 +874,7 @@ class MainActivity : FlutterActivity() {
     private fun unloadModel(result: MethodChannel.Result) {
         scope.launch {
             withEngine { conversation?.close(); conversation = null; engine?.close(); engine = null; loadedModelId = null }
+            MemoryGuard.clear(this@MainActivity)
             result.success(null)
         }
     }
@@ -887,6 +892,7 @@ class MainActivity : FlutterActivity() {
                         conversation?.close(); conversation = null
                         engine?.close(); engine = null
                         loadedModelId = null
+                        MemoryGuard.clear(this@MainActivity)
                     }
                     val file = File(modelDirectory, "$modelId.litertlm")
                     if (file.exists() && !file.delete()) error("Could not remove the model file.")
@@ -1060,6 +1066,7 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
     }
 
     override fun onDestroy() {
+        MemoryGuard.clear(this)
         ttsService?.shutdown()
         ttsService = null
         scope.cancel()

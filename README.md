@@ -18,6 +18,7 @@
 - Short sounds for right and wrong answers.
 - After choosing a model, onboarding waits for the download and shows its progress.
 - Settings can export an error log, for reporting crashes.
+- A model that got the app closed for lack of memory is not loaded again, and the app offers to delete it.
 - The model loads quietly at start. If you write before it is ready, the chat says so.
 
 ## What's new in 1.5: Story Mode

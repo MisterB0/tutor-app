@@ -63,6 +63,7 @@ import 'widgets/bubble_reveal.dart';
 import 'widgets/chat_history_sheet.dart';
 import 'widgets/mode_toggle.dart';
 import 'widgets/model_setup_dialog.dart';
+import 'widgets/model_too_big_dialog.dart';
 import 'widgets/page_morph.dart';
 import 'widgets/problem_details.dart';
 
@@ -101,6 +102,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
 
   /// The model onboarding waits for; the app stays closed until it is installed.
   String? _awaitedModel;
+
+  /// Got the app killed for memory: only loaded again when the learner asks.
+  String? _blockedModel;
   bool _backToModelChoice = false;
   bool _showSettings = false;
   bool _showStreak = false;
@@ -243,7 +247,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       return null;
     }
     final chosen = _pathModelId;
-    return chosen != null && _availableModelIds.contains(chosen)
+    return chosen != null &&
+            chosen != _blockedModel &&
+            _availableModelIds.contains(chosen)
         ? chosen
         : _loadedModelId;
   }
@@ -289,6 +295,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'selected_model',
         'onboarding_completed',
         'awaited_model',
+        'blocked_model',
         'streak_enabled',
         'wifi_only_downloads',
         'haptics_enabled',
@@ -350,6 +357,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _pathCurriculum = pathCurriculum;
         _pathSnapshot = pathSnapshot;
         _showOnboarding = !onboardingCompleted;
+        final blocked = settings['blocked_model'];
+        if (blocked != null && blocked.isNotEmpty) _blockedModel = blocked;
         final awaited = settings['awaited_model'];
         if (_showOnboarding && awaited != null && awaited.isNotEmpty) {
           _awaitedModel = awaited;
@@ -372,6 +381,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _streakCount = streakCount;
       });
       StartupTrace.mark('storage ready');
+      // Before anything can load a model again.
+      final killed = await _modelThatKilledTheApp();
+      if (killed != null) await _setBlockedModel(killed);
       // Past chats are only needed when the menu opens. Loading them after the
       // first screen keeps launch snappy even with a long history.
       unawaited(_loadPastChatsSoon());
@@ -389,6 +401,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       if (!mounted) return;
       await _refreshInstalledModels(autoLoad: true);
       StartupTrace.mark('model preload finished');
+      if (killed != null &&
+          !_showOnboarding &&
+          _installedModelIds.contains(killed)) {
+        unawaited(_explainModelTooBig(killed));
+      }
       final awaited = _awaitedModel;
       if (awaited != null) {
         if (_installedModelIds.contains(awaited)) {
@@ -1079,7 +1096,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       final available = _availableModelIds;
       if (available.isEmpty || !autoLoad) return;
       final saved = await _store?.getSetting('selected_model');
-      final modelToLoad = available.contains(saved) ? saved! : available.first;
+      final usable = available.where((id) => id != _blockedModel);
+      if (usable.isEmpty) return;
+      final modelToLoad = usable.contains(saved) ? saved! : usable.first;
       setState(() => _selectedModel = modelToLoad);
       await _ensureModelLoaded(modelToLoad);
       if (saved != modelToLoad) {
@@ -1163,7 +1182,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _availableModelIds.contains(_selectedModel)) {
       return;
     }
-    final local = _installedModelIds.firstOrNull;
+    final local = _installedModelIds
+        .where((id) => id != _blockedModel)
+        .firstOrNull;
     setState(() => _selectedModel = local ?? ModelCatalog.gemma4E4b.id);
     _loadedModelId = null;
     if (local != null) unawaited(_selectModel(local));
@@ -1205,8 +1226,41 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     }
   }
 
+  Future<String?> _modelThatKilledTheApp() async {
+    try {
+      return await const MethodChannel(
+        'app.tutor/app',
+      ).invokeMethod<String>('memoryKill');
+    } catch (_) {
+      return null; // Android only.
+    }
+  }
+
+  Future<void> _setBlockedModel(String? id) async {
+    _blockedModel = id;
+    await _store?.setSetting('blocked_model', id ?? '');
+  }
+
+  Future<void> _explainModelTooBig(String id) async {
+    final choice = await showModelTooBigDialog(
+      context,
+      modelName: _modelName(id),
+    );
+    if (!mounted) return;
+    if (choice == ModelTooBigChoice.retry) {
+      await _selectModel(id);
+    } else if (choice == ModelTooBigChoice.delete) {
+      // The picker below replaces the "install a model" prompt.
+      _modelPromptShown = true;
+      await _deleteModel(id);
+      if (mounted && _availableModelIds.isEmpty) _openModelPickerFromPrompt();
+    }
+  }
+
   Future<void> _selectModel(String id) async {
     final l10n = context.l10n;
+    // Choosing it is asking for another try.
+    if (id == _blockedModel) await _setBlockedModel(null);
     if (!_availableModelIds.contains(id)) {
       _showMessage(
         l10n.t('Download {name} before selecting it.', {
@@ -1350,6 +1404,7 @@ ${profileLines.join('\n')}
     final l10n = context.l10n;
     try {
       await _coordinator.runForChat(() => _runtime.deleteModel(modelId));
+      if (modelId == _blockedModel) await _setBlockedModel(null);
       if (_loadedModelId == modelId) _loadedModelId = null;
       final remaining = {..._installedModelIds}..remove(modelId);
       if (_selectedModel == modelId) {
@@ -1508,6 +1563,9 @@ ${profileLines.join('\n')}
   /// model that is already loaded returns immediately.
   Future<void> _ensureModelLoaded(String id) {
     if (_loadedModelId == id) return Future<void>.value();
+    if (id == _blockedModel) {
+      return Future<void>.error(const NoModelReadyException());
+    }
     final next = _loadChain.catchError((Object _) {}).then((_) async {
       if (_loadedModelId == id) return;
       _pendingLoads++;
