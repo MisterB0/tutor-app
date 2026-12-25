@@ -28,4 +28,20 @@
         <item name="android:windowSplashScreenBackground">@color/splash_bg_sea</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_glyph_sea</item>
     </style>
+    <style name="LaunchTheme.Rose">
+        <item name="android:windowSplashScreenBackground">@color/splash_bg_rose</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_glyph_rose</item>
+    </style>
+    <style name="LaunchTheme.Sunset">
+        <item name="android:windowSplashScreenBackground">@color/splash_bg_sunset</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_glyph_sunset</item>
+    </style>
+    <style name="LaunchTheme.Mocha">
+        <item name="android:windowSplashScreenBackground">@color/splash_bg_mocha</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_glyph_mocha</item>
+    </style>
+    <style name="LaunchTheme.Oled">
+        <item name="android:windowSplashScreenBackground">@color/splash_bg_oled</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_glyph_oled</item>
+    </style>
 </resources>

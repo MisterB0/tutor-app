@@ -578,26 +578,10 @@ class _FrostedPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: ExpressiveMetrics.spacingS),
-              SizedBox(
-                height: 115,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final id in AppThemeId.values) ...[
-                        if (id != AppThemeId.values.first)
-                          const SizedBox(width: ExpressiveMetrics.spacingM),
-                        _ThemeTile(
-                          id: id,
-                          brightness: brightness,
-                          selected: selectedTheme == id,
-                          onTap: () => onThemeTap(id),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+              _ThemeStrip(
+                brightness: brightness,
+                selected: selectedTheme,
+                onTap: onThemeTap,
               ),
               const SizedBox(height: ExpressiveMetrics.spacingS),
               _SettingsRow(
@@ -927,6 +911,58 @@ class AnimatedToggle extends StatelessWidget {
 
 /// Preview of one theme in the current brightness. The colours come from the
 /// theme itself, so the tile always matches what the app will look like.
+/// All themes side by side, opened at the selected one.
+class _ThemeStrip extends StatefulWidget {
+  const _ThemeStrip({
+    required this.brightness,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Brightness brightness;
+  final AppThemeId selected;
+  final ValueChanged<AppThemeId> onTap;
+
+  @override
+  State<_ThemeStrip> createState() => _ThemeStripState();
+}
+
+class _ThemeStripState extends State<_ThemeStrip> {
+  static const double _step = 99 + ExpressiveMetrics.spacingM;
+
+  late final ScrollController _controller = ScrollController(
+    initialScrollOffset: widget.selected.index < 3
+        ? 0
+        : (widget.selected.index - 1) * _step,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    controller: _controller,
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      children: [
+        for (final id in AppThemeId.values) ...[
+          if (id != AppThemeId.values.first)
+            const SizedBox(width: ExpressiveMetrics.spacingM),
+          _ThemeTile(
+            id: id,
+            brightness: widget.brightness,
+            selected: widget.selected == id,
+            onTap: () => widget.onTap(id),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
 class _ThemeTile extends StatelessWidget {
   const _ThemeTile({
     required this.id,
@@ -943,7 +979,7 @@ class _ThemeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppThemes.palette(id, brightness);
-    final dark = brightness == Brightness.dark;
+    final dark = AppThemes.brightnessOf(id, brightness) == Brightness.dark;
     return Semantics(
       button: true,
       selected: selected,

@@ -6,4 +6,12 @@
     <color name="splash_glyph_olive">#A8D893</color>
     <color name="splash_bg_sea">#111428</color>
     <color name="splash_glyph_sea">#B4BDFF</color>
+    <color name="splash_bg_rose">#1F1216</color>
+    <color name="splash_glyph_rose">#FFB1C8</color>
+    <color name="splash_bg_sunset">#1F150F</color>
+    <color name="splash_glyph_sunset">#FFB68A</color>
+    <color name="splash_bg_mocha">#1A1410</color>
+    <color name="splash_glyph_mocha">#E3C3A8</color>
+    <color name="splash_bg_oled">#000000</color>
+    <color name="splash_glyph_oled">#FFFFFF</color>
 </resources>

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -11,7 +12,12 @@ import '../data/local_learning_store.dart';
 enum AppThemeId {
   sakura('Sakura', 'Sakura'),
   olive('Olive Green', 'Olive'),
-  sea('Sea Blue', 'Sea');
+  sea('Sea Blue', 'Sea'),
+  rose('Rose', 'Rose'),
+  sunset('Sunset', 'Sunset'),
+  mocha('Mocha', 'Mocha'),
+  oled('OLED', 'OLED'),
+  custom('Custom', 'Custom');
 
   const AppThemeId(this.label, this.shortLabel);
 
@@ -174,7 +180,87 @@ class AppPalette {
   final Color cardBackText;
 }
 
-/// Builds the six theme variants (3 themes x light/dark).
+/// The four colours a learner picks for the custom theme.
+@immutable
+class CustomColors {
+  const CustomColors({
+    required this.background,
+    required this.primary,
+    required this.secondary,
+    required this.text,
+  });
+
+  static const initial = CustomColors(
+    background: Color(0xFFE8DEF8),
+    primary: Color(0xFF6750A4),
+    secondary: Color(0xFFC19AFF),
+    text: Color(0xFF21005D),
+  );
+
+  final Color background;
+  final Color primary;
+  final Color secondary;
+  final Color text;
+
+  List<Color> get values => [background, primary, secondary, text];
+
+  CustomColors withValue(int index, Color color) {
+    final next = values..[index] = color;
+    return CustomColors(
+      background: next[0],
+      primary: next[1],
+      secondary: next[2],
+      text: next[3],
+    );
+  }
+
+  String encode() =>
+      values.map((c) => c.toARGB32().toRadixString(16)).join(',');
+
+  static CustomColors decode(String? stored) {
+    final parts = [
+      for (final part in (stored ?? '').split(','))
+        ?int.tryParse(part, radix: 16),
+    ];
+    if (parts.length != 4) return initial;
+    return CustomColors(
+      background: Color(parts[0]),
+      primary: Color(parts[1]),
+      secondary: Color(parts[2]),
+      text: Color(parts[3]),
+    );
+  }
+
+  static double _contrast(Color a, Color b) {
+    final la = a.computeLuminance(), lb = b.computeLuminance();
+    return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+  }
+
+  static Color _on(Color color) =>
+      _contrast(color, Colors.white) >= _contrast(color, Colors.black)
+      ? Colors.white
+      : Colors.black;
+
+  AppPalette get palette {
+    // Unreadable text would also hide the way back, so it becomes black or white.
+    final ink = _contrast(text, background) < 2 ? _on(background) : text;
+    final onSecondary = _contrast(ink, secondary) < 3 ? _on(secondary) : ink;
+    return AppPalette(
+      background: background,
+      primary: primary,
+      onPrimary: _on(primary),
+      secondary: secondary,
+      onSecondary: onSecondary,
+      ink: ink,
+      tile: Color.lerp(background, ink, 0.06)!,
+      tileAlt: Color.lerp(background, secondary, 0.4)!,
+      cardBack: secondary,
+      cardBackText: onSecondary,
+    );
+  }
+}
+
+/// Builds the theme variants: every preset in light and dark, and the custom one.
 abstract final class AppThemes {
   static const _sakuraLight = AppPalette(
     background: Color(0xFFE8DEF8),
@@ -251,6 +337,104 @@ abstract final class AppThemes {
     cardBackText: Color(0xFFDDE1FF),
   );
 
+  static const _roseLight = AppPalette(
+    background: Color(0xFFFCE4EC),
+    primary: Color(0xFFA8325E),
+    onPrimary: Color(0xFFFFFFFF),
+    secondary: Color(0xFFFF9EBB),
+    onSecondary: Color(0xFF3E0A1F),
+    ink: Color(0xFF3E0A1F),
+    tile: Color(0xFFFFF1F5),
+    tileAlt: Color(0xFFF8C8D8),
+    cardBack: Color(0xFFFF9EBB),
+    cardBackText: Color(0xFF3E0A1F),
+  );
+  static const _roseDark = AppPalette(
+    background: Color(0xFF1F1216),
+    primary: Color(0xFFFFB1C8),
+    onPrimary: Color(0xFF5E1133),
+    secondary: Color(0xFF6B2F45),
+    onSecondary: Color(0xFFFFD9E2),
+    ink: Color(0xFFFFD9E2),
+    tile: Color(0xFF2C1B21),
+    tileAlt: Color(0xFF46262F),
+    cardBack: Color(0xFF6B2F45),
+    cardBackText: Color(0xFFFFD9E2),
+  );
+
+  static const _sunsetLight = AppPalette(
+    background: Color(0xFFFFEBDD),
+    primary: Color(0xFFA54B12),
+    onPrimary: Color(0xFFFFFFFF),
+    secondary: Color(0xFFFFB27A),
+    onSecondary: Color(0xFF361200),
+    ink: Color(0xFF361200),
+    tile: Color(0xFFFFF5EE),
+    tileAlt: Color(0xFFFAD2B8),
+    cardBack: Color(0xFFFFB27A),
+    cardBackText: Color(0xFF361200),
+  );
+  static const _sunsetDark = AppPalette(
+    background: Color(0xFF1F150F),
+    primary: Color(0xFFFFB68A),
+    onPrimary: Color(0xFF532200),
+    secondary: Color(0xFF6E3A1C),
+    onSecondary: Color(0xFFFFDBC8),
+    ink: Color(0xFFFFDBC8),
+    tile: Color(0xFF2D2018),
+    tileAlt: Color(0xFF482F21),
+    cardBack: Color(0xFF6E3A1C),
+    cardBackText: Color(0xFFFFDBC8),
+  );
+
+  static const _mochaLight = AppPalette(
+    background: Color(0xFFF1E6DC),
+    primary: Color(0xFF6F4E37),
+    onPrimary: Color(0xFFFFFFFF),
+    secondary: Color(0xFFCFAE92),
+    onSecondary: Color(0xFF2A1A0F),
+    ink: Color(0xFF2A1A0F),
+    tile: Color(0xFFF9F3EE),
+    tileAlt: Color(0xFFE2CFBE),
+    cardBack: Color(0xFFCFAE92),
+    cardBackText: Color(0xFF2A1A0F),
+  );
+  static const _mochaDark = AppPalette(
+    background: Color(0xFF1A1410),
+    primary: Color(0xFFE3C3A8),
+    onPrimary: Color(0xFF3F2A19),
+    secondary: Color(0xFF5A4232),
+    onSecondary: Color(0xFFF4DFCD),
+    ink: Color(0xFFF4DFCD),
+    tile: Color(0xFF271E18),
+    tileAlt: Color(0xFF3D2F25),
+    cardBack: Color(0xFF5A4232),
+    cardBackText: Color(0xFFF4DFCD),
+  );
+
+  /// Pure black, so OLED pixels stay off. The same in light and dark.
+  static const _oled = AppPalette(
+    background: Color(0xFF000000),
+    primary: Color(0xFFD0BCFF),
+    onPrimary: Color(0xFF381E72),
+    secondary: Color(0xFF2E2647),
+    onSecondary: Color(0xFFECE6F5),
+    ink: Color(0xFFECE6F5),
+    tile: Color(0xFF101010),
+    tileAlt: Color(0xFF221C33),
+    cardBack: Color(0xFF2E2647),
+    cardBackText: Color(0xFFECE6F5),
+  );
+
+  /// The learner's own colours, set by the [ThemeController].
+  static CustomColors custom = CustomColors.initial;
+
+  /// OLED and custom colours decide themselves whether they are dark.
+  static Brightness brightnessOf(AppThemeId id, Brightness wanted) =>
+      id != AppThemeId.oled && id != AppThemeId.custom
+      ? wanted
+      : ThemeData.estimateBrightnessForColor(palette(id, wanted).background);
+
   static AppPalette palette(AppThemeId id, Brightness brightness) {
     final dark = brightness == Brightness.dark;
     switch (id) {
@@ -260,6 +444,16 @@ abstract final class AppThemes {
         return dark ? _oliveDark : _oliveLight;
       case AppThemeId.sea:
         return dark ? _seaDark : _seaLight;
+      case AppThemeId.rose:
+        return dark ? _roseDark : _roseLight;
+      case AppThemeId.sunset:
+        return dark ? _sunsetDark : _sunsetLight;
+      case AppThemeId.mocha:
+        return dark ? _mochaDark : _mochaLight;
+      case AppThemeId.oled:
+        return _oled;
+      case AppThemeId.custom:
+        return custom.palette;
     }
   }
 
@@ -281,7 +475,7 @@ abstract final class AppThemes {
 
   static ExpressiveColors expressiveFor(AppThemeId id, Brightness brightness) {
     final p = palette(id, brightness);
-    final dark = brightness == Brightness.dark;
+    final dark = brightnessOf(id, brightness) == Brightness.dark;
     return ExpressiveColors(
       ink: p.ink,
       tile: p.tile,
@@ -300,7 +494,8 @@ abstract final class AppThemes {
     );
   }
 
-  static ThemeData build(AppThemeId id, Brightness brightness) {
+  static ThemeData build(AppThemeId id, Brightness wanted) {
+    final brightness = brightnessOf(id, wanted);
     final p = palette(id, brightness);
     final dark = brightness == Brightness.dark;
     final muted = Color.lerp(p.ink, p.background, 0.28)!;
@@ -387,6 +582,7 @@ class ThemeController extends ChangeNotifier {
 
   static const String _settingKey = 'theme';
   static const String _appearanceKey = 'appearance';
+  static const String _customKey = 'theme_custom';
 
   AppThemeId get id => _id;
   AppAppearance get appearance => _appearance;
@@ -407,13 +603,15 @@ class ThemeController extends ChangeNotifier {
       final settings = await store.getSettings(const [
         _settingKey,
         _appearanceKey,
+        _customKey,
       ]);
       final savedTheme = settings[_settingKey];
       final savedAppearance = settings[_appearanceKey];
       var changed = false;
       if (!_themeTouched) {
+        AppThemes.custom = CustomColors.decode(settings[_customKey]);
         final saved = AppThemes.fromName(savedTheme);
-        if (saved != _id) {
+        if (saved != _id || saved == AppThemeId.custom) {
           _id = saved;
           _rebuild();
           changed = true;
@@ -450,8 +648,23 @@ class ThemeController extends ChangeNotifier {
     }
   }
 
+  Future<void> setCustom(CustomColors colors) async {
+    _themeTouched = true;
+    AppThemes.custom = colors;
+    _rebuild();
+    notifyListeners();
+    try {
+      final store = await LocalLearningStore.open();
+      await store.setSetting(_customKey, colors.encode());
+    } catch (_) {
+      // The colours still apply for this session.
+    }
+  }
+
   /// The launcher icon takes the theme's colour once the app is left.
   Future<void> _syncIcon() async {
+    // Android cannot recolour an icon, so the custom theme keeps the last one.
+    if (_id == AppThemeId.custom) return;
     try {
       await const MethodChannel(
         'app.tutor/app',

@@ -136,6 +136,10 @@ class MainActivity : FlutterActivity() {
             when (theme) {
                 "olive" -> R.style.LaunchTheme_Olive
                 "sea" -> R.style.LaunchTheme_Sea
+                "rose" -> R.style.LaunchTheme_Rose
+                "sunset" -> R.style.LaunchTheme_Sunset
+                "mocha" -> R.style.LaunchTheme_Mocha
+                "oled" -> R.style.LaunchTheme_Oled
                 else -> R.style.LaunchTheme
             }
         )
@@ -143,7 +147,8 @@ class MainActivity : FlutterActivity() {
 
     private fun applyIcon() {
         val theme = getSharedPreferences("icon", MODE_PRIVATE).getString("theme", null) ?: return
-        val aliases = mapOf("sakura" to "IconSakura", "olive" to "IconOlive", "sea" to "IconSea")
+        val aliases = mapOf("sakura" to "IconSakura", "olive" to "IconOlive", "sea" to "IconSea",
+            "rose" to "IconRose", "sunset" to "IconSunset", "mocha" to "IconMocha", "oled" to "IconOled")
         val wanted = aliases[theme] ?: return
         // The new entry is enabled first, so there is never none.
         for (alias in aliases.values.sortedBy { it != wanted }) {

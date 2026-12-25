@@ -57,7 +57,7 @@ void main() {
           final scheme = theme.colorScheme;
           final x = theme.extension<ExpressiveColors>()!;
 
-          expect(theme.brightness, brightness);
+          expect(theme.brightness, AppThemes.brightnessOf(id, brightness));
           expect(contrast(scheme.onPrimary, scheme.primary), greaterThan(4.5));
           expect(
             contrast(scheme.onSecondary, scheme.secondary),
@@ -106,7 +106,9 @@ void main() {
     });
 
     test('light and dark differ', () {
+      // OLED and custom look the same in both.
       for (final id in AppThemeId.values) {
+        if (id == AppThemeId.oled || id == AppThemeId.custom) continue;
         final light = AppThemes.build(id, Brightness.light).colorScheme;
         final dark = AppThemes.build(id, Brightness.dark).colorScheme;
         expect(light.surface, isNot(dark.surface));
@@ -367,7 +369,10 @@ void main() {
     await tester.pump();
     final api = find.text('Use External AI API');
     final before = tester.getTopLeft(api).dy;
-    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -120));
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -120),
+    );
     await tester.pump();
     expect(tester.getTopLeft(api).dy, lessThan(before));
   });

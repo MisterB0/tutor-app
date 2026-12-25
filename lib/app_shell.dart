@@ -50,6 +50,7 @@ import 'util/haptics.dart';
 import 'util/problem.dart';
 import 'util/shell_metrics.dart';
 import 'util/startup_trace.dart';
+import 'widgets/custom_theme_dialog.dart';
 import 'widgets/word_lookup_sheet.dart';
 import 'widgets/app_top_bar.dart';
 import 'widgets/bottom_morph.dart';
@@ -343,12 +344,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
                 _externalApi.modelIds.contains(savedModel))) {
           _selectedModel = savedModel;
         }
-        _systemPrompt = savedPrompt != null &&
-                !_defaultSystemPrompt.startsWith(savedPrompt)
+        _systemPrompt =
+            savedPrompt != null && !_defaultSystemPrompt.startsWith(savedPrompt)
             ? savedPrompt
             : _defaultSystemPrompt;
         _systemPromptCustomized =
-            savedPrompt != null && !_defaultSystemPrompt.startsWith(savedPrompt);
+            savedPrompt != null &&
+            !_defaultSystemPrompt.startsWith(savedPrompt);
         _streakEnabled = streakEnabled;
         _wifiEnabled = wifiEnabled;
         _hapticsEnabled = hapticsEnabled;
@@ -700,6 +702,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     final controller = widget.themeController;
     if (controller == null) return;
     await controller.select(id);
+    if (id == AppThemeId.custom && mounted) {
+      await showDialog<void>(
+        context: context,
+        barrierColor: Colors.black26,
+        builder: (_) => CustomThemeDialog(controller: controller),
+      );
+    }
   }
 
   Future<void> _selectAppearance(AppAppearance appearance) async {
@@ -2320,9 +2329,8 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
                             onToggleFavorite: _toggleFavoriteModel,
                             downloadStates: _downloadStates,
                             attachments: _pendingAttachments,
-                            onOpenSettings: () => setState(
-                              () => _showSettings = !_showSettings,
-                            ),
+                            onOpenSettings: () =>
+                                setState(() => _showSettings = !_showSettings),
                             onToggleModel: _toggleModelMenu,
                             onSelectModel: _selectModel,
                             onDownloadModel: _downloadModel,

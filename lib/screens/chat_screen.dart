@@ -215,8 +215,7 @@ class _ChatScreenState extends State<ChatScreen> {
           Positioned(
             left: 18,
             right: 18,
-            // As far above the model picker as the picker is above the input.
-            bottom: widget.composerHeight + 69,
+            bottom: widget.composerHeight + 81,
             child: Material(
               type: MaterialType.transparency,
               child: _Suggestion(onSuggestion: widget.onSuggestion!),
