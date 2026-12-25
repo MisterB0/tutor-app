@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:convert';
 
 // ignore: deprecated_member_use
@@ -50,7 +51,9 @@ import 'util/haptics.dart';
 import 'util/problem.dart';
 import 'util/shell_metrics.dart';
 import 'util/startup_trace.dart';
+import 'update/app_update.dart';
 import 'widgets/custom_theme_dialog.dart';
+import 'widgets/update_dialog.dart';
 import 'widgets/word_lookup_sheet.dart';
 import 'widgets/app_top_bar.dart';
 import 'widgets/bottom_morph.dart';
@@ -361,6 +364,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       // first screen keeps launch snappy even with a long history.
       unawaited(_loadPastChatsSoon());
       unawaited(_refreshDueFlashcards());
+      unawaited(_checkForUpdate());
       // Attach the learner's vocabulary snapshot before preloading the model so
       // initial inference already has context on known and due items.
       await _coordinator.syncChatPrompt();
@@ -643,6 +647,21 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       });
       _maybeShowModelSetupPrompt();
     }
+  }
+
+  /// Offers a newer GitHub release, once per start.
+  Future<void> _checkForUpdate() async {
+    if (!Platform.isAndroid) return;
+    final update = await AppUpdate.check();
+    // Never over a lesson or the first start; the next start asks again.
+    if (update == null || !mounted || _showOnboarding || _activeTool != null) {
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => UpdateDialog(update: update),
+    );
   }
 
   /// Nudges the learner to install a local model once, on the main page, when

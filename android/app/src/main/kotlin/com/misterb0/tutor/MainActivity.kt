@@ -1,5 +1,7 @@
 package com.misterb0.tutor
 
+import android.provider.Settings
+import kotlin.concurrent.thread
 import android.Manifest
 import android.app.ActivityManager
 import android.content.ComponentName
@@ -315,6 +317,27 @@ class MainActivity : FlutterActivity() {
                             .putString("theme", call.arguments as? String).apply()
                         applySplash(call.arguments as? String)
                         result.success(null)
+                    }
+                    // Android needs this switch once; without it the install dialog gets lost.
+                    "allowInstalls" -> {
+                        val allowed = packageManager.canRequestPackageInstalls()
+                        if (!allowed) {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:$packageName"),
+                                ),
+                            )
+                        }
+                        result.success(allowed)
+                    }
+                    "installUpdate" -> thread {
+                        try {
+                            installApk(this, File(call.arguments as String))
+                            runOnUiThread { result.success(null) }
+                        } catch (error: Throwable) {
+                            runOnUiThread { result.error("update", error.message, null) }
+                        }
                     }
                     "reset" -> resetApp(keepModels = call.argument<Boolean>("keepModels") ?: true)
                     else -> result.notImplemented()
