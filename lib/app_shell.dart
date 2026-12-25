@@ -46,6 +46,7 @@ import 'screens/onboarding_screen.dart';
 import 'screens/path_screen.dart';
 import 'screens/study_library_screen.dart';
 import 'screens/settings_overlay.dart';
+import 'screens/statistics_screen.dart';
 import 'screens/streak_screen.dart';
 import 'theme/app_theme.dart';
 import 'util/app_log.dart';
@@ -1014,13 +1015,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       case 'quizzes':
         _openTool('Quizzes');
         return;
-      default:
-        Haptics.select();
-        _showMessage(
-          context.l10n.t('{label} is coming soon.', {
-            'label': context.l10n.t('More'),
-          }),
-        );
+      case 'statistics':
+        _openTool('Statistics');
+        unawaited(_refreshPath());
+        return;
     }
   }
 
@@ -2330,6 +2328,14 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
         store: _store!,
         onBack: _closeStudyTool,
         onOpenDeck: _openFlashcardsSet,
+      );
+    }
+    if (_activeTool == 'Statistics') {
+      return StatisticsScreen(
+        key: const ValueKey('statistics'),
+        curriculum: _pathCurriculum,
+        snapshot: _pathSnapshot,
+        onClose: _closeStudyTool,
       );
     }
     if (_activeTool == 'Kana') {

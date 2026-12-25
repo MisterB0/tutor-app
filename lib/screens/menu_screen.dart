@@ -8,7 +8,7 @@ import '../util/haptics.dart';
 import '../widgets/app_top_bar.dart';
 import '../widgets/figma_asset.dart';
 
-class MenuScreen extends StatelessWidget {
+class MenuScreen extends StatefulWidget {
   const MenuScreen({
     required this.onClose,
     required this.onSelect,
@@ -31,7 +31,42 @@ class MenuScreen extends StatelessWidget {
   final int dueCount;
 
   @override
+  State<MenuScreen> createState() => _MenuScreenState();
+}
+
+class _MenuScreenState extends State<MenuScreen> {
+  bool _moreOpen = false;
+
+  void _toggleMore() => setState(() => _moreOpen = !_moreOpen);
+
+  @override
   Widget build(BuildContext context) {
+    final MenuScreen(
+      :onClose,
+      :onSelect,
+      :pastChats,
+      :onOpenChat,
+      :onOpenChats,
+      :dueCount,
+    ) = widget;
+    final motion = MediaQuery.of(context).disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 320);
+    // Everything below "More" makes room for the entries that fold out.
+    final shift = _moreOpen ? 38.0 : 0.0;
+    Widget moving({
+      required double top,
+      double? left,
+      double? right,
+      required Widget child,
+    }) => AnimatedPositioned(
+      duration: motion,
+      curve: Curves.easeInOutCubicEmphasized,
+      top: top + shift,
+      left: left,
+      right: right,
+      child: child,
+    );
     final scheme = context.scheme;
     final l10n = context.l10n;
     final openChats = onOpenChats ?? () {};
@@ -115,7 +150,7 @@ class MenuScreen extends StatelessWidget {
           child: GestureDetector(
             onTap: () {
               Haptics.select();
-              onSelect('more');
+              _toggleMore();
             },
             child: Row(
               children: [
@@ -146,9 +181,46 @@ class MenuScreen extends StatelessWidget {
         Positioned(
           left: 56,
           top: 250,
-          child: _MenuLabel(l10n.t('More'), onTap: () => onSelect('more')),
+          child: _MenuLabel(l10n.t('More'), onTap: _toggleMore),
         ),
         Positioned(
+          left: 23,
+          top: 288,
+          child: IgnorePointer(
+            ignoring: !_moreOpen,
+            child: ExcludeSemantics(
+              excluding: !_moreOpen,
+              child: AnimatedSlide(
+                duration: motion,
+                curve: Curves.easeInOutCubicEmphasized,
+                offset: _moreOpen ? Offset.zero : const Offset(0, -0.5),
+                child: AnimatedOpacity(
+                  duration: motion,
+                  opacity: _moreOpen ? 1 : 0,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Haptics.select();
+                      onSelect('statistics');
+                    },
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.bar_chart_rounded,
+                          size: 24,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 9),
+                        _MenuText(l10n.t('Statistics')),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        moving(
           left: 23,
           top: 288,
           child: _MenuLabel(
@@ -160,7 +232,7 @@ class MenuScreen extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-        Positioned(
+        moving(
           right: 18,
           top: 282,
           child: Tooltip(
@@ -183,7 +255,7 @@ class MenuScreen extends StatelessWidget {
           ),
         ),
         if (pastChats.isEmpty)
-          Positioned(
+          moving(
             left: 23,
             top: 318,
             child: Text(
@@ -197,7 +269,7 @@ class MenuScreen extends StatelessWidget {
           )
         else
           for (var i = 0; i < pastChats.length && i < 6; i++)
-            Positioned(
+            moving(
               left: 23,
               right: 18,
               top: 318 + (i * 32),
