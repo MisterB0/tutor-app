@@ -1,5 +1,20 @@
 # Tutor
 
+## What's new in 1.8
+
+**Updates from inside the app**
+- At start, Tutor checks GitHub for a newer release and offers to install it. Android asks you to confirm each install.
+
+**Faster and friendlier AI**
+- Speculative decoding on the Gemma models where the phone supports it, with fallbacks if it does not.
+- The tutor now talks like a friend and uses the informal "you".
+- **Model Test** in Settings measures speed and writes a JSON report.
+- A full storage no longer crashes the app on the CPU.
+
+**Design**
+- New themes: Rose, Sunset, Mocha, a pure black **OLED** theme and **Custom** with your own colours.
+- Calmer message bubbles and model picker, the settings button also closes the settings.
+
 ## What's new in 1.5: Story Mode
 
 Tutor is now two apps in one. Next to the free chat there is a guided **learning path**, and the switch at the top slides between the two.
@@ -49,12 +64,12 @@ No account and no cloud needed. Once the model is downloaded, you can learn offl
 - **Dictionary:** offline Japanese-English dictionary (JMdict, downloaded once). Search with kanji, kana, romaji or English, listen to native Japanese pronunciation (TTS), and add words to a deck.
 - **Learner profile:** save your goal, level, grammar focus and common mistakes. The tutor uses these notes to tailor its answers.
 - **Streaks:** calendar, statistics and a personal goal.
-- **Themes:** Sakura, Olive and Sea, each in light and dark.
+- **Themes:** Sakura, Olive, Sea, Rose, Sunset and Mocha in light and dark, plus OLED black and your own colours.
 - **Interface languages:** English, German, Spanish, French, Italian, Portuguese, Russian, Japanese, Korean, Simplified and Traditional Chinese, with every UI string translated.
 
 ## Privacy
 
-By default the AI runs on your device, and your chats, cards and progress are stored locally. If you turn on an external AI and use one of its models, your chats, images and lesson requests go to that provider. Your API key is stored encrypted on the phone. An internet connection is needed to download models and the dictionary.
+By default the AI runs on your device, and your chats, cards and progress are stored locally. If you turn on an external AI and use one of its models, your chats, images and lesson requests go to that provider. Your API key is stored encrypted on the phone. An internet connection is needed to download models and the dictionary. At start, the app also asks GitHub whether there is a newer release.
 
 ## Roadmap
 
