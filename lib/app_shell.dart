@@ -106,6 +106,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   PathSnapshot? _pathSnapshot;
   String? _pathKanaRowId;
   String? _pathKanaScript;
+  PathNode? _pathKanaNode;
   String? _pathModelId;
   bool _returnToPathAfterTool = false;
   bool _streakEnabled = true;
@@ -605,10 +606,36 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _activeTool = 'Kana';
       _pathKanaRowId = node.kanaRowId;
       _pathKanaScript = node.kanaScript;
+      _pathKanaNode = node;
       _returnToPathAfterTool = true;
       _pendingStudySetId = null;
     });
     unawaited(_lessonRunner?.plan(openNodeId: node.id));
+  }
+
+  /// The step after [node] on the path, if there is one.
+  PathNode? _pathNodeAfter(PathNode node) {
+    final nodes = _pathCurriculum?.nodes ?? const <PathNode>[];
+    final index = nodes.indexWhere((other) => other.id == node.id);
+    return index < 0 || index + 1 >= nodes.length ? null : nodes[index + 1];
+  }
+
+  /// "Next lesson" after a kana lesson: that counts the row as done on the
+  /// path (one star, the trainer keeps tracking mastery) and opens what follows.
+  Future<void> _continuePathAfterKana(PathNode node) async {
+    final next = _pathNodeAfter(node);
+    if (next == null) return;
+    final done = _pathSnapshot?.snapshotFor(node.id)?.isDone ?? false;
+    if (!done) {
+      await _store?.completePathLesson(
+        lessonId: node.id,
+        stars: 1,
+        accuracy: 1,
+      );
+    }
+    if (!mounted) return;
+    next.isKana ? _startPathKana(next) : _startPathLesson(next);
+    unawaited(_refreshPath());
   }
 
   /// The path's "Personalization is off" chip leads to the existing model
@@ -874,6 +901,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _returnToPathAfterTool = false;
       _pathKanaRowId = null;
       _pathKanaScript = null;
+      _pathKanaNode = null;
     });
   }
 
@@ -1363,6 +1391,8 @@ ${profileLines.join('\n')}
         _activeTool = null;
         _pathKanaRowId = null;
         _pathKanaScript = null;
+        _pathKanaNode = null;
+      _pathKanaNode = null;
         _pendingStudySetId = null;
         _showMenu = false;
       });
@@ -2128,6 +2158,10 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
         onRecordActivity: _recordLearningActivity,
         initialRowId: _pathKanaRowId,
         initialScript: _pathKanaScript,
+        onNextLesson:
+            _pathKanaNode != null && _pathNodeAfter(_pathKanaNode!) != null
+            ? () => unawaited(_continuePathAfterKana(_pathKanaNode!))
+            : null,
       );
     }
     if (_activeTool == 'Lesson' &&

@@ -27,6 +27,7 @@ class KanaScreen extends StatefulWidget {
     required this.onRecordActivity,
     this.initialRowId,
     this.initialScript,
+    this.onNextLesson,
     super.key,
   });
 
@@ -39,6 +40,9 @@ class KanaScreen extends StatefulWidget {
 
   /// `hiragana` or `katakana`; ignored when [initialRowId] is null.
   final String? initialScript;
+
+  /// Set for kana nodes on the path that have a step after them.
+  final VoidCallback? onNextLesson;
 
   @override
   State<KanaScreen> createState() => _KanaScreenState();
@@ -134,8 +138,7 @@ class _KanaScreenState extends State<KanaScreen> {
   bool _initialRowHandled = false;
 
   /// Kana path nodes open the trainer on a specific row. Starts the row lesson
-  /// once the progress and unlock state are loaded, and only when the row is
-  /// actually unlocked.
+  /// once the progress is loaded. The path already decided that it is open.
   void _scheduleInitialRow() {
     if (_initialRowHandled) return;
     final rowId = widget.initialRowId;
@@ -145,7 +148,6 @@ class _KanaScreenState extends State<KanaScreen> {
       if (!mounted) return;
       final row = KanaData.rows.where((row) => row.id == rowId).firstOrNull;
       if (row == null) return;
-      if (!_unlockStatus.unlockedRowIds.contains(row.id)) return;
       _startLesson(row);
     });
   }
@@ -171,6 +173,17 @@ class _KanaScreenState extends State<KanaScreen> {
   }
 
   // ------------------------------------------------------------- navigation
+
+  bool get _fromPath => widget.initialRowId != null;
+
+  /// Leaves a lesson or session: to the path when it was opened from there.
+  void _leave() {
+    if (_fromPath) {
+      widget.onBack();
+    } else {
+      _goTo(_KanaScreenMode.overview, forward: false);
+    }
+  }
 
   void _goTo(_KanaScreenMode mode, {bool forward = true}) {
     setState(() {
@@ -520,9 +533,9 @@ class _KanaScreenState extends State<KanaScreen> {
                 final wasSession =
                     _mode == _KanaScreenMode.quiz ||
                     _mode == _KanaScreenMode.write;
-                _goTo(_KanaScreenMode.overview, forward: false);
+                _leave();
                 // Reviews were saved per answer, so refresh the row progress.
-                if (wasSession) unawaited(_loadProgress());
+                if (wasSession && !_fromPath) unawaited(_loadProgress());
               }
             },
           ),
@@ -1383,6 +1396,10 @@ class _KanaScreenState extends State<KanaScreen> {
               ),
             ),
             const SizedBox(height: 12),
+            if (widget.onNextLesson != null) ...[
+              _nextLessonButton(),
+              const SizedBox(height: 12),
+            ],
             StaggeredEntrance(
               index: 6,
               child: SizedBox(
@@ -1390,7 +1407,7 @@ class _KanaScreenState extends State<KanaScreen> {
                 child: OutlinedButton(
                   onPressed: () {
                     Haptics.tap();
-                    _goTo(_KanaScreenMode.overview, forward: false);
+                    _leave();
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: scheme.primary,
@@ -1404,7 +1421,7 @@ class _KanaScreenState extends State<KanaScreen> {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  child: Text(l10n.t('Back to Overview')),
+                  child: Text(l10n.t(_fromPath ? 'Back to Path' : 'Back to Overview')),
                 ),
               ),
             ),
@@ -1413,6 +1430,16 @@ class _KanaScreenState extends State<KanaScreen> {
       ),
     );
   }
+
+  Widget _nextLessonButton() => FilledButton.icon(
+    onPressed: () {
+      Haptics.tap();
+      widget.onNextLesson!();
+    },
+    icon: const Icon(Icons.arrow_forward_rounded),
+    label: Text(context.l10n.t('Next lesson')),
+    style: expressivePrimaryButton(context, height: 60),
+  );
 
   // ------------------------------------------------------------- quiz
 
@@ -1896,6 +1923,10 @@ class _KanaScreenState extends State<KanaScreen> {
               ),
             ),
             const SizedBox(height: 28),
+            if (widget.onNextLesson != null) ...[
+              _nextLessonButton(),
+              const SizedBox(height: 12),
+            ],
             StaggeredEntrance(
               index: 5,
               child: SizedBox(
@@ -1903,7 +1934,7 @@ class _KanaScreenState extends State<KanaScreen> {
                 child: FilledButton(
                   onPressed: () {
                     Haptics.tap();
-                    _goTo(_KanaScreenMode.overview, forward: false);
+                    _leave();
                   },
                   style: FilledButton.styleFrom(
                     backgroundColor: scheme.primary,
@@ -1915,7 +1946,7 @@ class _KanaScreenState extends State<KanaScreen> {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  child: Text(l10n.t('Back to Overview')),
+                  child: Text(l10n.t(_fromPath ? 'Back to Path' : 'Back to Overview')),
                 ),
               ),
             ),

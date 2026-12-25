@@ -289,6 +289,14 @@ void main() {
       }
     });
 
+    testWidgets('a lesson from the path goes back to the path', (tester) async {
+      var left = 0;
+      await _pumpKanaScreen(tester, initialRowId: 'a', onBack: () => left++);
+      await tester.tap(find.byTooltip('Back').first);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(left, 1);
+    });
+
     testWidgets('practice action opens the quiz, not the lesson', (
       tester,
     ) async {
@@ -384,6 +392,8 @@ Future<void> _pumpKanaScreen(
   WidgetTester tester, {
   ThemeData? theme,
   VoidCallback? onRecordActivity,
+  VoidCallback? onBack,
+  String? initialRowId,
 }) async {
   await tester.binding.setSurfaceSize(const Size(402, 874));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -392,7 +402,8 @@ Future<void> _pumpKanaScreen(
       theme: theme,
       home: KanaScreen(
         store: _FakeKanaStore(),
-        onBack: () {},
+        onBack: onBack ?? () {},
+        initialRowId: initialRowId,
         onRecordActivity: onRecordActivity ?? () {},
       ),
     ),
