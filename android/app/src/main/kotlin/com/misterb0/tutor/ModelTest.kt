@@ -71,6 +71,8 @@ class ModelTest(
         val settings = listOf("GPU" to false, "CPU" to false, "GPU" to true, "CPU" to true)
         val total = settings.size * PROMPTS.size
         var done = 0
+        clearCache(context)
+        report.put("freeStorageMb", context.cacheDir.usableSpace / (1024 * 1024))
         val benchmarkBefore = ExperimentalFlags.enableBenchmark
         ExperimentalFlags.enableBenchmark = true
         try {
@@ -84,6 +86,7 @@ class ModelTest(
                 save()
                 var engine: Engine? = null
                 try {
+                    if (backend == "CPU") requireCpuSpace(context, modelFile)
                     val started = SystemClock.elapsedRealtime()
                     engine = createEngine(backend, mtp)
                     engine.initialize()
@@ -110,6 +113,7 @@ class ModelTest(
             report.put("status", "done")
         } finally {
             ExperimentalFlags.enableBenchmark = benchmarkBefore
+            clearCache(context)
             if (report.optString("status") != "done") report.put("status", "cancelled")
             report.put("thermalStatusEnd", thermal())
             save()
@@ -125,7 +129,7 @@ class ModelTest(
                 backend = backend(),
                 visionBackend = backend(),
                 audioBackend = Backend.CPU(),
-                cacheDir = context.cacheDir.absolutePath,
+                cacheDir = testCache(context).apply { mkdirs() }.absolutePath,
                 speculativeDecodingConfig = SpeculativeDecodingConfig(
                     if (mtp) SpeculativeDecodingMode.ON else SpeculativeDecodingMode.OFF,
                 ),
@@ -211,6 +215,25 @@ class ModelTest(
     }
 
     companion object {
+        private fun testCache(context: Context) = File(context.cacheDir, "model-test")
+
+        /** The test's compiled weights can be gigabytes, so they never outlive a run. */
+        fun clearCache(context: Context) {
+            testCache(context).deleteRecursively()
+        }
+
+        /**
+         * On the CPU, LiteRT writes a weight cache about as large as the model. A full storage
+         * aborts the whole process natively, so check before.
+         */
+        fun requireCpuSpace(context: Context, model: File) {
+            val needed = model.length() + 1024L * 1024 * 1024
+            val free = context.cacheDir.usableSpace
+            check(free >= needed) {
+                "Not enough free storage for the CPU: ${needed / 1_000_000_000.0} GB needed, ${free / 1_000_000_000.0} GB free."
+            }
+        }
+
         private val PROMPTS = listOf(
             "short" to "How do I say \"good morning\" politely in Japanese?",
             "long" to "Explain the difference between the particles は and が to a beginner, with examples. About 250 words.",

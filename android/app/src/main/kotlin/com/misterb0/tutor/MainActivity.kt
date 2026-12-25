@@ -738,6 +738,8 @@ class MainActivity : FlutterActivity() {
                         engine?.close()
                         engine = null
                         loadedModelId = null
+                        // Left behind when a test crashed the app.
+                        ModelTest.clearCache(this@MainActivity)
                         var next: Engine? = null
                         try {
                             val gpu = Engine(EngineConfig(modelPath = modelFile.absolutePath, backend = Backend.GPU(), visionBackend = Backend.GPU(), audioBackend = Backend.CPU(), cacheDir = cacheDir.absolutePath))
@@ -746,6 +748,9 @@ class MainActivity : FlutterActivity() {
                         } catch (gpuError: Throwable) {
                             android.util.Log.w("Tutor", "GPU init failed, falling back to CPU", gpuError)
                             try { next?.close() } catch (_: Throwable) {}
+                            // Without room for its cache the CPU engine kills the app instead of failing.
+                            val cache = cacheDir.listFiles()?.any { it.name.contains("xnnpack") } == true
+                            if (!cache) ModelTest.requireCpuSpace(this@MainActivity, modelFile)
                             val cpu = Engine(EngineConfig(modelPath = modelFile.absolutePath, backend = Backend.CPU(), visionBackend = Backend.CPU(), audioBackend = Backend.CPU(), cacheDir = cacheDir.absolutePath))
                             next = cpu
                             cpu.initialize()
