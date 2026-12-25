@@ -1,0 +1,220 @@
+package com.misterb0.tutor
+
+import android.app.ActivityManager
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.Debug
+import android.os.Environment
+import android.os.PowerManager
+import android.os.SystemClock
+import android.provider.MediaStore
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.Conversation
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.ExperimentalApi
+import com.google.ai.edge.litertlm.ExperimentalFlags
+import com.google.ai.edge.litertlm.SpeculativeDecodingConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingMode
+import kotlinx.coroutines.ensureActive
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.coroutines.coroutineContext
+
+/**
+ * Runs fixed prompts with each backend, with and without speculative decoding, and writes the
+ * measurements to a JSON file. The file is rewritten after every step, so a native crash in one
+ * setting still leaves the earlier results.
+ */
+@OptIn(ExperimentalApi::class)
+class ModelTest(
+    private val context: Context,
+    private val modelFile: File,
+    private val systemPrompt: String,
+    private val onProgress: (done: Int, total: Int, label: String) -> Unit,
+) {
+    /** The conversation that is generating, so a cancel can stop the native work. */
+    @Volatile
+    var running: Conversation? = null
+        private set
+
+    private val name = "tutor-model-test-${modelFile.nameWithoutExtension}-" +
+        SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".json"
+    private var uri: Uri? = null
+    private val report = JSONObject()
+
+    val location: String
+        get() = if (Build.VERSION.SDK_INT >= 29) "Download/$name" else File(context.getExternalFilesDir(null), name).path
+
+    val json: String
+        get() = report.toString(2)
+
+    suspend fun run(): JSONArray {
+        val results = JSONArray()
+        report.put("status", "running")
+            .put("appVersion", context.packageManager.getPackageInfo(context.packageName, 0).versionName)
+            .put("litertlm", "0.21.0")
+            .put("device", device())
+            .put("model", JSONObject().put("file", modelFile.name).put("bytes", modelFile.length()))
+            .put("thermalStatusStart", thermal())
+            .put("results", results)
+        // Speculative decoding last: if it crashes natively, the plain results are already saved.
+        val settings = listOf("GPU" to false, "CPU" to false, "GPU" to true, "CPU" to true)
+        val total = settings.size * PROMPTS.size
+        var done = 0
+        val benchmarkBefore = ExperimentalFlags.enableBenchmark
+        ExperimentalFlags.enableBenchmark = true
+        try {
+            for ((backend, mtp) in settings) {
+                coroutineContext.ensureActive()
+                val label = "$backend" + if (mtp) " + MTP" else ""
+                val entry = JSONObject().put("setting", label).put("backend", backend).put("mtp", mtp)
+                val runs = JSONArray()
+                results.put(entry.put("runs", runs))
+                onProgress(done, total, label)
+                save()
+                var engine: Engine? = null
+                try {
+                    val started = SystemClock.elapsedRealtime()
+                    engine = createEngine(backend, mtp)
+                    engine.initialize()
+                    entry.put("loadMs", SystemClock.elapsedRealtime() - started)
+                    // The first answer pays one-time setup costs, so it is not measured.
+                    answer(engine, "Say hello in Japanese.")
+                    for ((id, prompt) in PROMPTS) {
+                        coroutineContext.ensureActive()
+                        onProgress(done, total, "$label · $id")
+                        runs.put(answer(engine, prompt).put("prompt", id))
+                        done++
+                        save()
+                    }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    entry.put("error", error.message ?: error.javaClass.simpleName)
+                    done = (results.length()) * PROMPTS.size
+                } finally {
+                    try { engine?.close() } catch (_: Throwable) {}
+                }
+                save()
+            }
+            report.put("status", "done")
+        } finally {
+            ExperimentalFlags.enableBenchmark = benchmarkBefore
+            if (report.optString("status") != "done") report.put("status", "cancelled")
+            report.put("thermalStatusEnd", thermal())
+            save()
+        }
+        return results
+    }
+
+    private fun createEngine(backend: String, mtp: Boolean): Engine {
+        fun backend() = if (backend == "GPU") Backend.GPU() else Backend.CPU()
+        return Engine(
+            EngineConfig(
+                modelPath = modelFile.absolutePath,
+                backend = backend(),
+                visionBackend = backend(),
+                audioBackend = Backend.CPU(),
+                cacheDir = context.cacheDir.absolutePath,
+                speculativeDecodingConfig = SpeculativeDecodingConfig(
+                    if (mtp) SpeculativeDecodingMode.ON else SpeculativeDecodingMode.OFF,
+                ),
+            ),
+        )
+    }
+
+    /** One answer in a fresh conversation, so nothing is carried over between prompts. */
+    private suspend fun answer(engine: Engine, prompt: String): JSONObject {
+        val conversation = engine.createConversation(ConversationConfig(systemInstruction = Contents.of(systemPrompt)))
+        running = conversation
+        try {
+            val output = StringBuilder()
+            val started = SystemClock.elapsedRealtime()
+            conversation.sendMessageAsync(prompt).collect { message ->
+                message.contents.contents.filterIsInstance<Content.Text>().forEach { output.append(it.text) }
+            }
+            val result = JSONObject()
+                .put("totalMs", SystemClock.elapsedRealtime() - started)
+                .put("memoryPssMb", Debug.getPss() / 1024)
+                .put("output", output.toString())
+            try {
+                val info = conversation.getBenchmarkInfo()
+                result.put("timeToFirstTokenSec", number(info.timeToFirstTokenInSecond))
+                    .put("prefillTokens", info.lastPrefillTokenCount)
+                    .put("prefillTokensPerSec", number(info.lastPrefillTokensPerSecond))
+                    .put("decodeTokens", info.lastDecodeTokenCount)
+                    .put("decodeTokensPerSec", number(info.lastDecodeTokensPerSecond))
+            } catch (error: Exception) {
+                result.put("benchmarkError", error.message)
+            }
+            if (prompt.contains("JSON")) result.put("validJson", isJsonList(output.toString()))
+            return result
+        } finally {
+            running = null
+            try { conversation.close() } catch (_: Throwable) {}
+        }
+    }
+
+    private fun number(value: Double): Any = if (value.isFinite()) Math.round(value * 100) / 100.0 else JSONObject.NULL
+
+    private fun isJsonList(text: String): Boolean = try {
+        JSONArray(text.substring(text.indexOf('['), text.lastIndexOf(']') + 1)).length() > 0
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun thermal(): Int =
+        if (Build.VERSION.SDK_INT >= 29) context.getSystemService(PowerManager::class.java).currentThermalStatus else -1
+
+    private fun device(): JSONObject {
+        val memory = ActivityManager.MemoryInfo()
+        context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+        return JSONObject()
+            .put("manufacturer", Build.MANUFACTURER)
+            .put("model", Build.MODEL)
+            .put("chip", if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else Build.HARDWARE)
+            .put("android", Build.VERSION.RELEASE)
+            .put("ramMb", memory.totalMem / (1024 * 1024))
+            .put("freeRamMb", memory.availMem / (1024 * 1024))
+    }
+
+    private fun save() {
+        val bytes = json.toByteArray()
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                val resolver = context.contentResolver
+                val target = uri ?: resolver.insert(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                        put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    },
+                )?.also { uri = it } ?: return
+                resolver.openOutputStream(target, "wt")?.use { it.write(bytes) }
+            } else {
+                File(context.getExternalFilesDir(null), name).writeBytes(bytes)
+            }
+        } catch (error: Exception) {
+            android.util.Log.w("Tutor", "Could not write the test report", error)
+        }
+    }
+
+    companion object {
+        private val PROMPTS = listOf(
+            "short" to "How do I say \"good morning\" politely in Japanese?",
+            "long" to "Explain the difference between the particles は and が to a beginner, with examples. About 250 words.",
+            "cards" to "Make 5 flashcards about food in Japanese. Answer only with a JSON array of objects with the keys \"front\" and \"back\".",
+        )
+    }
+}

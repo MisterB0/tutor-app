@@ -32,6 +32,7 @@ import 'path/path_settings.dart';
 import 'screens/dictionary_library_screen.dart';
 import 'screens/kana_screen.dart';
 import 'screens/lesson_screen.dart';
+import 'screens/model_test_screen.dart';
 import 'screens/placement_chat_screen.dart';
 import 'screens/placement_screen.dart';
 import 'path/placement.dart';
@@ -915,6 +916,28 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     });
     unawaited(_coordinator.resetChat());
     unawaited(_syncEffectiveSystemPrompt());
+  }
+
+  Future<void> _openModelTest() async {
+    _stopGeneration();
+    // The test takes the engine, so nothing else may be using it.
+    await _coordinator.yieldToChat();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ModelTestScreen(
+          models: [
+            for (final model in ModelCatalog.all)
+              if (_installedModelIds.contains(model.id)) model,
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    // The test closed the engine. Load the model again, with the transcript.
+    _loadedModelId = null;
+    if (_messages.isNotEmpty) _restoreContext = true;
+    await _refreshInstalledModels(autoLoad: true);
   }
 
   /// Deletes everything and restarts the app like a new installation. Does not
@@ -2322,6 +2345,7 @@ Prefer concise answers with examples. Correct learner errors kindly and explain 
                           ),
                           child: RepaintBoundary(
                             child: SettingsOverlay(
+                              onModelTest: () => unawaited(_openModelTest()),
                               externalApiEnabled: _externalApi.enabled,
                               externalApi: _externalApi,
                               pathModels: [

@@ -1,7 +1,7 @@
 name: tutor_app
 description: A Japanese learning app frontend based on the Tutor Figma design.
 publish_to: none
-version: 1.6.6+29
+version: 1.7.0+30
 
 environment:
   sdk: '>=3.12.0 <4.0.0'

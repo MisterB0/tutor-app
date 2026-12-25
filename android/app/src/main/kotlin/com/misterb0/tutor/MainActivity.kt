@@ -3,6 +3,8 @@ package com.misterb0.tutor
 import android.Manifest
 import android.app.ActivityManager
 import android.content.ComponentName
+import kotlinx.coroutines.CancellationException
+import android.view.WindowManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -375,6 +377,19 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        val testChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/model_test")
+        testChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "run" -> runModelTest(call.arguments as? String, testChannel, result)
+                "cancel" -> {
+                    testJob?.cancel()
+                    try { modelTest?.running?.cancelProcess() } catch (_: Throwable) {}
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/share")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -386,6 +401,52 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private var testJob: Job? = null
+    private var modelTest: ModelTest? = null
+
+    /** Takes the engine for the whole test. The app loads its model again afterwards. */
+    private fun runModelTest(modelId: String?, channel: MethodChannel, result: MethodChannel.Result) {
+        val file = modelDirectory.listFiles()?.firstOrNull { it.nameWithoutExtension == modelId && it.extension == "litertlm" }
+        if (file == null || testJob?.isActive == true) {
+            result.error("test_unavailable", "The model is not installed or a test is already running.", null)
+            return
+        }
+        // A half-downloaded file crashes the native engine instead of reporting an error.
+        if (ModelDownloadService.isRunning || file.length() < 20L * 1024L * 1024L) {
+            result.error("model_corrupt", "The downloaded model file is incomplete or corrupted. Please re-download it.", null)
+            return
+        }
+        val test = ModelTest(this, file, customSystemPrompt ?: DEFAULT_SYSTEM_PROMPT) { done, total, label ->
+            runOnUiThread { channel.invokeMethod("progress", mapOf("done" to done, "total" to total, "label" to label)) }
+        }
+        modelTest = test
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        testJob = scope.launch {
+            try {
+                stopGeneration()
+                engineMutex.withLock {
+                    withContext(Dispatchers.IO) {
+                        conversation?.close()
+                        conversation = null
+                        engine?.close()
+                        engine = null
+                        loadedModelId = null
+                        test.run()
+                    }
+                }
+                result.success(mapOf("path" to test.location, "json" to test.json))
+            } catch (cancelled: CancellationException) {
+                result.success(null)
+                throw cancelled
+            } catch (error: Throwable) {
+                result.error("test_failed", error.message ?: "The test could not be run.", null)
+            } finally {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                modelTest = null
+            }
+        }
     }
 
     /** Wi-Fi and Ethernet both count as unmetered connections for downloads. */

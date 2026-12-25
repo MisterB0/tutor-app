@@ -45,6 +45,7 @@ class SettingsOverlay extends StatefulWidget {
     this.onHapticsChanged,
     this.onLanguageSelected,
     this.onResetApp,
+    this.onModelTest,
     this.onResetPath,
     this.pathModelId,
     this.pathModels = const [],
@@ -89,6 +90,7 @@ class SettingsOverlay extends StatefulWidget {
   final ValueChanged<String> onDeleteModel;
   final VoidCallback onRestartOnboarding;
   final Future<void> Function({required bool keepModels})? onResetApp;
+  final VoidCallback? onModelTest;
 
   @override
   State<SettingsOverlay> createState() => _SettingsOverlayState();
@@ -343,7 +345,9 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
         ],
       ),
     );
-    if (keepModels != null) await widget.onResetApp?.call(keepModels: keepModels);
+    if (keepModels != null) {
+      await widget.onResetApp?.call(keepModels: keepModels);
+    }
   }
 
   void _endResetHold() {
@@ -382,6 +386,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             onExternalApiChanged: widget.onExternalApiChanged,
             onStreakChanged: widget.onStreakChanged,
             onWifiChanged: widget.onWifiChanged,
+            onModelTest: widget.onModelTest,
             onHapticsChanged: widget.onHapticsChanged,
             onRestart: widget.onRestartOnboarding,
             onResetStart: _startResetHold,
@@ -485,6 +490,7 @@ class _FrostedPanel extends StatelessWidget {
     required this.resetProgress,
     required this.onExternalApiChanged,
     required this.onStreakChanged,
+    this.onModelTest,
     required this.onWifiChanged,
     required this.onHapticsChanged,
     required this.onRestart,
@@ -522,6 +528,7 @@ class _FrostedPanel extends StatelessWidget {
   final ValueChanged<bool> onExternalApiChanged;
   final ValueChanged<bool> onStreakChanged;
   final ValueChanged<bool> onWifiChanged;
+  final VoidCallback? onModelTest;
   final ValueChanged<bool>? onHapticsChanged;
   final VoidCallback onRestart;
   final VoidCallback onResetStart;
@@ -625,6 +632,14 @@ class _FrostedPanel extends StatelessWidget {
                   onChanged: onWifiChanged,
                 ),
               ),
+              if (onModelTest != null)
+                _SettingsRow(
+                  label: l10n.t('Model Test'),
+                  trailing: _ActionPill(
+                    label: l10n.t('Open'),
+                    onTap: onModelTest!,
+                  ),
+                ),
               _SettingsRow(
                 label: l10n.t('Story Mode Model'),
                 trailing: _ActionPill(
