@@ -1319,6 +1319,15 @@ ${profileLines.join('\n')}
   /// Leaves a study tool and returns to the menu, refreshing its due badge.
   void _closeStudyTool() {
     Haptics.select();
+    // Leaving the path's own start unfinished leads back to the chat, not to a
+    // path that was never set up.
+    if (_activeTool == 'Placement' &&
+        _returnToPathAfterTool &&
+        !_pathPreferences.placementDone) {
+      _returnToPathAfterTool = false;
+      unawaited(_setHomeMode(HomeMode.chat));
+      return;
+    }
     if (_returnToPathAfterTool) {
       _returnToPathAfterTool = false;
       setState(() {
@@ -2311,8 +2320,9 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
                             onToggleFavorite: _toggleFavoriteModel,
                             downloadStates: _downloadStates,
                             attachments: _pendingAttachments,
-                            onOpenSettings: () =>
-                                setState(() => _showSettings = true),
+                            onOpenSettings: () => setState(
+                              () => _showSettings = !_showSettings,
+                            ),
                             onToggleModel: _toggleModelMenu,
                             onSelectModel: _selectModel,
                             onDownloadModel: _downloadModel,

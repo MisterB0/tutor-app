@@ -200,8 +200,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 itemBuilder: (context, index) => Padding(
                   padding: const EdgeInsets.only(bottom: 18),
                   child: _MessageView(
-                      onLookUp: widget.onLookUp,
-                      message: widget.messages[index],
+                    onLookUp: widget.onLookUp,
+                    message: widget.messages[index],
                     onOpenStudySet: widget.onOpenStudySet,
                   ),
                 ),
@@ -215,7 +215,8 @@ class _ChatScreenState extends State<ChatScreen> {
           Positioned(
             left: 18,
             right: 18,
-            bottom: widget.composerHeight + 87,
+            // As far above the model picker as the picker is above the input.
+            bottom: widget.composerHeight + 69,
             child: Material(
               type: MaterialType.transparency,
               child: _Suggestion(onSuggestion: widget.onSuggestion!),
@@ -344,7 +345,7 @@ class _SuggestionState extends State<_Suggestion> {
           borderRadius: BorderRadius.circular(16),
           onTap: () => widget.onSuggestion(text),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -432,12 +433,12 @@ class _MessageView extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: scheme.primary,
-                    borderRadius: const BorderRadius.all(Radius.circular(28)),
+                    borderRadius: const BorderRadius.all(Radius.circular(18)),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 7,
+                      horizontal: 14,
+                      vertical: 9,
                     ),
                     child: Text(
                       message.text,
@@ -486,7 +487,9 @@ class _MessageView extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(top: active || toolTitle != null ? 10 : 0),
             child: MarkdownBody(
-              data: onLookUp == null ? message.text : linkJapanese(message.text),
+              data: onLookUp == null
+                  ? message.text
+                  : linkJapanese(message.text),
               selectable: true,
               onTapLink: (text, href, title) {
                 if (href != null && href.startsWith('ja:')) {

@@ -334,10 +334,6 @@ class _ModelRow extends StatelessWidget {
           decoration: BoxDecoration(
             color: scheme.onPrimary.withValues(alpha: inUse ? 0.16 : 0),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              width: 2,
-              color: scheme.onPrimary.withValues(alpha: inUse ? 1 : 0),
-            ),
           ),
           child: Row(
             children: [
@@ -369,9 +365,7 @@ class _ModelRow extends StatelessWidget {
                         color: color,
                         fontSize: 16,
                         height: 1.2,
-                        fontWeight: inUse
-                            ? FontWeight.w800
-                            : FontWeight.w600,
+                        fontWeight: inUse ? FontWeight.w800 : FontWeight.w600,
                       ),
                     ),
                     Text(
