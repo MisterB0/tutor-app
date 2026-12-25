@@ -207,6 +207,7 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   Future<void> _finish() async {
+    unawaited(widget.store.recordLearningActivity());
     final total = _queue.length;
     final ratio = total == 0 ? 0.0 : _correct / total;
     final previous = _previousBest;

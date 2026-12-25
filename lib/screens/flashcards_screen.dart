@@ -492,7 +492,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
           onPressed: _back,
         ),
         const Spacer(),
-        if (_phase == _Phase.session && !_reviewMode)
+        if (_phase == _Phase.session)
           ExpressiveRoundButton(
             icon: Icons.undo_rounded,
             tooltip: context.l10n.t('Undo last card'),
