@@ -359,7 +359,9 @@ class _QuizScreenState extends State<QuizScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Text(
-              context.l10n.t('Average best score: {score}%', {'score': (average * 100).round()}),
+              context.l10n.t('Average best score: {score}%', {
+                'score': (average * 100).round(),
+              }),
               style: TextStyle(
                 color: _scheme.onSurfaceVariant,
                 fontSize: 15,
@@ -393,7 +395,11 @@ class _QuizScreenState extends State<QuizScreen> {
                   context: context,
                   builder: (context) => AlertDialog(
                     title: Text(context.l10n.t('Delete quiz?')),
-                    content: Text(context.l10n.t('This quiz and its results will be removed.')),
+                    content: Text(
+                      context.l10n.t(
+                        'This quiz and its results will be removed.',
+                      ),
+                    ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context, false),
@@ -577,114 +583,123 @@ class _QuizScreenState extends State<QuizScreen> {
     final isLast = _index + 1 >= _queue.length;
     final answered = _index + (_checked ? 1 : 0);
 
-    return Column(
-      children: [
-        // Fixed header: progress + score chips
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Column(
-            children: [
-              Row(
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Column(
+          children: [
+            // Fixed header: progress + score chips
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Column(
                 children: [
-                  Expanded(
-                    child: WavyProgressIndicator(
-                      value: answered / _queue.length,
-                      color: scheme.primary,
-                      trackColor: scheme.primary.withValues(alpha: 0.18),
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: WavyProgressIndicator(
+                          value: answered / _queue.length,
+                          color: scheme.primary,
+                          trackColor: scheme.primary.withValues(alpha: 0.18),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        '${_index + 1} / ${_queue.length}',
+                        style: TextStyle(
+                          color: scheme.primary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Text(
-                    '${_index + 1} / ${_queue.length}',
-                    style: TextStyle(
-                      color: scheme.primary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      ExpressiveMiniChip(
+                        icon: Icons.check_rounded,
+                        value: _correct,
+                        foreground: x.know,
+                        background: x.knowContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      ExpressiveMiniChip(
+                        icon: Icons.close_rounded,
+                        value: _mistakes.length,
+                        foreground: x.practice,
+                        background: x.practiceContainer,
+                      ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  ExpressiveMiniChip(
-                    icon: Icons.check_rounded,
-                    value: _correct,
-                    foreground: x.know,
-                    background: x.knowContainer,
+            ),
+            // Fixed prompt area at top - doesn't shift
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: QuizPromptCard(
+                label: context.l10n.t('QUESTION {number}', {
+                  'number': _index + 1,
+                }),
+                text: item.question,
+              ),
+            ),
+            // Scrollable options area
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 340),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0.08, 0),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
                   ),
-                  const SizedBox(width: 8),
-                  ExpressiveMiniChip(
-                    icon: Icons.close_rounded,
-                    value: _mistakes.length,
-                    foreground: x.practice,
-                    background: x.practiceContainer,
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey(_index),
+                  child: _OptionsList(
+                    item: item,
+                    checked: _checked,
+                    selected: _selected,
+                    answerIndex: item.answerIndex,
+                    onTap: _checked ? null : _select,
+                    onSpeak: _speakOption,
                   ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        // Fixed prompt area at top - doesn't shift
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: QuizPromptCard(
-            label: context.l10n.t('QUESTION {number}', {'number': _index + 1}),
-            text: item.question,
-          ),
-        ),
-        // Scrollable options area
-        Expanded(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 340),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeIn,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0.08, 0),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
+                ),
               ),
             ),
-            child: KeyedSubtree(
-              key: ValueKey(_index),
-              child: _OptionsList(
-                item: item,
-                checked: _checked,
-                selected: _selected,
-                answerIndex: item.answerIndex,
-                onTap: _checked ? null : _select,
-                onSpeak: _speakOption,
+            // Fixed feedback area
+            AnimatedSize(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: _checked ? _feedback(item) : const SizedBox.shrink(),
+            ),
+            // Fixed action button
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: FilledButton(
+                onPressed: _checked
+                    ? _next
+                    : (_selected == null ? null : _check),
+                style: expressivePrimaryButton(context),
+                child: Text(
+                  _checked
+                      ? (isLast
+                            ? context.l10n.t('See results')
+                            : context.l10n.t('Next question'))
+                      : context.l10n.t('Check answer'),
+                ),
               ),
             ),
-          ),
+          ],
         ),
-        // Fixed feedback area
-        AnimatedSize(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: _checked ? _feedback(item) : const SizedBox.shrink(),
-        ),
-        // Fixed action button
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: FilledButton(
-            onPressed: _checked ? _next : (_selected == null ? null : _check),
-            style: expressivePrimaryButton(context),
-            child: Text(
-              _checked
-                  ? (isLast
-                        ? context.l10n.t('See results')
-                        : context.l10n.t('Next question'))
-                  : context.l10n.t('Check answer'),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -731,7 +746,10 @@ class _QuizScreenState extends State<QuizScreen> {
             if (_newBest) ...[
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: x.star.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(999),
@@ -786,20 +804,25 @@ class _QuizScreenState extends State<QuizScreen> {
                   ),
                 ),
               ),
-              ..._mistakes.map((m) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
-                    child: Card(
-                      child: ListTile(
-                        leading: Icon(Icons.cancel_rounded, color: _scheme.error),
-                        title: Text(m.item.question),
-                        subtitle: Text(
-                          '${context.l10n.t('Your answer')}: ${m.item.options[m.answer]}\n'
-                          '${context.l10n.t('Correct')}: ${m.item.options[m.item.answerIndex]}',
-                        ),
-                        isThreeLine: true,
+              ..._mistakes.map(
+                (m) => Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 6,
+                    horizontal: 6,
+                  ),
+                  child: Card(
+                    child: ListTile(
+                      leading: Icon(Icons.cancel_rounded, color: _scheme.error),
+                      title: Text(m.item.question),
+                      subtitle: Text(
+                        '${context.l10n.t('Your answer')}: ${m.item.options[m.answer]}\n'
+                        '${context.l10n.t('Correct')}: ${m.item.options[m.item.answerIndex]}',
                       ),
+                      isThreeLine: true,
                     ),
-                  )),
+                  ),
+                ),
+              ),
             ],
             const SizedBox(height: 20),
             FilledButton(
@@ -812,9 +835,11 @@ class _QuizScreenState extends State<QuizScreen> {
                 }
               },
               style: expressivePrimaryButton(context),
-              child: Text(_fullRun
-                  ? context.l10n.t('Back to quiz')
-                  : context.l10n.t('Try again')),
+              child: Text(
+                _fullRun
+                    ? context.l10n.t('Back to quiz')
+                    : context.l10n.t('Try again'),
+              ),
             ),
             const SizedBox(height: 10),
             if (_fullRun)
@@ -897,7 +922,9 @@ class _QuizScreenState extends State<QuizScreen> {
           decoration: BoxDecoration(
             color: x.tile,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.5),
+            ),
           ),
           child: Row(
             children: [
@@ -909,7 +936,11 @@ class _QuizScreenState extends State<QuizScreen> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
-                child: Icon(Icons.quiz_rounded, color: scheme.primary, size: 28),
+                child: Icon(
+                  Icons.quiz_rounded,
+                  color: scheme.primary,
+                  size: 28,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -931,7 +962,11 @@ class _QuizScreenState extends State<QuizScreen> {
                     Row(
                       children: [
                         if (best != null) ...[
-                          Icon(Icons.emoji_events_rounded, size: 16, color: scheme.primary),
+                          Icon(
+                            Icons.emoji_events_rounded,
+                            size: 16,
+                            color: scheme.primary,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             '${(best * 100).round()}%',
@@ -943,7 +978,11 @@ class _QuizScreenState extends State<QuizScreen> {
                           ),
                           const SizedBox(width: 12),
                         ],
-                        Icon(Icons.history_rounded, size: 16, color: scheme.onSurfaceVariant),
+                        Icon(
+                          Icons.history_rounded,
+                          size: 16,
+                          color: scheme.onSurfaceVariant,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           '$attempts ${context.l10n.t('Attempts')}',
@@ -1057,22 +1096,29 @@ class _OptionsList extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
-        for (var i = 0; i < item.options.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: QuizOptionTile(
-              index: i,
-              text: item.options[i],
-              status: _getStatus(i, item, checked, selected, answerIndex),
-              onTap: checked ? null : () => onTap?.call(i),
-              onSpeak: () => onSpeak?.call(item.options[i]),
-            ),
-          ),
+        QuizOptions(
+          children: [
+            for (var i = 0; i < item.options.length; i++)
+              QuizOptionTile(
+                index: i,
+                text: item.options[i],
+                status: _getStatus(i, item, checked, selected, answerIndex),
+                onTap: checked ? null : () => onTap?.call(i),
+                onSpeak: () => onSpeak?.call(item.options[i]),
+              ),
+          ],
+        ),
       ],
     );
   }
 
-  QuizOptionStatus _getStatus(int i, _QuizItem item, bool checked, int? selected, int answerIndex) {
+  QuizOptionStatus _getStatus(
+    int i,
+    _QuizItem item,
+    bool checked,
+    int? selected,
+    int answerIndex,
+  ) {
     if (!checked) {
       return selected == i ? QuizOptionStatus.selected : QuizOptionStatus.idle;
     }

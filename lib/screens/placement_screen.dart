@@ -242,9 +242,7 @@ class _PlacementScreenState extends State<PlacementScreen> {
         ),
         const SizedBox(height: ExpressiveMetrics.spacingS),
         Text(
-          l10n.t(
-            'Choose your current Japanese level to tailor your path.',
-          ),
+          l10n.t('Choose your current Japanese level to tailor your path.'),
           style: ExpressiveMetrics.bodyMedium(context),
         ),
         const SizedBox(height: ExpressiveMetrics.spacingXL),
@@ -442,27 +440,32 @@ class _PlacementScreenState extends State<PlacementScreen> {
               : null,
         ),
         const SizedBox(height: ExpressiveMetrics.spacingL),
-        for (var i = 0; i < q.options.length; i++)
-          _buildOptionTile(context, q, i),
+        QuizOptions(
+          children: [
+            for (var i = 0; i < q.options.length; i++)
+              _buildOptionTile(context, q, i),
+          ],
+        ),
       ],
     );
   }
 
-  Widget _buildOptionTile(BuildContext context, PlacementQuestion q, int index) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: QuizOptionTile(
-        index: index,
-        text: q.options[index],
-        status: !_answered
-            ? QuizOptionStatus.idle
-            : index == q.answerIndex
-            ? QuizOptionStatus.correct
-            : index == _selectedOptionIndex
-            ? QuizOptionStatus.wrong
-            : QuizOptionStatus.dimmed,
-        onTap: _answered ? null : () => _answerOption(q, index),
-      ),
+  Widget _buildOptionTile(
+    BuildContext context,
+    PlacementQuestion q,
+    int index,
+  ) {
+    return QuizOptionTile(
+      index: index,
+      text: q.options[index],
+      status: !_answered
+          ? QuizOptionStatus.idle
+          : index == q.answerIndex
+          ? QuizOptionStatus.correct
+          : index == _selectedOptionIndex
+          ? QuizOptionStatus.wrong
+          : QuizOptionStatus.dimmed,
+      onTap: _answered ? null : () => _answerOption(q, index),
     );
   }
 

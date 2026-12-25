@@ -19,8 +19,16 @@ ButtonStyle expressivePrimaryButton(
     disabledBackgroundColor: scheme.primary.withValues(alpha: 0.22),
     disabledForegroundColor: scheme.onPrimary.withValues(alpha: 0.8),
     minimumSize: Size.fromHeight(height),
-    shape: const StadiumBorder(),
     textStyle: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w800),
+  ).copyWith(
+    // The pill squares off while pressed.
+    shape: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.pressed)
+          ? const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(18)),
+            )
+          : const StadiumBorder(),
+    ),
   );
 }
 
@@ -122,7 +130,9 @@ class _ExpressiveTileState extends State<ExpressiveTile> {
       0.45,
     )!;
     final tile = AnimatedContainer(
-      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       padding: widget.padding,
       decoration: BoxDecoration(
@@ -461,8 +471,10 @@ class _BreathingState extends State<Breathing>
     duration: const Duration(milliseconds: 900),
     value: 1,
   );
-  late final Animation<double> _scale = Tween<double>(begin: 0.6, end: 1)
-      .animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  late final Animation<double> _scale = Tween<double>(
+    begin: 0.6,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
   @override
   void didChangeDependencies() {

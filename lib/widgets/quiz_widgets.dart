@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import 'expressive_components.dart';
 
 enum QuizOptionStatus { idle, selected, correct, wrong, dimmed }
 
@@ -83,14 +84,14 @@ QuizTileColors quizTileColors(BuildContext context, QuizOptionStatus status) {
 /// The question card on top of a quiz or a path exercise.
 class QuizPromptCard extends StatelessWidget {
   const QuizPromptCard({
-    required this.label,
+    this.label,
     this.text,
     this.detail,
     this.child,
     super.key,
   });
 
-  final String label;
+  final String? label;
   final String? text;
 
   /// Smaller second line, e.g. romaji or the translation.
@@ -103,71 +104,107 @@ class QuizPromptCard extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final text = this.text;
     final detail = this.detail;
+    final label = this.label;
     final child = this.child;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-      decoration: BoxDecoration(
-        color: scheme.primary,
-        borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: (dark ? Colors.black : scheme.primary).withValues(
-              alpha: dark ? 0.35 : 0.22,
-            ),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: scheme.onPrimary.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                color: scheme.onPrimary,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.2,
+    final compact = MediaQuery.sizeOf(context).height < 700;
+    return StaggeredEntrance(
+      index: 0,
+      child: Container(
+        width: double.infinity,
+        padding: compact
+            ? const EdgeInsets.fromLTRB(18, 14, 18, 16)
+            : const EdgeInsets.fromLTRB(24, 20, 24, 24),
+        decoration: BoxDecoration(
+          color: scheme.primary,
+          borderRadius: BorderRadius.circular(32),
+          boxShadow: [
+            BoxShadow(
+              color: (dark ? Colors.black : scheme.primary).withValues(
+                alpha: dark ? 0.35 : 0.22,
               ),
-            ),
-          ),
-          if (text != null) ...[
-            const SizedBox(height: 14),
-            Text(
-              text,
-              style: TextStyle(
-                color: scheme.onPrimary,
-                fontSize: _fontSizeFor(text),
-                height: 1.3,
-                fontWeight: FontWeight.w800,
-              ),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
           ],
-          if (detail != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              detail,
-              style: TextStyle(
-                color: scheme.onPrimary.withValues(alpha: 0.85),
-                fontSize: 15,
-                height: 1.35,
-                fontWeight: FontWeight.w600,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (label != null)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.onPrimary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: scheme.onPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.2,
+                  ),
+                ),
               ),
-            ),
+            if (text != null) ...[
+              if (label != null) const SizedBox(height: 14),
+              Text(
+                text,
+                style: TextStyle(
+                  color: scheme.onPrimary,
+                  fontSize: _fontSizeFor(text) * (compact ? 0.82 : 1),
+                  height: 1.3,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+            if (detail != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                detail,
+                style: TextStyle(
+                  color: scheme.onPrimary.withValues(alpha: 0.85),
+                  fontSize: 15,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (child != null) ...[const SizedBox(height: 16), child],
           ],
-          if (child != null) ...[const SizedBox(height: 16), child],
-        ],
+        ),
       ),
     );
   }
+}
+
+/// Answer tiles below each other, or two per row when there is room.
+class QuizOptions extends StatelessWidget {
+  const QuizOptions({required this.children, super.key});
+
+  final List<Widget> children;
+
+  static const double _gap = 10;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth >= 560
+          ? (constraints.maxWidth - _gap) / 2
+          : constraints.maxWidth;
+      return Wrap(
+        spacing: _gap,
+        runSpacing: _gap,
+        children: [
+          for (final child in children) SizedBox(width: width, child: child),
+        ],
+      );
+    },
+  );
 }
 
 /// Option tile with TTS support for Japanese text.
@@ -237,7 +274,7 @@ class _QuizOptionTileState extends State<QuizOptionTile> {
       );
     }
 
-    return TweenAnimationBuilder<double>(
+    final shaking = TweenAnimationBuilder<double>(
       tween: Tween<double>(
         begin: 0,
         end: status == QuizOptionStatus.wrong ? 1 : 0,
@@ -248,7 +285,9 @@ class _QuizOptionTileState extends State<QuizOptionTile> {
         child: child,
       ),
       child: AnimatedScale(
-        scale: status == QuizOptionStatus.correct ? 1.02 : 1,
+        scale: _pressed && widget.onTap != null
+            ? 0.97
+            : (status == QuizOptionStatus.correct ? 1.02 : 1),
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOutBack,
         child: Semantics(
@@ -328,5 +367,6 @@ class _QuizOptionTileState extends State<QuizOptionTile> {
         ),
       ),
     );
+    return StaggeredEntrance(index: widget.index + 1, child: shaking);
   }
 }

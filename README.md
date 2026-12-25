@@ -14,6 +14,7 @@
 **Design**
 - New themes: Rose, Sunset, Mocha, a pure black **OLED** theme and **Custom** with your own colours.
 - Calmer message bubbles and model picker, the settings button also closes the settings.
+- Exercises on the learning path look like the quizzes, with springy, responsive layouts.
 
 ## What's new in 1.5: Story Mode
 

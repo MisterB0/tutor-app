@@ -126,9 +126,10 @@ class _LessonScreenState extends State<LessonScreen> {
   /// Whether [exercise] shows text the model wrote, which can be reported.
   bool _isGenerated(PathExercise exercise) => switch (exercise) {
     PathSentenceExercise(:final sentence) ||
-    PathClozeExercise(:final sentence) => !widget.curriculum
-        .sentencesFor(_activeNode)
-        .any((fixed) => fixed.ja == sentence.ja),
+    PathClozeExercise(:final sentence) =>
+      !widget.curriculum
+          .sentencesFor(_activeNode)
+          .any((fixed) => fixed.ja == sentence.ja),
     PathDialogueExercise(:final lines) => !identical(
       lines,
       widget.curriculum.dialogueFor(_activeNode),
@@ -437,9 +438,7 @@ class _LessonScreenState extends State<LessonScreen> {
 
   Widget? _buildBottomBar(BuildContext context, PathExercise exercise) {
     final l10n = context.l10n;
-    final buttonLabel = _isLastStep
-        ? l10n.t('Finish')
-        : l10n.t('Continue');
+    final buttonLabel = _isLastStep ? l10n.t('Finish') : l10n.t('Continue');
 
     final ungraded =
         !exercise.graded ||
@@ -504,12 +503,16 @@ class _LessonScreenState extends State<LessonScreen> {
     String? text,
     String? detail,
     Widget? child,
-  }) => QuizPromptCard(
-    label: title.toUpperCase(),
-    text: text,
-    detail: detail,
-    child: child,
-  );
+  }) {
+    // A card with nothing but its title shows it large instead of as a chip.
+    final titleOnly = text == null && detail == null && child == null;
+    return QuizPromptCard(
+      label: titleOnly ? null : title.toUpperCase(),
+      text: titleOnly ? title : text,
+      detail: detail,
+      child: child,
+    );
+  }
 
   Widget _buildOptionTile({
     required BuildContext context,
@@ -522,27 +525,25 @@ class _LessonScreenState extends State<LessonScreen> {
     final helveticaReading = _showRomaji
         ? Romaji.toRomaji(text, overrideRomaji: overrideRomaji)
         : null;
-    final reading = helveticaReading != null &&
+    final reading =
+        helveticaReading != null &&
             helveticaReading.isNotEmpty &&
             helveticaReading != text
         ? helveticaReading
         : null;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: QuizOptionTile(
-        index: index,
-        text: text,
-        reading: reading,
-        status: !_answered
-            ? QuizOptionStatus.idle
-            : index == answerIndex
-            ? QuizOptionStatus.correct
-            : index == _selectedChoiceIndex
-            ? QuizOptionStatus.wrong
-            : QuizOptionStatus.dimmed,
-        onTap: onTap,
-      ),
+    return QuizOptionTile(
+      index: index,
+      text: text,
+      reading: reading,
+      status: !_answered
+          ? QuizOptionStatus.idle
+          : index == answerIndex
+          ? QuizOptionStatus.correct
+          : index == _selectedChoiceIndex
+          ? QuizOptionStatus.wrong
+          : QuizOptionStatus.dimmed,
+      onTap: onTap,
     );
   }
 
@@ -680,12 +681,16 @@ class _LessonScreenState extends State<LessonScreen> {
         vertical: ExpressiveMetrics.spacingS + 2,
       ),
       onTap: onTap,
-      child: Text(
-        tile,
-        style: TextStyle(
-          color: colors.text,
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 28, minWidth: 24),
+        child: Text(
+          tile,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: colors.text,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
@@ -768,69 +773,72 @@ class _LessonScreenState extends State<LessonScreen> {
           children: [
             _buildExerciseHeader(context, context.l10n.t('New Vocabulary')),
             const SizedBox(height: ExpressiveMetrics.spacingL),
-            for (final word in words)
-              Padding(
-                padding: const EdgeInsets.only(
-                  bottom: ExpressiveMetrics.spacingM,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ExpressiveTile(
-                    color: x.tile,
-                    radius: ExpressiveMetrics.borderRadiusL,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ExpressiveMetrics.spacingL,
-                      vertical: ExpressiveMetrics.spacingL,
-                    ),
-                    onTap: () =>
-                        unawaited(JapaneseTts.instance.speak(word.writing)),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                word.writing,
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  height: 1.25,
-                                  fontWeight: FontWeight.w800,
-                                  color: x.ink,
-                                ),
-                              ),
-                              if (_showRomaji) ...[
-                                const SizedBox(height: 2),
+            for (final (i, word) in words.indexed)
+              StaggeredEntrance(
+                index: i,
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    bottom: ExpressiveMetrics.spacingM,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ExpressiveTile(
+                      color: x.tile,
+                      radius: ExpressiveMetrics.borderRadiusL,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: ExpressiveMetrics.spacingL,
+                        vertical: ExpressiveMetrics.spacingL,
+                      ),
+                      onTap: () =>
+                          unawaited(JapaneseTts.instance.speak(word.writing)),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Text(
-                                  _romajiForWord(word),
+                                  word.writing,
                                   style: TextStyle(
-                                    color: scheme.onSurfaceVariant,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: 20,
+                                    height: 1.25,
+                                    fontWeight: FontWeight.w800,
+                                    color: x.ink,
                                   ),
                                 ),
+                                if (_showRomaji) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _romajiForWord(word),
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: ExpressiveMetrics.spacingM),
-                        Expanded(
-                          child: Text(
-                            word.meaning,
-                            textAlign: TextAlign.right,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: x.ink,
-                              fontSize: 15,
-                              height: 1.3,
-                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: ExpressiveMetrics.spacingS),
-                        Icon(Icons.volume_up_rounded, color: scheme.primary),
-                      ],
+                          const SizedBox(width: ExpressiveMetrics.spacingM),
+                          Expanded(
+                            child: Text(
+                              word.meaning,
+                              textAlign: TextAlign.right,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: x.ink,
+                                fontSize: 15,
+                                height: 1.3,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: ExpressiveMetrics.spacingS),
+                          Icon(Icons.volume_up_rounded, color: scheme.primary),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -888,9 +896,7 @@ class _LessonScreenState extends State<LessonScreen> {
                               ? Romaji.toRomaji(pair.left)
                               : null,
                           selected: _matchSelectedLeftWordId == pair.wordId,
-                          onTap: _answered
-                              ? null
-                              : () => _onMatchLeftTap(pair),
+                          onTap: _answered ? null : () => _onMatchLeftTap(pair),
                         ),
                     ],
                   ),
@@ -942,21 +948,25 @@ class _LessonScreenState extends State<LessonScreen> {
                   : null,
             ),
             const SizedBox(height: ExpressiveMetrics.spacingL),
-            for (var i = 0; i < options.length; i++)
-              _buildOptionTile(
-                context: context,
-                text: options[i],
-                index: i,
-                answerIndex: answerIndex,
-                onTap: _answered
-                    ? null
-                    : () => _answerChoice(
-                        exercise,
-                        i,
-                        answerIndex,
-                        optionText: options[i],
-                      ),
-              ),
+            QuizOptions(
+              children: [
+                for (var i = 0; i < options.length; i++)
+                  _buildOptionTile(
+                    context: context,
+                    text: options[i],
+                    index: i,
+                    answerIndex: answerIndex,
+                    onTap: _answered
+                        ? null
+                        : () => _answerChoice(
+                            exercise,
+                            i,
+                            answerIndex,
+                            optionText: options[i],
+                          ),
+                  ),
+              ],
+            ),
           ],
         );
 
@@ -983,21 +993,25 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
             ),
             const SizedBox(height: ExpressiveMetrics.spacingL),
-            for (var i = 0; i < options.length; i++)
-              _buildOptionTile(
-                context: context,
-                text: options[i],
-                index: i,
-                answerIndex: answerIndex,
-                onTap: _answered
-                    ? null
-                    : () => _answerChoice(
-                        exercise,
-                        i,
-                        answerIndex,
-                        optionText: options[i],
-                      ),
-              ),
+            QuizOptions(
+              children: [
+                for (var i = 0; i < options.length; i++)
+                  _buildOptionTile(
+                    context: context,
+                    text: options[i],
+                    index: i,
+                    answerIndex: answerIndex,
+                    onTap: _answered
+                        ? null
+                        : () => _answerChoice(
+                            exercise,
+                            i,
+                            answerIndex,
+                            optionText: options[i],
+                          ),
+                  ),
+              ],
+            ),
           ],
         );
 
@@ -1101,21 +1115,25 @@ class _LessonScreenState extends State<LessonScreen> {
               detail: [?displayRomaji, sentence.en].join('\n'),
             ),
             const SizedBox(height: ExpressiveMetrics.spacingL),
-            for (var i = 0; i < options.length; i++)
-              _buildOptionTile(
-                context: context,
-                text: options[i],
-                index: i,
-                answerIndex: answerIndex,
-                onTap: _answered
-                    ? null
-                    : () => _answerChoice(
-                        exercise,
-                        i,
-                        answerIndex,
-                        optionText: options[i],
-                      ),
-              ),
+            QuizOptions(
+              children: [
+                for (var i = 0; i < options.length; i++)
+                  _buildOptionTile(
+                    context: context,
+                    text: options[i],
+                    index: i,
+                    answerIndex: answerIndex,
+                    onTap: _answered
+                        ? null
+                        : () => _answerChoice(
+                            exercise,
+                            i,
+                            answerIndex,
+                            optionText: options[i],
+                          ),
+                  ),
+              ],
+            ),
           ],
         );
 
@@ -1123,56 +1141,57 @@ class _LessonScreenState extends State<LessonScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildExerciseHeader(
-              context,
-              context.l10n.t('Dialogue Practice'),
-            ),
+            _buildExerciseHeader(context, context.l10n.t('Dialogue Practice')),
             const SizedBox(height: ExpressiveMetrics.spacingL),
-            for (final line in lines)
-              Padding(
-                padding: const EdgeInsets.only(
-                  bottom: ExpressiveMetrics.spacingM,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ExpressiveTile(
-                    color: x.tile,
-                    radius: ExpressiveMetrics.borderRadiusL,
-                    padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
-                    onTap: () => unawaited(JapaneseTts.instance.speak(line.ja)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${line.speaker}: ${line.ja}',
-                          style: TextStyle(
-                            fontSize: 16,
-                            height: 1.3,
-                            fontWeight: FontWeight.w800,
-                            color: x.ink,
-                          ),
-                        ),
-                        if (_showRomaji) ...[
-                          const SizedBox(height: 4),
+            for (final (i, line) in lines.indexed)
+              StaggeredEntrance(
+                index: i,
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    bottom: ExpressiveMetrics.spacingM,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ExpressiveTile(
+                      color: x.tile,
+                      radius: ExpressiveMetrics.borderRadiusL,
+                      padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
+                      onTap: () =>
+                          unawaited(JapaneseTts.instance.speak(line.ja)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            _romajiForReading(line.ja, line.reading),
+                            '${line.speaker}: ${line.ja}',
+                            style: TextStyle(
+                              fontSize: 16,
+                              height: 1.3,
+                              fontWeight: FontWeight.w800,
+                              color: x.ink,
+                            ),
+                          ),
+                          if (_showRomaji) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              _romajiForReading(line.ja, line.reading),
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 2),
+                          Text(
+                            line.en,
                             style: TextStyle(
                               color: scheme.onSurfaceVariant,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              height: 1.35,
                             ),
                           ),
                         ],
-                        const SizedBox(height: 2),
-                        Text(
-                          line.en,
-                          style: TextStyle(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 14,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -1242,14 +1261,10 @@ class _LessonScreenState extends State<LessonScreen> {
     });
     _elapsedTime = DateTime.now().difference(_startTime);
     _stars = PathProgress.starsForMistakes(_firstAttemptMistakes);
-    final gradedCount = _exercises
-        .where((exercise) => exercise.graded)
-        .length;
+    final gradedCount = _exercises.where((exercise) => exercise.graded).length;
     final accuracy = gradedCount == 0
         ? 1.0
-        : (1 - _firstAttemptMistakes / gradedCount)
-              .clamp(0.0, 1.0)
-              .toDouble();
+        : (1 - _firstAttemptMistakes / gradedCount).clamp(0.0, 1.0).toDouble();
     final missedWords = <PathWord>[
       for (final id in _missedWordIds) ?widget.curriculum.wordById(id),
     ];
@@ -1274,10 +1289,7 @@ class _LessonScreenState extends State<LessonScreen> {
           title: flashcardTitle,
           cards: [
             for (final word in words)
-              {
-                'front': word.writing,
-                'back': word.meaning,
-              },
+              {'front': word.writing, 'back': word.meaning},
           ],
         );
       }
@@ -1634,7 +1646,11 @@ class _LessonScreenState extends State<LessonScreen> {
 }
 
 class _TypedAnswer extends StatefulWidget {
-  const _TypedAnswer({required this.enabled, required this.onSubmit, super.key});
+  const _TypedAnswer({
+    required this.enabled,
+    required this.onSubmit,
+    super.key,
+  });
 
   final bool enabled;
   final ValueChanged<String> onSubmit;
