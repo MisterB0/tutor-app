@@ -392,8 +392,7 @@ class _StrokeCanvasWriterState extends State<StrokeCanvasWriter> {
                 showHint: widget.alwaysHint || _showHintForActiveStroke,
                 color: scheme.primary,
                 templateColor: scheme.outlineVariant.withValues(alpha: 0.25),
-                hintColor: scheme.tertiary,
-                onHintColor: scheme.onTertiary,
+                hintColor: scheme.primary.withValues(alpha: 0.3),
                 userStrokeColor: scheme.secondary,
               ),
             ),
@@ -431,7 +430,6 @@ class _StrokeCanvasWriterPainter extends CustomPainter {
     required this.color,
     required this.templateColor,
     required this.hintColor,
-    required this.onHintColor,
     required this.userStrokeColor,
   });
 
@@ -443,7 +441,6 @@ class _StrokeCanvasWriterPainter extends CustomPainter {
   final Color color;
   final Color templateColor;
   final Color hintColor;
-  final Color onHintColor;
   final Color userStrokeColor;
 
   @override
@@ -527,8 +524,7 @@ class _StrokeCanvasWriterPainter extends CustomPainter {
     final end = metric.getTangentForOffset(tip);
     if (end == null) return;
     final paint = Paint()
-      // The hinted stroke is already in the hint colour.
-      ..color = showHint ? onHintColor : hintColor
+      // The theme colour; the hinted stroke under it is a pale tint of it.
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8
       ..strokeCap = StrokeCap.round
