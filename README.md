@@ -2,6 +2,15 @@
 
 ## What's new in 1.8
 
+**New in 1.8.19**
+- **Kana lessons** start with all characters at a glance and end with writing them yourself. Mistakes come back at the end.
+- **Writing** shows what you draw, with an arrow inside the current stroke that bends in the writing direction.
+- The path also teaches が, ぱ, しゃ and the other voiced and combined kana.
+- The path puts the units that fit your learning goal first.
+- A calmer path page. Weekly numbers and past attempts are now under **More > Statistics** in the menu.
+- Answers in chat get their readings checked against the dictionary. In Settings, "Check answers twice" adds a second pass by the model.
+- Quizzes count for your streak, and due flashcards can be undone.
+
 **Updates from inside the app**
 - At start, Tutor checks GitHub for a newer release and offers to install it. Android asks you to confirm each install.
 
@@ -65,7 +74,7 @@ No account and no cloud needed. Once the model is downloaded, you can learn offl
 - **Placement & Onboarding:** with a model installed, the tutor gets to know you in a short chat and reacts to every answer. Without one, a quick test finds your starting point.
 - **External AI (optional):** connect OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral, Groq, DeepSeek or any OpenAI-compatible address with your own key. Their models appear next to the local ones; hold a model to pin it as a favorite.
 - **Flashcards:** spaced repetition (SM-2 style), so cards come back when you need them.
-- **Kana trainer:** all 46 hiragana and 46 katakana in 10 rows, in the app's Material 3 Expressive style with animated stroke order, lessons, 4-option recognition and listening drills, and a writing session that rates each traced character through SM-2.
+- **Kana trainer:** hiragana and katakana including the voiced and combined characters, in the app's Material 3 Expressive style with animated stroke order, lessons that end with writing, 4-option recognition and listening drills, and a writing session that rates each traced character through SM-2.
 - **Quizzes:** practice and review your mistakes with Material 3 Expressive animations, a prompt pinned to the top, Japanese pronunciation when picking Japanese answers, and a "New best score" badge.
 - **Dictionary:** offline Japanese-English dictionary (JMdict, downloaded once). Search with kanji, kana, romaji or English, listen to native Japanese pronunciation (TTS), and add words to a deck.
 - **Learner profile:** save your goal, level, grammar focus and common mistakes. The tutor uses these notes to tailor its answers.
