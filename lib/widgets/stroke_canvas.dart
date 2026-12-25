@@ -282,7 +282,8 @@ class _StrokeCanvasWriterState extends State<StrokeCanvasWriter> {
   void _onPanUpdate(DragUpdateDetails details) {
     if (_completedStrokes >= _templatePaths.length) return;
     setState(() {
-      _activeUserPoints.add(details.localPosition);
+      // A new list, or the painter sees the same one and draws nothing.
+      _activeUserPoints = [..._activeUserPoints, details.localPosition];
     });
   }
 
@@ -481,6 +482,12 @@ class _StrokeCanvasWriterPainter extends CustomPainter {
       canvas.drawPath(templatePaths[i], completedPaint);
     }
 
+    // Where the next stroke starts and which way it runs. Without the guide
+    // this is part of the hint.
+    if ((showTemplate || showHint) && completedStrokes < templatePaths.length) {
+      _paintDirection(canvas, templatePaths[completedStrokes]);
+    }
+
     // Draw active user touch stroke (in unscaled canvas pixels)
     if (activeUserPoints.length >= 2) {
       canvas.save();
@@ -500,6 +507,24 @@ class _StrokeCanvasWriterPainter extends CustomPainter {
       canvas.drawPath(userPath, userPaint);
       canvas.restore();
     }
+  }
+
+  /// A dot at the start of [stroke] and an arrow head at its end.
+  void _paintDirection(Canvas canvas, Path stroke) {
+    final metrics = stroke.computeMetrics().toList();
+    if (metrics.isEmpty) return;
+    final start = metrics.first.getTangentForOffset(0);
+    final end = metrics.last.getTangentForOffset(metrics.last.length);
+    if (start == null || end == null) return;
+    final paint = Paint()..color = hintColor;
+    canvas.drawCircle(start.position, 5, paint);
+
+    final along = end.vector / end.vector.distance;
+    final across = Offset(-along.dy, along.dx);
+    final tip = end.position + along * 6;
+    final left = end.position - along * 3 + across * 6;
+    final right = end.position - along * 3 - across * 6;
+    canvas.drawPath(Path()..addPolygon([tip, left, right], true), paint);
   }
 
   @override
