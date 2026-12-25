@@ -29,6 +29,7 @@ import 'path/curriculum.dart';
 import 'path/path_job_runner.dart';
 import 'path/path_mastery.dart';
 import 'path/path_models.dart';
+import 'path/path_order.dart';
 import 'path/path_progress.dart';
 import 'path/path_settings.dart';
 import 'screens/dictionary_library_screen.dart';
@@ -113,6 +114,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   bool _modelOpen = false;
   HomeMode _homeMode = HomeMode.chat;
   PathPreferences _pathPreferences = const PathPreferences();
+  /// The path as written, and as ordered for the learner's goal.
+  PathCurriculum? _writtenCurriculum;
   PathCurriculum? _pathCurriculum;
   PathSnapshot? _pathSnapshot;
   String? _pathKanaRowId;
@@ -338,7 +341,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       final streakCount = await store.currentStreak();
       StartupTrace.mark('streak');
       final pathPreferences = PathPreferences.fromSettings(settings);
-      final pathCurriculum = await _loadPathCurriculum();
+      _writtenCurriculum = await _loadPathCurriculum();
+      final pathCurriculum = _writtenCurriculum == null
+          ? null
+          : orderForGoal(
+              _writtenCurriculum!,
+              '${loadedProfile.targetGoal} ${pathPreferences.interests.join(' ')}',
+            );
       final pathSnapshot = pathCurriculum == null
           ? null
           : PathProgress.build(
@@ -440,8 +449,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   /// lesson finishes, and when the path mode is opened.
   Future<void> _refreshPath() async {
     final store = _store;
-    final curriculum = _pathCurriculum;
-    if (store == null || curriculum == null) return;
+    final written = _writtenCurriculum;
+    if (store == null || written == null) return;
+    final curriculum = orderForGoal(
+      written,
+      '${_learnerProfile.targetGoal} ${_pathPreferences.interests.join(' ')}',
+    );
+    _lessonRunner?.curriculum = curriculum;
     final lessons = await store.getPathLessons();
     final kanaProgress = await store.getKanaProgress();
     final wordStats = await store.getPathWordStats();
@@ -449,6 +463,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     final sessions = await store.getPathSessions();
     if (!mounted) return;
     setState(() {
+      _pathCurriculum = curriculum;
       _pathSnapshot = PathProgress.build(
         curriculum: curriculum,
         progress: lessons,
@@ -578,8 +593,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     if (profile != null) _learnerProfile = profile;
     unawaited(_syncEffectiveSystemPrompt());
 
+    // What the learner already knows follows the written order.
     final skippedIds = PathProgress.nodesBeforeUnit(
-      _pathCurriculum!,
+      _writtenCurriculum!,
       result.startUnit.id,
     );
     await _store?.markPathNodesDone(skippedIds);
@@ -2351,7 +2367,7 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
       if (_availableModelIds.isNotEmpty) {
         return PlacementChatScreen(
           key: const ValueKey('placement-chat'),
-          curriculum: _pathCurriculum!,
+          curriculum: _writtenCurriculum!,
           ask: _askPlacementTutor,
           onCompleted: _finishPlacement,
           onUseQuickTest: () => setState(() => _useQuickPlacement = true),
@@ -2362,7 +2378,7 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
     if (_activeTool == 'Placement' && _pathCurriculum != null) {
       return PlacementScreen(
         key: const ValueKey('placement'),
-        curriculum: _pathCurriculum!,
+        curriculum: _writtenCurriculum!,
         onCompleted: _finishPlacement,
         onBack: _closeStudyTool,
       );

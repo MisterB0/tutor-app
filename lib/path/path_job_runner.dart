@@ -27,7 +27,8 @@ class PathJobRunner extends ChangeNotifier {
   });
 
   final LocalLearningStore store;
-  final PathCurriculum curriculum;
+  /// Replaced when the learner's goal changes the order of the units.
+  PathCurriculum curriculum;
   final GenerationCoordinator coordinator;
 
   /// The installed model for lessons, or null when there is none to use.
