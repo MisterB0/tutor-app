@@ -58,7 +58,8 @@ class ModelSetupDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.scheme;
     final l10n = context.l10n;
-    final model = ModelCatalog.gemma4E4b;
+    // The smaller model also runs on 8 GB phones.
+    final model = ModelCatalog.gemma4E2b;
     final sizeGb = (model.approximateSizeBytes / (1024 * 1024 * 1024))
         .toStringAsFixed(1);
 

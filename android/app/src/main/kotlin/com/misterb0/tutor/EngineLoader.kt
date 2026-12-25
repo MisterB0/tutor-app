@@ -14,8 +14,12 @@ import java.io.File
 /** Picks the fastest setting the device can start: GPU before CPU, with speculative decoding first. */
 @OptIn(ExperimentalApi::class)
 object EngineLoader {
-    /** Phones below this keep a shorter context to save memory. */
-    private const val SMALL_PHONE_BYTES = 7L * 1024 * 1024 * 1024
+    /**
+     * 8 GB phones report about 7.5 GB. Below this they keep a shorter context,
+     * and E4B runs without speculative decoding: Android killed it for memory
+     * on a Pixel 8.
+     */
+    private const val SMALL_PHONE_BYTES = 9L * 1024 * 1024 * 1024
 
     class Loaded(val engine: Engine, val backend: String, val speculative: Boolean)
 
@@ -49,10 +53,14 @@ object EngineLoader {
     fun load(context: Context, model: File): Loaded {
         // On the CPU, Google recommends it for E4B only; E2B can get slower when chatting.
         val onCpu = model.name.contains("E4B")
+        val memory = ActivityManager.MemoryInfo()
+        val activity = context.getSystemService(ActivityManager::class.java)
+        activity.getMemoryInfo(memory)
+        val tight = model.name.contains("E4B") && memory.totalMem < SMALL_PHONE_BYTES
         val settings = listOfNotNull(
-            "GPU" to true,
+            ("GPU" to true).takeIf { !tight },
             "GPU" to false,
-            ("CPU" to true).takeIf { onCpu },
+            ("CPU" to true).takeIf { onCpu && !tight },
             "CPU" to false,
         )
         var failure: Throwable? = null
@@ -68,7 +76,8 @@ object EngineLoader {
                 engine = create(context, model, backend, speculative, context.cacheDir)
                 engine.initialize()
                 Log.i("Tutor", "Engine: $backend, speculative decoding $speculative")
-                CrashLog.add(context, "Engine started: $backend")
+                activity.getMemoryInfo(memory)
+                CrashLog.add(context, "Engine started: $backend, ${memory.availMem / (1024 * 1024)} MB RAM free")
                 return Loaded(engine, backend, speculative)
             } catch (error: Throwable) {
                 Log.w("Tutor", "Engine $backend (speculative $speculative) did not start", error)

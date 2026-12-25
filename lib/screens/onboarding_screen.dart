@@ -242,6 +242,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   }),
                 ),
               ),
+            // 8 GB phones report about 7.5 GB.
+            if (_selectedModelId == ModelCatalog.gemma4E4b.id &&
+                (benchmark?.totalMemoryMb ?? 0) > 0 &&
+                benchmark!.totalMemoryMb < 9216)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  context.l10n.t(
+                    'This model needs a lot of memory. On this phone the app may crash.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.error, fontSize: 12),
+                ),
+              ),
             const SizedBox(height: 2),
             Text(
               context.l10n.t('You can change this later in the model menu.'),
