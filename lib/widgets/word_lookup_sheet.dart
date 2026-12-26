@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'quiz_widgets.dart';
 import '../data/local_learning_store.dart';
 import '../dictionary/dictionary_card.dart';
 import '../l10n/app_localizations.dart';
@@ -73,6 +74,7 @@ class _WordLookupSheetState extends State<WordLookupSheet> {
                     onPressed: () => JapaneseTts.instance.speak(widget.text),
                     icon: const Icon(Icons.volume_up_rounded),
                   ),
+                  SlowSpeakButton(widget.text, small: true),
                 ],
               ),
               Flexible(

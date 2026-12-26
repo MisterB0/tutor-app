@@ -1102,6 +1102,20 @@ class LocalLearningStore {
     return schedule;
   }
 
+  /// A card with a new front is no longer the path word it came from.
+  Future<void> updateFlashcard(
+    String id, {
+    required String front,
+    required String back,
+  }) => _db.rawUpdate(
+    'UPDATE flashcards SET word_id = CASE WHEN front = ? THEN word_id END, '
+    'front = ?, back = ? WHERE id = ?',
+    [front, front, back, id],
+  );
+
+  Future<void> deleteFlashcard(String id) =>
+      _db.delete('flashcards', where: 'id = ?', whereArgs: [id]);
+
   /// Marks every card of a set as not yet known and clears its schedule.
   Future<void> resetFlashcardProgress(String setId) => _db.update(
     'flashcards',

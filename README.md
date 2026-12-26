@@ -78,6 +78,7 @@ No account and no cloud needed. Once the model is downloaded, you can learn offl
 - **Quizzes:** practice and review your mistakes with Material 3 Expressive animations, a prompt pinned to the top, Japanese pronunciation when picking Japanese answers, and a "New best score" badge.
 - **Dictionary:** offline Japanese-English dictionary (JMdict, downloaded once). Search with kanji, kana, romaji or English, listen to native Japanese pronunciation (TTS), and add words to a deck.
 - **Learner profile:** save your goal, level, grammar focus and common mistakes. The tutor uses these notes to tailor its answers.
+- **Your own cards:** make sets and add, change or delete single cards. Every speaker button has a slow one next to it.
 - **Streaks:** calendar, statistics and a personal goal.
 - **Backup:** Settings saves your progress, cards, quizzes and chats to a file you place yourself, also in a cloud drive, and restores it. API keys and models are not in it.
 - **Themes:** Sakura, Olive, Sea, Rose, Sunset and Mocha in light and dark, plus OLED black and your own colours.

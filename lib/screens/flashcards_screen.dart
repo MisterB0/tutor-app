@@ -11,6 +11,8 @@ import '../l10n/app_localizations.dart';
 import '../study/spaced_repetition.dart';
 import '../theme/app_theme.dart';
 import '../util/japanese_tts.dart';
+import '../widgets/quiz_widgets.dart';
+import '../widgets/text_fields_dialog.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 
@@ -211,6 +213,104 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     await widget.store.deleteFlashcardSet(id);
     await _loadSets();
   }
+
+  // ------------------------------------------------------------- own cards
+
+  Future<void> _newSet() async {
+    final values = await showTextFieldsDialog(
+      context,
+      title: context.l10n.t('New set'),
+      labels: [context.l10n.t('Set name')],
+    );
+    if (values == null) return;
+    final id = await widget.store.createFlashcardDeck(title: values.first);
+    await _loadSets();
+    final set = _sets.where((item) => item['id'] == id).firstOrNull;
+    if (set != null && mounted) await _openSet(set);
+  }
+
+  /// Adds a card to the open set, or changes [card].
+  Future<void> _editCard([Map<String, Object?>? card]) async {
+    final set = _set;
+    if (set == null) return;
+    final l10n = context.l10n;
+    final values = await showTextFieldsDialog(
+      context,
+      title: l10n.t(card == null ? 'Add card' : 'Edit card'),
+      labels: [l10n.t('Front side'), l10n.t('Back side')],
+      initial: [if (card != null) ...['${card['front']}', '${card['back']}']],
+    );
+    if (values == null) return;
+    final [front, back] = values;
+    if (card == null) {
+      final added = await widget.store.addFlashcardToSet(
+        setId: '${set['id']}',
+        front: front,
+        back: back,
+      );
+      if (!added && mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(l10n.t('This card is already in the set.'))),
+        );
+      }
+    } else {
+      await widget.store.updateFlashcard(
+        '${card['id']}',
+        front: front,
+        back: back,
+      );
+    }
+    await _openSet(set);
+    await _loadSets();
+  }
+
+  Future<void> _deleteCard(Map<String, Object?> card) async {
+    final set = _set;
+    if (set == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.t('Delete card')),
+        content: Text('${card['front']}  ·  ${card['back']}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.l10n.t('Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.l10n.t('Delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await widget.store.deleteFlashcard('${card['id']}');
+    await _openSet(set);
+    await _loadSets();
+  }
+
+  Widget _cardRow(Map<String, Object?> card) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Material(
+      color: _x.tile,
+      borderRadius: BorderRadius.circular(20),
+      child: ListTile(
+        onTap: () => _editCard(card),
+        contentPadding: const EdgeInsets.only(left: 16, right: 4),
+        title: Text(
+          '${card['front']}',
+          style: TextStyle(color: _x.ink, fontWeight: FontWeight.w800),
+        ),
+        subtitle: Text('${card['back']}', style: TextStyle(color: _x.ink)),
+        trailing: IconButton(
+          onPressed: () => _deleteCard(card),
+          tooltip: context.l10n.t('Delete card'),
+          icon: const Icon(Icons.delete_outline_rounded),
+        ),
+      ),
+    ),
+  );
 
   // ------------------------------------------------------------- session
 
@@ -587,6 +687,15 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
             ],
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: FilledButton.icon(
+            onPressed: _newSet,
+            icon: const Icon(Icons.add_rounded),
+            label: Text(context.l10n.t('New set')),
+            style: expressiveTonalButton(context, height: 52),
+          ),
+        ),
         for (var i = 0; i < _sets.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -853,6 +962,13 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
               ),
             ),
             const SizedBox(height: 22),
+            FilledButton.icon(
+              onPressed: _newSet,
+              icon: const Icon(Icons.add_rounded),
+              label: Text(context.l10n.t('New set')),
+              style: expressivePrimaryButton(context),
+            ),
+            const SizedBox(height: 10),
             FilledButton(
               onPressed: widget.onBack,
               style: expressiveTonalButton(context, height: 52),
@@ -1040,6 +1156,15 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
             ),
           ],
         ],
+        const SizedBox(height: 18),
+        FilledButton.icon(
+          onPressed: () => _editCard(),
+          icon: const Icon(Icons.add_rounded),
+          label: Text(context.l10n.t('Add card')),
+          style: expressiveTonalButton(context, height: 52),
+        ),
+        const SizedBox(height: 12),
+        for (final card in _cards) _cardRow(card),
       ],
     );
   }
@@ -1419,6 +1544,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
                         color: foreground,
                         icon: const Icon(Icons.volume_up_rounded, size: 28),
                       ),
+                    if (JapaneseTts.containsJapanese(text))
+                      SlowSpeakButton(text, small: true),
                   ],
                 ),
                 Expanded(

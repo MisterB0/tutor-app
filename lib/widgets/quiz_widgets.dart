@@ -11,17 +11,22 @@ import 'expressive_components.dart';
 
 /// Reads [text] slowly; sits next to the normal listen button.
 class SlowSpeakButton extends StatelessWidget {
-  const SlowSpeakButton(this.text, {super.key});
+  const SlowSpeakButton(this.text, {this.small = false, super.key});
 
   final String text;
+
+  /// Next to a small speaker icon rather than a big play button.
+  final bool small;
 
   @override
   Widget build(BuildContext context) => IconButton.filledTonal(
     onPressed: () =>
         unawaited(JapaneseTts.instance.speak(text, slow: true)),
     tooltip: context.l10n.t('Read slowly'),
-    iconSize: 26,
-    style: IconButton.styleFrom(fixedSize: const Size(56, 56)),
+    iconSize: small ? 20 : 26,
+    style: IconButton.styleFrom(
+      fixedSize: small ? const Size(40, 40) : const Size(56, 56),
+    ),
     icon: const Icon(Icons.slow_motion_video_rounded),
   );
 }

@@ -850,6 +850,8 @@ class _LessonScreenState extends State<LessonScreen> {
                           ),
                           const SizedBox(width: ExpressiveMetrics.spacingS),
                           Icon(Icons.volume_up_rounded, color: scheme.primary),
+                          const SizedBox(width: ExpressiveMetrics.spacingS),
+                          SlowSpeakButton(word.writing, small: true),
                         ],
                       ),
                     ),
@@ -1196,14 +1198,21 @@ class _LessonScreenState extends State<LessonScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '${line.speaker}: ${line.ja}',
-                            style: TextStyle(
-                              fontSize: 16,
-                              height: 1.3,
-                              fontWeight: FontWeight.w800,
-                              color: x.ink,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${line.speaker}: ${line.ja}',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    height: 1.3,
+                                    fontWeight: FontWeight.w800,
+                                    color: x.ink,
+                                  ),
+                                ),
+                              ),
+                              SlowSpeakButton(line.ja, small: true),
+                            ],
                           ),
                           if (_showRomaji) ...[
                             const SizedBox(height: 4),
