@@ -348,7 +348,16 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       final streakCount = await store.currentStreak();
       StartupTrace.mark('streak');
       final pathPreferences = PathPreferences.fromSettings(settings);
-      _writtenCurriculum = await _loadPathCurriculum();
+      final contentLanguage = _contentLanguage(
+        AppLanguage.fromCode(await store.getSetting('language')),
+      );
+      if ((await store.getSetting('path_content_language') ?? 'en') !=
+          contentLanguage) {
+        // Lesson text written so far has English translations.
+        await store.dropPathContent();
+        await store.setSetting('path_content_language', contentLanguage);
+      }
+      _writtenCurriculum = await _loadPathCurriculum(contentLanguage);
       final pathCurriculum = _writtenCurriculum == null
           ? null
           : pacePath(
@@ -471,9 +480,17 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     }
   }
 
-  Future<PathCurriculum?> _loadPathCurriculum() async {
+  /// The path's texts exist in German and English.
+  static String _contentLanguage(AppLanguage language) {
+    final shown = language == AppLanguage.system
+        ? AppLanguage.resolve(WidgetsBinding.instance.platformDispatcher.locale)
+        : language;
+    return shown == AppLanguage.german ? 'de' : 'en';
+  }
+
+  Future<PathCurriculum?> _loadPathCurriculum(String language) async {
     try {
-      return await Curriculum.load();
+      return await Curriculum.load(language);
     } catch (_) {
       return null;
     }
@@ -890,6 +907,16 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     final controller = widget.languageController;
     if (controller == null) return;
     await controller.select(language);
+    final store = _store;
+    final content = _contentLanguage(language);
+    if (store == null || _writtenCurriculum?.language == content) return;
+    await _withoutLessonJobs(() async {
+      await store.dropPathContent();
+      await store.setSetting('path_content_language', content);
+    });
+    _writtenCurriculum = await _loadPathCurriculum(content);
+    await _refreshPath();
+    unawaited(_lessonRunner?.plan());
   }
 
   Future<void> _restartOnboarding() async {

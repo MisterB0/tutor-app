@@ -1792,6 +1792,19 @@ class LocalLearningStore {
     });
   }
 
+  /// Drops all AI-written lesson text, for example when it is in another
+  /// language than the path is now. It gets written again.
+  Future<void> dropPathContent() async {
+    await _db.transaction((txn) async {
+      await txn.update('path_lessons', {
+        'content_json': null,
+        'content_source': 'static',
+        'generated_at': null,
+      });
+      await txn.delete('path_jobs');
+    });
+  }
+
   Future<void> savePathContent({
     required String lessonId,
     required String contentJson,

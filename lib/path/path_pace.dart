@@ -14,6 +14,7 @@ const int _kanaRows = 3;
 /// A written lesson keeps its id for its first part, so stored progress still
 /// fits. The written reviews of whole units are left out.
 PathCurriculum pacePath(PathCurriculum written) {
+  final review = written.language == 'de' ? 'Wiederholung' : 'Review';
   final units = <PathUnit>[];
   var kana = <PathUnit>[];
   var words = <PathUnit>[];
@@ -49,7 +50,7 @@ PathCurriculum pacePath(PathCurriculum written) {
                 id: '${id}_r',
                 unitId: id,
                 kind: PathNodeKind.kana,
-                title: 'Wiederholung',
+                title: review,
                 order: rows.length,
                 kanaRowId: rows.map((row) => row.kanaRowId).join(','),
                 kanaScript: rows.first.kanaScript,
@@ -59,13 +60,14 @@ PathCurriculum pacePath(PathCurriculum written) {
       }
     } else {
       for (final node in unit.nodes) {
-        if (node.isLesson) words.add(_split(node, unit.title));
+        if (node.isLesson) words.add(_split(node, unit.title, review));
       }
     }
   }
   spread();
 
   return PathCurriculum(
+    language: written.language,
     units: [
       for (final (index, unit) in units.indexed)
         PathUnit(
@@ -83,7 +85,7 @@ PathCurriculum pacePath(PathCurriculum written) {
 List<String> pacedIds(PathCurriculum written, String id) {
   final lesson = written.nodeById(id);
   if (lesson == null || !lesson.isLesson) return [id];
-  return [for (final node in _split(lesson, '').nodes) node.id];
+  return [for (final node in _split(lesson, '', '').nodes) node.id];
 }
 
 /// Kana reviews a learner with these [done] steps is already past, so that a
@@ -130,7 +132,7 @@ PathUnit _unit(
 );
 
 /// One written lesson as a unit of short lessons and their review.
-PathUnit _split(PathNode node, String subtitle) {
+PathUnit _split(PathNode node, String subtitle, String review) {
   final lesson = node.lesson!;
   final count = (lesson.words.length / wordsPerLesson).ceil().clamp(1, 99);
   final partOf = {
@@ -177,7 +179,7 @@ PathUnit _split(PathNode node, String subtitle) {
 
   final parts = [for (var index = 0; index < count; index++) part(index)];
   final reviewId = '${node.id}_r';
-  final reviewTitle = 'Wiederholung: ${node.title}';
+  final reviewTitle = '$review: ${node.title}';
   return _unit(node.id, node.title, subtitle, [
     ...parts,
     if (count > 1)

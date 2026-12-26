@@ -264,9 +264,12 @@ class PathUnit {
 }
 
 class PathCurriculum {
-  const PathCurriculum({required this.units});
+  const PathCurriculum({required this.units, this.language = 'de'});
 
   final List<PathUnit> units;
+
+  /// Language of titles, meanings and translations: `de` or `en`.
+  final String language;
 
   List<PathNode> get nodes => [
     for (final unit in units) ...unit.nodes,

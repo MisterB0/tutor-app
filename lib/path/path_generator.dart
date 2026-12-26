@@ -19,6 +19,7 @@ class PathLessonRequest {
     required this.maxSentenceLength,
     required this.allowKanji,
     required this.allowKatakana,
+    this.translationLanguage = 'English',
   });
 
   static const int maxReviewWords = 4;
@@ -39,6 +40,9 @@ class PathLessonRequest {
   final int maxSentenceLength;
   final bool allowKanji;
   final bool allowKatakana;
+
+  /// What the model writes the "en" translations in.
+  final String translationLanguage;
 
   List<PathWord> get allowedWords => [...newWords, ...reviewWords];
 
@@ -98,6 +102,7 @@ class PathLessonRequest {
       allowKatakana: upToNode.any(
         (candidate) => candidate.kanaScript == 'katakana',
       ),
+      translationLanguage: curriculum.language == 'de' ? 'German' : 'English',
     );
   }
 
@@ -159,7 +164,8 @@ abstract final class PathGenerator {
       '- Put a space between phrases, as in わたしは がくせいです。',
       '- At most ${request.maxSentenceLength} characters per sentence.',
       '- "reading" is the same sentence in kana. "en" is its meaning, '
-          'always in English, whatever language the grammar goal is in.',
+          'always in ${request.translationLanguage}, whatever language the '
+          'grammar goal is in.',
       '- All 8 sentences are different.',
       '- The dialogue alternates between speaker A and speaker B.',
       'Answer only with JSON in this structure:',

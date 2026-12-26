@@ -12,13 +12,42 @@ import 'path_models.dart';
 abstract final class Curriculum {
   static const String assetPath = 'assets/path/curriculum.json';
 
-  static Future<PathCurriculum> load() async {
+  /// The curriculum is written with German titles and English translations.
+  /// This file holds, per language, what each of those texts is in it.
+  static const String textsPath = 'assets/path/curriculum_l10n.json';
+
+  /// [language] is `de` or `en`.
+  static Future<PathCurriculum> load(String language) async {
     final raw = await rootBundle.loadString(assetPath);
-    return parse(raw);
+    final texts = jsonDecode(await rootBundle.loadString(textsPath)) as Map;
+    return parse(
+      raw,
+      language: language,
+      texts: Map<String, String>.from(texts[language] as Map),
+    );
   }
 
-  static PathCurriculum parse(String source) {
-    final decoded = jsonDecode(source);
+  /// Fields that are shown in the learner's language.
+  static const Set<String> _translated = {
+    'title',
+    'subtitle',
+    'explanation',
+    'meaning',
+    'en',
+  };
+
+  static PathCurriculum parse(
+    String source, {
+    String language = 'de',
+    Map<String, String> texts = const {},
+  }) {
+    final decoded = jsonDecode(
+      source,
+      reviver: texts.isEmpty
+          ? null
+          : (key, value) =>
+                _translated.contains(key) ? texts[value] ?? value : value,
+    );
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('The path curriculum must be a JSON object.');
     }
@@ -81,7 +110,7 @@ abstract final class Curriculum {
       );
     }
     units.sort((a, b) => a.order.compareTo(b.order));
-    return PathCurriculum(units: units);
+    return PathCurriculum(units: units, language: language);
   }
 }
 

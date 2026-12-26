@@ -38,6 +38,7 @@ PathCurriculum orderForGoal(PathCurriculum curriculum, String goal) {
     });
   final units = [...curriculum.units.take(_basics), ...later];
   return PathCurriculum(
+    language: curriculum.language,
     units: [
       for (final (index, unit) in units.indexed)
         PathUnit(
