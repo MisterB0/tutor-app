@@ -30,6 +30,7 @@ import 'path/path_job_runner.dart';
 import 'path/path_mastery.dart';
 import 'path/path_models.dart';
 import 'path/path_order.dart';
+import 'path/path_pace.dart';
 import 'path/path_progress.dart';
 import 'path/path_settings.dart';
 import 'screens/dictionary_library_screen.dart';
@@ -314,6 +315,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'path_interests',
         'path_placement_done',
         'path_kana_marks_added',
+        'path_paced',
         'path_model_id',
         'favorite_models',
         ...ExternalApiSettings.settingKeys,
@@ -346,9 +348,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _writtenCurriculum = await _loadPathCurriculum();
       final pathCurriculum = _writtenCurriculum == null
           ? null
-          : orderForGoal(
-              _writtenCurriculum!,
-              '${loadedProfile.targetGoal} ${pathPreferences.interests.join(' ')}',
+          : pacePath(
+              orderForGoal(
+                _writtenCurriculum!,
+                '${loadedProfile.targetGoal} ${pathPreferences.interests.join(' ')}',
+              ),
             );
       // Once, for learners from before the voiced and combined kana rows. The
       // written order counts: that is the order they learned in.
@@ -361,6 +365,14 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
           ),
         );
         await store.setSetting('path_kana_marks_added', '1');
+      }
+      // Once, for learners from before the lessons were cut into short ones.
+      if (_writtenCurriculum != null && settings['path_paced'] != '1') {
+        await store.splitPathLessons({
+          for (final node in _writtenCurriculum!.nodes)
+            if (node.isLesson) node.id: pacedIds(_writtenCurriculum!, node.id),
+        });
+        await store.setSetting('path_paced', '1');
       }
       final pathSnapshot = pathCurriculum == null
           ? null
@@ -465,9 +477,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     final store = _store;
     final written = _writtenCurriculum;
     if (store == null || written == null) return;
-    final curriculum = orderForGoal(
-      written,
-      '${_learnerProfile.targetGoal} ${_pathPreferences.interests.join(' ')}',
+    final curriculum = pacePath(
+      orderForGoal(
+        written,
+        '${_learnerProfile.targetGoal} ${_pathPreferences.interests.join(' ')}',
+      ),
     );
     _lessonRunner?.curriculum = curriculum;
     final lessons = await store.getPathLessons();
@@ -612,7 +626,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _writtenCurriculum!,
       result.startUnit.id,
     );
-    await _store?.markPathNodesDone(skippedIds);
+    await _store?.markPathNodesDone([
+      for (final id in skippedIds) ...pacedIds(_writtenCurriculum!, id),
+    ]);
 
     await _refreshPath();
     setState(() {

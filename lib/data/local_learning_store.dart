@@ -1664,6 +1664,38 @@ class LocalLearningStore {
     });
   }
 
+  /// Carries progress over to lessons that were cut into several: a finished
+  /// lesson counts for all its [parts]. Its AI text was written for all words
+  /// at once, so it is dropped.
+  Future<void> splitPathLessons(Map<String, List<String>> parts) async {
+    await _db.transaction((txn) async {
+      for (final MapEntry(:key, :value) in parts.entries) {
+        final rows = await txn.query(
+          'path_lessons',
+          where: 'id = ?',
+          whereArgs: [key],
+          limit: 1,
+        );
+        if (rows.isEmpty) continue;
+        await txn.update(
+          'path_lessons',
+          {'content_json': null, 'content_source': 'static'},
+          where: 'id = ?',
+          whereArgs: [key],
+        );
+        if (rows.first['status'] != 'done') continue;
+        for (final id in value.skip(1)) {
+          await txn.insert('path_lessons', {
+            ...rows.first,
+            'id': id,
+            'content_json': null,
+            'content_source': 'static',
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+      }
+    });
+  }
+
   Future<void> savePathContent({
     required String lessonId,
     required String contentJson,

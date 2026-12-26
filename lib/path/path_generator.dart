@@ -82,7 +82,8 @@ class PathLessonRequest {
       interests: [for (final interest in interests) _short(interest)],
       level: _short(level),
       notes: _short(notes, 220),
-      maxSentenceLength: (curriculum.unitById(node.unitId)?.order ?? 1) <= 4
+      // Short sentences for the first units of the written path.
+      maxSentenceLength: node.id.startsWith(RegExp(r'u[1-4]_'))
           ? 25
           : 40,
       allowKanji: upToNode.any(

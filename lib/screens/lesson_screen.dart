@@ -11,6 +11,7 @@ import '../path/curriculum.dart';
 import '../path/lesson_builder.dart';
 import '../path/path_mastery.dart';
 import '../path/path_models.dart';
+import '../path/path_pace.dart';
 import '../path/path_progress.dart';
 import '../path/path_settings.dart';
 import '../theme/app_theme.dart';
@@ -117,7 +118,7 @@ class _LessonScreenState extends State<LessonScreen> {
       words: widget.curriculum.wordsFor(_activeNode),
       sentences: content.sentences,
       dialogue: content.dialogue,
-      knownWords: widget.curriculum.knownWordsBefore(_activeNode),
+      knownWords: widget.curriculum.distractorWordsFor(_activeNode),
       listeningAvailable: true,
       attemptCount: _attemptCount,
       wordStats: _activeWordStats,
@@ -1269,7 +1270,10 @@ class _LessonScreenState extends State<LessonScreen> {
     _saving = true;
     final l10n = context.l10n;
     final flashcardTitle = l10n.t('Path: {title}', {
-      'title': _activeNode.title,
+      // One deck for the whole unit, not one per short lesson.
+      'title':
+          widget.curriculum.unitById(_activeNode.unitId)?.title ??
+          _activeNode.title,
     });
     _elapsedTime = DateTime.now().difference(_startTime);
     _stars = PathProgress.starsForMistakes(_firstAttemptMistakes);
