@@ -528,8 +528,9 @@ class _LessonScreenState extends State<LessonScreen> {
     required int answerIndex,
     required VoidCallback? onTap,
     String? overrideRomaji,
+    bool romaji = true,
   }) {
-    final helveticaReading = _showRomaji
+    final helveticaReading = _showRomaji && romaji
         ? Romaji.toRomaji(text, overrideRomaji: overrideRomaji)
         : null;
     final reading =
@@ -692,7 +693,9 @@ class _LessonScreenState extends State<LessonScreen> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 28, minWidth: 24),
         child: Text(
-          tile,
+          _showRomaji && Romaji.toRomaji(tile) != tile
+              ? '$tile\n${Romaji.toRomaji(tile)}'
+              : tile,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: colors.text,
@@ -1016,6 +1019,8 @@ class _LessonScreenState extends State<LessonScreen> {
                     text: options[i],
                     index: i,
                     answerIndex: answerIndex,
+                    // Reading along would answer the listening question.
+                    romaji: _answered,
                     onTap: _answered
                         ? null
                         : () => _answerChoice(
@@ -1031,7 +1036,9 @@ class _LessonScreenState extends State<LessonScreen> {
         );
 
       case PathSentenceExercise(:final sentence):
-        final romaji = _showRomaji
+        // The whole sentence in romaji gives the order away; until the answer
+        // each block carries its own.
+        final romaji = _showRomaji && _answered
             ? _romajiForReading(sentence.ja, sentence.reading)
             : null;
         final displayRomaji =
@@ -1112,9 +1119,11 @@ class _LessonScreenState extends State<LessonScreen> {
         :final options,
         :final answerIndex,
         :final sentence,
+        :final blankedReading,
       ):
-        final romaji = _showRomaji
-            ? _romajiForReading(sentence.ja, sentence.reading)
+        final shownReading = _answered ? sentence.reading : blankedReading;
+        final romaji = _showRomaji && shownReading != null
+            ? _romajiForReading(sentence.ja, shownReading)
             : null;
         final displayRomaji =
             romaji != null && romaji.isNotEmpty && romaji != sentence.ja

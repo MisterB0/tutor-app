@@ -176,6 +176,13 @@ class PathClozeExercise extends PathExercise {
   final int answerIndex;
 
   String get answer => options[answerIndex];
+
+  /// The reading with the same gap as [display], to show before the answer.
+  /// Null when the gap cannot be found, so nothing gives the word away.
+  String? get blankedReading {
+    final source = sentence.reading.isEmpty ? sentence.ja : sentence.reading;
+    return source.contains(answer) ? source.replaceFirst(answer, '＿＿') : null;
+  }
 }
 
 class PathDialogueExercise extends PathExercise {

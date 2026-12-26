@@ -435,7 +435,8 @@ class _PlacementScreenState extends State<PlacementScreen> {
         QuizPromptCard(
           label: l10n.t('Translate or identify').toUpperCase(),
           text: q.prompt,
-          detail: romajiPrompt.isNotEmpty && romajiPrompt != q.prompt
+          // Not for the kana questions, where the romaji is the answer.
+          detail: romajiPrompt != q.prompt && !q.options.contains(romajiPrompt)
               ? romajiPrompt
               : null,
         ),

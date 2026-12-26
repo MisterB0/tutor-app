@@ -77,6 +77,23 @@ void main() {
     }
   });
 
+  test('the reading of a gap sentence does not contain the answer', () {
+    const exercise = PathClozeExercise(
+      id: 'c',
+      sentence: PathSentence(
+        ja: 'わたしは せんせいです。',
+        reading: 'わたしは せんせいです',
+        en: 'I am a teacher.',
+        wordIds: [],
+      ),
+      display: '＿＿は せんせいです。',
+      options: ['わたし'],
+      answerIndex: 0,
+      wordIds: [],
+    );
+    expect(exercise.blankedReading, '＿＿は せんせいです');
+  });
+
   test('every lesson has a sentence to build from blocks', () {
     for (final node in paced.nodes.where((node) => node.isLesson)) {
       expect(
