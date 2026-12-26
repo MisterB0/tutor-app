@@ -1,5 +1,18 @@
 # Tutor
 
+## Coming next: 2.0.0
+
+Planned, not built yet:
+
+- **Korean, Spanish and English in full:** their own learning path and dictionary, plus a Hangul trainer for Korean.
+- **A system prompt made for each language.**
+- **Say it back in every language,** with the speech pack installed during setup.
+- **New onboarding** with smooth animations and its own page for the model download.
+- **Tablet and landscape layout.**
+- **New notifications:** due cards, your streak and your daily goal.
+- **XP, levels and badges,** with a switch to turn them off.
+- **Polish:** faster, cleaner and easier to use.
+
 ## What's new in 1.8
 
 **New in 1.8.19**
@@ -100,7 +113,7 @@ By default the AI runs on your device, and your chats, cards and progress are st
 - [x] Offline kana trainer (hiragana & katakana) with stroke-order animations, tracing and SM-2
 - [x] Learning Path customized to the User's Skill and Knowledge (Story Mode)
 - [x] Dual Mode Switcher (Chat Mode | Path Mode) with full offline support and optional AI personalization
-- [ ] More languages
+- [ ] Korean, Spanish and English with their own learning paths (2.0.0)
 
 ## Tech stack
 
