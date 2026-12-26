@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'curriculum.dart';
 import 'path_models.dart';
 
@@ -25,7 +27,11 @@ PathCurriculum pacePath(PathCurriculum written) {
     var next = 0;
     for (final (index, chunk) in kana.indexed) {
       units.add(chunk);
-      final end = (words.length * (index + 1) / between).round();
+      // At most two per gap, so added topics do not push the kana back.
+      final end = math.min(
+        (words.length * (index + 1) / between).round(),
+        2 * (index + 1),
+      );
       while (next < end && next < words.length) {
         units.add(words[next++]);
       }

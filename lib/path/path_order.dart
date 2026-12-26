@@ -9,14 +9,17 @@ const int _basics = 4;
 const _topics = <(String, Map<String, int>)>[
   (
     r'travel|trip|vacation|holiday|visit|sightsee|reise|urlaub',
-    {'u8': 3, 'u5': 2, 'u6': 1},
+    {'u8': 3, 'u5': 2, 'u6': 1, 'u11': 1},
   ),
   (r'food|eat|cook|restaurant|drink|essen|kochen', {'u6': 3, 'u5': 1}),
-  (r'shop|buy|einkauf|kaufen', {'u5': 3}),
+  (r'shop|buy|cloth|fashion|einkauf|kaufen|kleidung|mode', {'u12': 3, 'u5': 3}),
   (
     r'work|job|daily|friend|talk|convers|anime|manga|game|arbeit|alltag|freund',
-    {'u7': 3},
+    {'u7': 3, 'u10': 1},
   ),
+  (r'famil|partner|parent|eltern', {'u9': 3}),
+  (r'hobb|sport|music|musik|anime|manga|game|freund|friend', {'u13': 2}),
+  (r'health|doctor|sick|gesund|arzt', {'u14': 3}),
 ];
 
 /// [curriculum] with the units that fit [goal] moved forward, numbered in their

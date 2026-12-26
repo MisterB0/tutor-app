@@ -24,11 +24,11 @@ void main() {
   });
 
   group('curriculum', () {
-    test('has eight ordered units with the expected lesson structure', () {
-      expect(curriculum.units.length, 8);
+    test('has fourteen ordered units with the expected lesson structure', () {
+      expect(curriculum.units.length, 14);
       expect(
         curriculum.units.map((unit) => unit.order),
-        orderedEquals([1, 2, 3, 4, 5, 6, 7, 8]),
+        orderedEquals([for (var i = 1; i <= 14; i++) i]),
       );
       expect(
         curriculum.units.map((unit) => unit.title),
@@ -54,10 +54,12 @@ void main() {
             expect(node.kanaScript, unit.id == 'u1' ? 'hiragana' : 'katakana');
           }
         } else {
-          expect(unit.nodes.length, 5, reason: unit.id);
+          // The later topic units are half as long.
+          final lessons = unit.order <= 8 ? 4 : 2;
+          expect(unit.nodes.length, lessons + 1, reason: unit.id);
           expect(
             unit.nodes.where((node) => node.isLesson).length,
-            4,
+            lessons,
             reason: unit.id,
           );
           expect(
@@ -181,7 +183,11 @@ void main() {
     test('review nodes reference earlier lessons in the same unit', () {
       for (final node in curriculum.nodes.where((node) => node.isReview)) {
         final lesson = node.lesson!;
-        expect(lesson.reviewOf.length, 4, reason: lesson.id);
+        expect(
+          lesson.reviewOf.length,
+          curriculum.unitById(node.unitId)!.nodes.length - 1,
+          reason: lesson.id,
+        );
         for (final id in lesson.reviewOf) {
           final source = curriculum.lessonById(id);
           expect(source, isNotNull, reason: '${lesson.id} -> $id');
@@ -272,7 +278,7 @@ void main() {
         },
       );
       expect(snapshot.current?.node.id, 'u5_l1');
-      expect(snapshot.nodes.where((node) => node.isLocked).length, 19);
+      expect(snapshot.nodes.where((node) => node.isLocked).length, 37);
     });
 
     test('unit progress counts completed nodes', () {

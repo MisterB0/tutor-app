@@ -193,14 +193,16 @@ class PlacementInterview extends ChangeNotifier {
   }
 
   /// The words the interview asks about, from easy to hard. Every second
-  /// vocabulary unit has one, so three questions cover the whole path.
+  /// core unit has one, so three questions cover them. The shorter topic units
+  /// after them are not tested.
   static List<({PathUnit unit, PathWord word})> checksFor(
     PathCurriculum curriculum,
   ) {
     final all = [
       for (final unit in curriculum.units)
-        if (unit.nodes.where((node) => node.isLesson).firstOrNull?.lesson
-            case final lesson? when lesson.words.isNotEmpty)
+        if (unit.nodes.where((node) => node.isLesson).length >= 4)
+          if (unit.nodes.firstWhere((node) => node.isLesson).lesson
+              case final lesson? when lesson.words.isNotEmpty)
           (unit: unit, word: lesson.words.first),
     ];
     return [for (var index = 1; index < all.length; index += 2) all[index]];

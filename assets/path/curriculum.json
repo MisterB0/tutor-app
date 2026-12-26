@@ -978,6 +978,1854 @@
           "review_of": ["u8_l1", "u8_l2", "u8_l3", "u8_l4"]
         }
       ]
+    },
+    {
+      "id": "u9",
+      "order": 9,
+      "title": "Familie",
+      "subtitle": "Menschen zu Hause",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u9_l1",
+          "kind": "lesson",
+          "title": "Meine Familie",
+          "words": [
+            {
+              "id": "w_u9_l1_1",
+              "writing": "ちち",
+              "reading": "ちち",
+              "meaning": "my father"
+            },
+            {
+              "id": "w_u9_l1_2",
+              "writing": "はは",
+              "reading": "はは",
+              "meaning": "my mother"
+            },
+            {
+              "id": "w_u9_l1_3",
+              "writing": "あに",
+              "reading": "あに",
+              "meaning": "my older brother"
+            },
+            {
+              "id": "w_u9_l1_4",
+              "writing": "あね",
+              "reading": "あね",
+              "meaning": "my older sister"
+            },
+            {
+              "id": "w_u9_l1_5",
+              "writing": "おとうと",
+              "reading": "おとうと",
+              "meaning": "younger brother"
+            },
+            {
+              "id": "w_u9_l1_6",
+              "writing": "いもうと",
+              "reading": "いもうと",
+              "meaning": "younger sister"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Über die eigene Familie",
+              "explanation": "Für die eigene Familie benutzt man die schlichten Wörter: ちち, はは. の verbindet: わたしの あね = meine ältere Schwester."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "ちちは かいしゃいんです。",
+              "reading": "ちちは かいしゃいんです",
+              "en": "My father is an office worker.",
+              "word_ids": [
+                "w_u9_l1_1"
+              ]
+            },
+            {
+              "ja": "はは は りょうりが じょうずです。",
+              "reading": "はは は りょうりが じょうずです",
+              "en": "My mother is good at cooking.",
+              "word_ids": [
+                "w_u9_l1_2"
+              ]
+            },
+            {
+              "ja": "あには とうきょうに います。",
+              "reading": "あには とうきょうに います",
+              "en": "My older brother is in Tokyo.",
+              "word_ids": [
+                "w_u9_l1_3"
+              ]
+            },
+            {
+              "ja": "あねは がくせいです。",
+              "reading": "あねは がくせいです",
+              "en": "My older sister is a student.",
+              "word_ids": [
+                "w_u9_l1_4"
+              ]
+            },
+            {
+              "ja": "おとうとは じゅっさいです。",
+              "reading": "おとうとは じゅっさいです",
+              "en": "My younger brother is ten.",
+              "word_ids": [
+                "w_u9_l1_5"
+              ]
+            },
+            {
+              "ja": "いもうとが ひとり います。",
+              "reading": "いもうとが ひとり います",
+              "en": "I have one younger sister.",
+              "word_ids": [
+                "w_u9_l1_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "あねは がくせい＿。",
+              "options": [
+                "です",
+                "ます",
+                "を"
+              ],
+              "en": "My older sister is a student."
+            },
+            {
+              "prompt": "いもうと＿ ひとり います。",
+              "options": [
+                "が",
+                "を",
+                "で"
+              ],
+              "en": "I have one younger sister."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "きょうだいは いますか。",
+              "reading": "きょうだいは いますか",
+              "en": "Do you have siblings?"
+            },
+            {
+              "speaker": "B",
+              "ja": "はい、あねが ひとり います。",
+              "reading": "はい、あねが ひとり います",
+              "en": "Yes, I have one older sister."
+            },
+            {
+              "speaker": "A",
+              "ja": "おねえさんは がくせいですか。",
+              "reading": "おねえさんは がくせいですか",
+              "en": "Is your sister a student?"
+            },
+            {
+              "speaker": "B",
+              "ja": "いいえ、はたらいています。",
+              "reading": "いいえ、はたらいています",
+              "en": "No, she is working."
+            }
+          ]
+        },
+        {
+          "id": "u9_l2",
+          "kind": "lesson",
+          "title": "Andere Familien",
+          "words": [
+            {
+              "id": "w_u9_l2_1",
+              "writing": "おとうさん",
+              "reading": "おとうさん",
+              "meaning": "father (someone else's)"
+            },
+            {
+              "id": "w_u9_l2_2",
+              "writing": "おかあさん",
+              "reading": "おかあさん",
+              "meaning": "mother (someone else's)"
+            },
+            {
+              "id": "w_u9_l2_3",
+              "writing": "おじいさん",
+              "reading": "おじいさん",
+              "meaning": "grandfather"
+            },
+            {
+              "id": "w_u9_l2_4",
+              "writing": "おばあさん",
+              "reading": "おばあさん",
+              "meaning": "grandmother"
+            },
+            {
+              "id": "w_u9_l2_5",
+              "writing": "こども",
+              "reading": "こども",
+              "meaning": "child"
+            },
+            {
+              "id": "w_u9_l2_6",
+              "writing": "かぞく",
+              "reading": "かぞく",
+              "meaning": "family"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Höfliche Familienwörter",
+              "explanation": "Über die Familie anderer spricht man höflich: おとうさん, おかあさん."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "おとうさんは おげんきですか。",
+              "reading": "おとうさんは おげんきですか",
+              "en": "Is your father well?",
+              "word_ids": [
+                "w_u9_l2_1"
+              ]
+            },
+            {
+              "ja": "おかあさんは せんせいですか。",
+              "reading": "おかあさんは せんせいですか",
+              "en": "Is your mother a teacher?",
+              "word_ids": [
+                "w_u9_l2_2"
+              ]
+            },
+            {
+              "ja": "おじいさんは はちじゅっさいです。",
+              "reading": "おじいさんは はちじゅっさいです",
+              "en": "Grandfather is eighty.",
+              "word_ids": [
+                "w_u9_l2_3"
+              ]
+            },
+            {
+              "ja": "おばあさんに てがみを かきます。",
+              "reading": "おばあさんに てがみを かきます",
+              "en": "I write a letter to grandmother.",
+              "word_ids": [
+                "w_u9_l2_4"
+              ]
+            },
+            {
+              "ja": "こどもが こうえんで あそびます。",
+              "reading": "こどもが こうえんで あそびます",
+              "en": "A child plays in the park.",
+              "word_ids": [
+                "w_u9_l2_5"
+              ]
+            },
+            {
+              "ja": "かぞくは よにんです。",
+              "reading": "かぞくは よにんです",
+              "en": "There are four people in my family.",
+              "word_ids": [
+                "w_u9_l2_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "おばあさん＿ てがみを かきます。",
+              "options": [
+                "に",
+                "を",
+                "で"
+              ],
+              "en": "I write a letter to grandmother."
+            },
+            {
+              "prompt": "こどもが こうえん＿ あそびます。",
+              "options": [
+                "で",
+                "を",
+                "が"
+              ],
+              "en": "A child plays in the park."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "ごかぞくは なんにんですか。",
+              "reading": "ごかぞくは なんにんですか",
+              "en": "How many are in your family?"
+            },
+            {
+              "speaker": "B",
+              "ja": "よにんです。",
+              "reading": "よにんです",
+              "en": "Four."
+            },
+            {
+              "speaker": "A",
+              "ja": "おとうさんの しごとは なんですか。",
+              "reading": "おとうさんの しごとは なんですか",
+              "en": "What does your father do?"
+            },
+            {
+              "speaker": "B",
+              "ja": "ちちは いしゃです。",
+              "reading": "ちちは いしゃです",
+              "en": "My father is a doctor."
+            }
+          ]
+        },
+        {
+          "id": "u9_r1",
+          "kind": "review",
+          "title": "Wiederholung: Familie",
+          "review_of": [
+            "u9_l1",
+            "u9_l2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "u10",
+      "order": 10,
+      "title": "Zeit und Datum",
+      "subtitle": "Uhrzeit und Wochentage",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u10_l1",
+          "kind": "lesson",
+          "title": "Die Uhrzeit",
+          "words": [
+            {
+              "id": "w_u10_l1_1",
+              "writing": "いま",
+              "reading": "いま",
+              "meaning": "now"
+            },
+            {
+              "id": "w_u10_l1_2",
+              "writing": "じかん",
+              "reading": "じかん",
+              "meaning": "time"
+            },
+            {
+              "id": "w_u10_l1_3",
+              "writing": "いちじ",
+              "reading": "いちじ",
+              "meaning": "one o'clock"
+            },
+            {
+              "id": "w_u10_l1_4",
+              "writing": "はん",
+              "reading": "はん",
+              "meaning": "half past"
+            },
+            {
+              "id": "w_u10_l1_5",
+              "writing": "ごぜん",
+              "reading": "ごぜん",
+              "meaning": "a.m. / morning"
+            },
+            {
+              "id": "w_u10_l1_6",
+              "writing": "ごご",
+              "reading": "ごご",
+              "meaning": "p.m. / afternoon"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Stunden und Minuten",
+              "explanation": "じ zählt Stunden, ふん oder ぷん Minuten. はん heißt halb: さんじはん = halb vier."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "いま なんじですか。",
+              "reading": "いま なんじですか",
+              "en": "What time is it now?",
+              "word_ids": [
+                "w_u10_l1_1"
+              ]
+            },
+            {
+              "ja": "じかんが ありません。",
+              "reading": "じかんが ありません",
+              "en": "I have no time.",
+              "word_ids": [
+                "w_u10_l1_2"
+              ]
+            },
+            {
+              "ja": "いちじに あいましょう。",
+              "reading": "いちじに あいましょう",
+              "en": "Let's meet at one.",
+              "word_ids": [
+                "w_u10_l1_3"
+              ]
+            },
+            {
+              "ja": "さんじ はんに かえります。",
+              "reading": "さんじ はんに かえります",
+              "en": "I go home at half past three.",
+              "word_ids": [
+                "w_u10_l1_4"
+              ]
+            },
+            {
+              "ja": "ごぜん くじに はじまります。",
+              "reading": "ごぜん くじに はじまります",
+              "en": "It starts at nine in the morning.",
+              "word_ids": [
+                "w_u10_l1_5"
+              ]
+            },
+            {
+              "ja": "ごご ごじに おわります。",
+              "reading": "ごご ごじに おわります",
+              "en": "It ends at five in the afternoon.",
+              "word_ids": [
+                "w_u10_l1_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "いちじ＿ あいましょう。",
+              "options": [
+                "に",
+                "を",
+                "が"
+              ],
+              "en": "Let's meet at one."
+            },
+            {
+              "prompt": "じかん＿ ありません。",
+              "options": [
+                "が",
+                "に",
+                "で"
+              ],
+              "en": "I have no time."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "すみません、いま なんじですか。",
+              "reading": "すみません、いま なんじですか",
+              "en": "Excuse me, what time is it?"
+            },
+            {
+              "speaker": "B",
+              "ja": "さんじ はんです。",
+              "reading": "さんじ はんです",
+              "en": "It is half past three."
+            },
+            {
+              "speaker": "A",
+              "ja": "ありがとうございます。",
+              "reading": "ありがとうございます",
+              "en": "Thank you very much."
+            },
+            {
+              "speaker": "B",
+              "ja": "どういたしまして。",
+              "reading": "どういたしまして",
+              "en": "You're welcome."
+            }
+          ]
+        },
+        {
+          "id": "u10_l2",
+          "kind": "lesson",
+          "title": "Tage und Wochen",
+          "words": [
+            {
+              "id": "w_u10_l2_1",
+              "writing": "げつようび",
+              "reading": "げつようび",
+              "meaning": "Monday"
+            },
+            {
+              "id": "w_u10_l2_2",
+              "writing": "きんようび",
+              "reading": "きんようび",
+              "meaning": "Friday"
+            },
+            {
+              "id": "w_u10_l2_3",
+              "writing": "どようび",
+              "reading": "どようび",
+              "meaning": "Saturday"
+            },
+            {
+              "id": "w_u10_l2_4",
+              "writing": "にちようび",
+              "reading": "にちようび",
+              "meaning": "Sunday"
+            },
+            {
+              "id": "w_u10_l2_5",
+              "writing": "しゅうまつ",
+              "reading": "しゅうまつ",
+              "meaning": "weekend"
+            },
+            {
+              "id": "w_u10_l2_6",
+              "writing": "たんじょうび",
+              "reading": "たんじょうび",
+              "meaning": "birthday"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Wochentage",
+              "explanation": "Wochentage enden auf ようび. に steht bei einem Tag: にちようびに = am Sonntag."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "げつようびは いそがしいです。",
+              "reading": "げつようびは いそがしいです",
+              "en": "Monday is busy.",
+              "word_ids": [
+                "w_u10_l2_1"
+              ]
+            },
+            {
+              "ja": "きんようびに のみに いきます。",
+              "reading": "きんようびに のみに いきます",
+              "en": "I go for a drink on Friday.",
+              "word_ids": [
+                "w_u10_l2_2"
+              ]
+            },
+            {
+              "ja": "どようびは やすみです。",
+              "reading": "どようびは やすみです",
+              "en": "Saturday is a day off.",
+              "word_ids": [
+                "w_u10_l2_3"
+              ]
+            },
+            {
+              "ja": "にちようびに えいがを みます。",
+              "reading": "にちようびに えいがを みます",
+              "en": "I watch a film on Sunday.",
+              "word_ids": [
+                "w_u10_l2_4"
+              ]
+            },
+            {
+              "ja": "しゅうまつは なにを しますか。",
+              "reading": "しゅうまつは なにを しますか",
+              "en": "What do you do at the weekend?",
+              "word_ids": [
+                "w_u10_l2_5"
+              ]
+            },
+            {
+              "ja": "たんじょうびは いつですか。",
+              "reading": "たんじょうびは いつですか",
+              "en": "When is your birthday?",
+              "word_ids": [
+                "w_u10_l2_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "にちようび＿ えいがを みます。",
+              "options": [
+                "に",
+                "を",
+                "が"
+              ],
+              "en": "I watch a film on Sunday."
+            },
+            {
+              "prompt": "たんじょうびは ＿ですか。",
+              "options": [
+                "いつ",
+                "どれ",
+                "だれ"
+              ],
+              "en": "When is your birthday?"
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "どようびは ひまですか。",
+              "reading": "どようびは ひまですか",
+              "en": "Are you free on Saturday?"
+            },
+            {
+              "speaker": "B",
+              "ja": "どようびは ちょっと。にちようびは どうですか。",
+              "reading": "どようびは ちょっと。にちようびは どうですか",
+              "en": "Saturday is difficult. How about Sunday?"
+            },
+            {
+              "speaker": "A",
+              "ja": "いいですね。",
+              "reading": "いいですね",
+              "en": "Sounds good."
+            },
+            {
+              "speaker": "B",
+              "ja": "じゃあ、にちようびに。",
+              "reading": "じゃあ、にちようびに",
+              "en": "See you on Sunday, then."
+            }
+          ]
+        },
+        {
+          "id": "u10_r1",
+          "kind": "review",
+          "title": "Wiederholung: Zeit und Datum",
+          "review_of": [
+            "u10_l1",
+            "u10_l2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "u11",
+      "order": 11,
+      "title": "Wetter",
+      "subtitle": "Wetter und Jahreszeiten",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u11_l1",
+          "kind": "lesson",
+          "title": "Wie ist das Wetter",
+          "words": [
+            {
+              "id": "w_u11_l1_1",
+              "writing": "てんき",
+              "reading": "てんき",
+              "meaning": "weather"
+            },
+            {
+              "id": "w_u11_l1_2",
+              "writing": "はれ",
+              "reading": "はれ",
+              "meaning": "sunny weather"
+            },
+            {
+              "id": "w_u11_l1_3",
+              "writing": "あめ",
+              "reading": "あめ",
+              "meaning": "rain"
+            },
+            {
+              "id": "w_u11_l1_4",
+              "writing": "くもり",
+              "reading": "くもり",
+              "meaning": "cloudy weather"
+            },
+            {
+              "id": "w_u11_l1_5",
+              "writing": "ゆき",
+              "reading": "ゆき",
+              "meaning": "snow"
+            },
+            {
+              "id": "w_u11_l1_6",
+              "writing": "かぜ",
+              "reading": "かぜ",
+              "meaning": "wind"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Über das Wetter",
+              "explanation": "です beschreibt das Wetter: あめです = es regnet. ね am Ende bittet um Zustimmung."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "きょうは いい てんきですね。",
+              "reading": "きょうは いい てんきですね",
+              "en": "Nice weather today, isn't it?",
+              "word_ids": [
+                "w_u11_l1_1"
+              ]
+            },
+            {
+              "ja": "あしたは はれです。",
+              "reading": "あしたは はれです",
+              "en": "Tomorrow will be sunny.",
+              "word_ids": [
+                "w_u11_l1_2"
+              ]
+            },
+            {
+              "ja": "きのうは あめでした。",
+              "reading": "きのうは あめでした",
+              "en": "It rained yesterday.",
+              "word_ids": [
+                "w_u11_l1_3"
+              ]
+            },
+            {
+              "ja": "ごごは くもりです。",
+              "reading": "ごごは くもりです",
+              "en": "It will be cloudy in the afternoon.",
+              "word_ids": [
+                "w_u11_l1_4"
+              ]
+            },
+            {
+              "ja": "ふゆは ゆきが ふります。",
+              "reading": "ふゆは ゆきが ふります",
+              "en": "It snows in winter.",
+              "word_ids": [
+                "w_u11_l1_5"
+              ]
+            },
+            {
+              "ja": "きょうは かぜが つよいです。",
+              "reading": "きょうは かぜが つよいです",
+              "en": "The wind is strong today.",
+              "word_ids": [
+                "w_u11_l1_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "きのうは あめ＿。",
+              "options": [
+                "でした",
+                "ます",
+                "ません"
+              ],
+              "en": "It rained yesterday."
+            },
+            {
+              "prompt": "ふゆは ゆき＿ ふります。",
+              "options": [
+                "が",
+                "を",
+                "に"
+              ],
+              "en": "It snows in winter."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "いい てんきですね。",
+              "reading": "いい てんきですね",
+              "en": "Nice weather, isn't it?"
+            },
+            {
+              "speaker": "B",
+              "ja": "そうですね。",
+              "reading": "そうですね",
+              "en": "Yes, it is."
+            },
+            {
+              "speaker": "A",
+              "ja": "あしたも はれですか。",
+              "reading": "あしたも はれですか",
+              "en": "Will it be sunny tomorrow too?"
+            },
+            {
+              "speaker": "B",
+              "ja": "いいえ、あしたは あめです。",
+              "reading": "いいえ、あしたは あめです",
+              "en": "No, tomorrow it will rain."
+            }
+          ]
+        },
+        {
+          "id": "u11_l2",
+          "kind": "lesson",
+          "title": "Warm und kalt",
+          "words": [
+            {
+              "id": "w_u11_l2_1",
+              "writing": "あつい",
+              "reading": "あつい",
+              "meaning": "hot"
+            },
+            {
+              "id": "w_u11_l2_2",
+              "writing": "さむい",
+              "reading": "さむい",
+              "meaning": "cold"
+            },
+            {
+              "id": "w_u11_l2_3",
+              "writing": "あたたかい",
+              "reading": "あたたかい",
+              "meaning": "warm"
+            },
+            {
+              "id": "w_u11_l2_4",
+              "writing": "すずしい",
+              "reading": "すずしい",
+              "meaning": "cool"
+            },
+            {
+              "id": "w_u11_l2_5",
+              "writing": "はる",
+              "reading": "はる",
+              "meaning": "spring"
+            },
+            {
+              "id": "w_u11_l2_6",
+              "writing": "なつ",
+              "reading": "なつ",
+              "meaning": "summer"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "い-Adjektive",
+              "explanation": "い-Adjektive stehen direkt vor です: さむいです. Verneint wird aus い ein くない: さむくないです."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "きょうは とても あついです。",
+              "reading": "きょうは とても あついです",
+              "en": "It is very hot today.",
+              "word_ids": [
+                "w_u11_l2_1"
+              ]
+            },
+            {
+              "ja": "そとは さむいですよ。",
+              "reading": "そとは さむいですよ",
+              "en": "It is cold outside.",
+              "word_ids": [
+                "w_u11_l2_2"
+              ]
+            },
+            {
+              "ja": "この へやは あたたかいです。",
+              "reading": "この へやは あたたかいです",
+              "en": "This room is warm.",
+              "word_ids": [
+                "w_u11_l2_3"
+              ]
+            },
+            {
+              "ja": "よるは すずしいです。",
+              "reading": "よるは すずしいです",
+              "en": "The nights are cool.",
+              "word_ids": [
+                "w_u11_l2_4"
+              ]
+            },
+            {
+              "ja": "はるは はなが きれいです。",
+              "reading": "はるは はなが きれいです",
+              "en": "The flowers are pretty in spring.",
+              "word_ids": [
+                "w_u11_l2_5"
+              ]
+            },
+            {
+              "ja": "なつに うみへ いきます。",
+              "reading": "なつに うみへ いきます",
+              "en": "I go to the sea in summer.",
+              "word_ids": [
+                "w_u11_l2_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "",
+              "options": [
+                "きょうは さむくないです。",
+                "きょうは さむいくないです。",
+                "きょうは さむじゃないです。"
+              ],
+              "en": "It is not cold today."
+            },
+            {
+              "prompt": "なつに うみ＿ いきます。",
+              "options": [
+                "へ",
+                "を",
+                "が"
+              ],
+              "en": "I go to the sea in summer."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "きょうは あついですね。",
+              "reading": "きょうは あついですね",
+              "en": "It's hot today, isn't it?"
+            },
+            {
+              "speaker": "B",
+              "ja": "ええ、とても あついです。",
+              "reading": "ええ、とても あついです",
+              "en": "Yes, very hot."
+            },
+            {
+              "speaker": "A",
+              "ja": "つめたい ものを のみませんか。",
+              "reading": "つめたい ものを のみませんか",
+              "en": "Shall we drink something cold?"
+            },
+            {
+              "speaker": "B",
+              "ja": "いいですね。",
+              "reading": "いいですね",
+              "en": "Sounds good."
+            }
+          ]
+        },
+        {
+          "id": "u11_r1",
+          "kind": "review",
+          "title": "Wiederholung: Wetter",
+          "review_of": [
+            "u11_l1",
+            "u11_l2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "u12",
+      "order": 12,
+      "title": "Kleidung",
+      "subtitle": "Kleidung einkaufen",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u12_l1",
+          "kind": "lesson",
+          "title": "Anziehsachen",
+          "words": [
+            {
+              "id": "w_u12_l1_1",
+              "writing": "ふく",
+              "reading": "ふく",
+              "meaning": "clothes"
+            },
+            {
+              "id": "w_u12_l1_2",
+              "writing": "くつ",
+              "reading": "くつ",
+              "meaning": "shoes"
+            },
+            {
+              "id": "w_u12_l1_3",
+              "writing": "ぼうし",
+              "reading": "ぼうし",
+              "meaning": "hat"
+            },
+            {
+              "id": "w_u12_l1_4",
+              "writing": "シャツ",
+              "reading": "シャツ",
+              "meaning": "shirt"
+            },
+            {
+              "id": "w_u12_l1_5",
+              "writing": "ズボン",
+              "reading": "ズボン",
+              "meaning": "trousers"
+            },
+            {
+              "id": "w_u12_l1_6",
+              "writing": "かばん",
+              "reading": "かばん",
+              "meaning": "bag"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Dieses hier",
+              "explanation": "この steht vor einem Nomen: この シャツ = dieses Hemd. これ steht allein."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "あたらしい ふくを かいます。",
+              "reading": "あたらしい ふくを かいます",
+              "en": "I buy new clothes.",
+              "word_ids": [
+                "w_u12_l1_1"
+              ]
+            },
+            {
+              "ja": "この くつは いくらですか。",
+              "reading": "この くつは いくらですか",
+              "en": "How much are these shoes?",
+              "word_ids": [
+                "w_u12_l1_2"
+              ]
+            },
+            {
+              "ja": "ぼうしを かぶります。",
+              "reading": "ぼうしを かぶります",
+              "en": "I put on a hat.",
+              "word_ids": [
+                "w_u12_l1_3"
+              ]
+            },
+            {
+              "ja": "しろい シャツを きます。",
+              "reading": "しろい シャツを きます",
+              "en": "I wear a white shirt.",
+              "word_ids": [
+                "w_u12_l1_4"
+              ]
+            },
+            {
+              "ja": "この ズボンは ながいです。",
+              "reading": "この ズボンは ながいです",
+              "en": "These trousers are long.",
+              "word_ids": [
+                "w_u12_l1_5"
+              ]
+            },
+            {
+              "ja": "かばんは どこですか。",
+              "reading": "かばんは どこですか",
+              "en": "Where is the bag?",
+              "word_ids": [
+                "w_u12_l1_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "あたらしい ふく＿ かいます。",
+              "options": [
+                "を",
+                "が",
+                "で"
+              ],
+              "en": "I buy new clothes."
+            },
+            {
+              "prompt": "＿ くつは いくらですか。",
+              "options": [
+                "この",
+                "これ",
+                "ここ"
+              ],
+              "en": "How much are these shoes?"
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "いらっしゃいませ。",
+              "reading": "いらっしゃいませ",
+              "en": "Welcome."
+            },
+            {
+              "speaker": "B",
+              "ja": "この ぼうしは いくらですか。",
+              "reading": "この ぼうしは いくらですか",
+              "en": "How much is this hat?"
+            },
+            {
+              "speaker": "A",
+              "ja": "せんえんです。",
+              "reading": "せんえんです",
+              "en": "It is 1000 yen."
+            },
+            {
+              "speaker": "B",
+              "ja": "じゃあ、これを ください。",
+              "reading": "じゃあ、これを ください",
+              "en": "I'll take it, then."
+            }
+          ]
+        },
+        {
+          "id": "u12_l2",
+          "kind": "lesson",
+          "title": "Anprobieren",
+          "words": [
+            {
+              "id": "w_u12_l2_1",
+              "writing": "いろ",
+              "reading": "いろ",
+              "meaning": "colour"
+            },
+            {
+              "id": "w_u12_l2_2",
+              "writing": "あかい",
+              "reading": "あかい",
+              "meaning": "red"
+            },
+            {
+              "id": "w_u12_l2_3",
+              "writing": "あおい",
+              "reading": "あおい",
+              "meaning": "blue"
+            },
+            {
+              "id": "w_u12_l2_4",
+              "writing": "おおきい",
+              "reading": "おおきい",
+              "meaning": "big"
+            },
+            {
+              "id": "w_u12_l2_5",
+              "writing": "ちいさい",
+              "reading": "ちいさい",
+              "meaning": "small"
+            },
+            {
+              "id": "w_u12_l2_6",
+              "writing": "しちゃく",
+              "reading": "しちゃく",
+              "meaning": "trying on"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Eigenschaften",
+              "explanation": "い-Adjektive stehen auch vor Nomen: あかい かばん = eine rote Tasche."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "ほかの いろは ありますか。",
+              "reading": "ほかの いろは ありますか",
+              "en": "Do you have other colours?",
+              "word_ids": [
+                "w_u12_l2_1"
+              ]
+            },
+            {
+              "ja": "あかい かばんを ください。",
+              "reading": "あかい かばんを ください",
+              "en": "The red bag, please.",
+              "word_ids": [
+                "w_u12_l2_2"
+              ]
+            },
+            {
+              "ja": "あおい シャツが すきです。",
+              "reading": "あおい シャツが すきです",
+              "en": "I like the blue shirt.",
+              "word_ids": [
+                "w_u12_l2_3"
+              ]
+            },
+            {
+              "ja": "これは ちょっと おおきいです。",
+              "reading": "これは ちょっと おおきいです",
+              "en": "This is a bit big.",
+              "word_ids": [
+                "w_u12_l2_4"
+              ]
+            },
+            {
+              "ja": "ちいさい サイズは ありますか。",
+              "reading": "ちいさい サイズは ありますか",
+              "en": "Do you have a small size?",
+              "word_ids": [
+                "w_u12_l2_5"
+              ]
+            },
+            {
+              "ja": "しちゃくしても いいですか。",
+              "reading": "しちゃくしても いいですか",
+              "en": "May I try it on?",
+              "word_ids": [
+                "w_u12_l2_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "あかい かばん＿ ください。",
+              "options": [
+                "を",
+                "に",
+                "で"
+              ],
+              "en": "The red bag, please."
+            },
+            {
+              "prompt": "しちゃくしても ＿ですか。",
+              "options": [
+                "いい",
+                "いつ",
+                "どこ"
+              ],
+              "en": "May I try it on?"
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "しちゃくしても いいですか。",
+              "reading": "しちゃくしても いいですか",
+              "en": "May I try it on?"
+            },
+            {
+              "speaker": "B",
+              "ja": "はい、どうぞ。",
+              "reading": "はい、どうぞ",
+              "en": "Yes, please do."
+            },
+            {
+              "speaker": "A",
+              "ja": "ちょっと ちいさいです。",
+              "reading": "ちょっと ちいさいです",
+              "en": "It is a bit small."
+            },
+            {
+              "speaker": "B",
+              "ja": "おおきい サイズも あります。",
+              "reading": "おおきい サイズも あります",
+              "en": "We also have a bigger size."
+            }
+          ]
+        },
+        {
+          "id": "u12_r1",
+          "kind": "review",
+          "title": "Wiederholung: Kleidung",
+          "review_of": [
+            "u12_l1",
+            "u12_l2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "u13",
+      "order": 13,
+      "title": "Hobbys",
+      "subtitle": "Freizeit",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u13_l1",
+          "kind": "lesson",
+          "title": "In der Freizeit",
+          "words": [
+            {
+              "id": "w_u13_l1_1",
+              "writing": "スポーツ",
+              "reading": "スポーツ",
+              "meaning": "sport"
+            },
+            {
+              "id": "w_u13_l1_2",
+              "writing": "サッカー",
+              "reading": "サッカー",
+              "meaning": "soccer"
+            },
+            {
+              "id": "w_u13_l1_3",
+              "writing": "りょこう",
+              "reading": "りょこう",
+              "meaning": "travel"
+            },
+            {
+              "id": "w_u13_l1_4",
+              "writing": "りょうり",
+              "reading": "りょうり",
+              "meaning": "cooking"
+            },
+            {
+              "id": "w_u13_l1_5",
+              "writing": "しゃしん",
+              "reading": "しゃしん",
+              "meaning": "photo"
+            },
+            {
+              "id": "w_u13_l1_6",
+              "writing": "ゲーム",
+              "reading": "ゲーム",
+              "meaning": "game"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Mit します",
+              "explanation": "Viele Tätigkeiten sind ein Nomen und します: りょうりを します = kochen."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "どんな スポーツを しますか。",
+              "reading": "どんな スポーツを しますか",
+              "en": "What sport do you do?",
+              "word_ids": [
+                "w_u13_l1_1"
+              ]
+            },
+            {
+              "ja": "しゅうまつに サッカーを します。",
+              "reading": "しゅうまつに サッカーを します",
+              "en": "I play soccer at the weekend.",
+              "word_ids": [
+                "w_u13_l1_2"
+              ]
+            },
+            {
+              "ja": "らいねん りょこうに いきます。",
+              "reading": "らいねん りょこうに いきます",
+              "en": "I will go travelling next year.",
+              "word_ids": [
+                "w_u13_l1_3"
+              ]
+            },
+            {
+              "ja": "まいにち りょうりを します。",
+              "reading": "まいにち りょうりを します",
+              "en": "I cook every day.",
+              "word_ids": [
+                "w_u13_l1_4"
+              ]
+            },
+            {
+              "ja": "しゃしんを とっても いいですか。",
+              "reading": "しゃしんを とっても いいですか",
+              "en": "May I take a photo?",
+              "word_ids": [
+                "w_u13_l1_5"
+              ]
+            },
+            {
+              "ja": "よる ゲームを します。",
+              "reading": "よる ゲームを します",
+              "en": "I play games at night.",
+              "word_ids": [
+                "w_u13_l1_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "まいにち りょうり＿ します。",
+              "options": [
+                "を",
+                "が",
+                "に"
+              ],
+              "en": "I cook every day."
+            },
+            {
+              "prompt": "りょこう＿ いきます。",
+              "options": [
+                "に",
+                "が",
+                "の"
+              ],
+              "en": "I go travelling."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "しゅみは なんですか。",
+              "reading": "しゅみは なんですか",
+              "en": "What are your hobbies?"
+            },
+            {
+              "speaker": "B",
+              "ja": "りょうりと しゃしんです。",
+              "reading": "りょうりと しゃしんです",
+              "en": "Cooking and photography."
+            },
+            {
+              "speaker": "A",
+              "ja": "いいですね。わたしは サッカーが すきです。",
+              "reading": "いいですね。わたしは サッカーが すきです",
+              "en": "Nice. I like soccer."
+            },
+            {
+              "speaker": "B",
+              "ja": "こんど いっしょに しましょう。",
+              "reading": "こんど いっしょに しましょう",
+              "en": "Let's do it together sometime."
+            }
+          ]
+        },
+        {
+          "id": "u13_l2",
+          "kind": "lesson",
+          "title": "Was du gern machst",
+          "words": [
+            {
+              "id": "w_u13_l2_1",
+              "writing": "すき",
+              "reading": "すき",
+              "meaning": "liked"
+            },
+            {
+              "id": "w_u13_l2_2",
+              "writing": "じょうず",
+              "reading": "じょうず",
+              "meaning": "good at"
+            },
+            {
+              "id": "w_u13_l2_3",
+              "writing": "およぐ",
+              "reading": "およぐ",
+              "meaning": "to swim"
+            },
+            {
+              "id": "w_u13_l2_4",
+              "writing": "はしる",
+              "reading": "はしる",
+              "meaning": "to run"
+            },
+            {
+              "id": "w_u13_l2_5",
+              "writing": "うたう",
+              "reading": "うたう",
+              "meaning": "to sing"
+            },
+            {
+              "id": "w_u13_l2_6",
+              "writing": "あそぶ",
+              "reading": "あそぶ",
+              "meaning": "to play"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Gern machen",
+              "explanation": "Verb in der Grundform + のが すきです: うたうのが すきです = ich singe gern."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "おんがくが すきです。",
+              "reading": "おんがくが すきです",
+              "en": "I like music.",
+              "word_ids": [
+                "w_u13_l2_1"
+              ]
+            },
+            {
+              "ja": "うたが じょうずですね。",
+              "reading": "うたが じょうずですね",
+              "en": "You sing well.",
+              "word_ids": [
+                "w_u13_l2_2"
+              ]
+            },
+            {
+              "ja": "なつは うみで およぐのが すきです。",
+              "reading": "なつは うみで およぐのが すきです",
+              "en": "In summer I like swimming in the sea.",
+              "word_ids": [
+                "w_u13_l2_3"
+              ]
+            },
+            {
+              "ja": "まいあさ こうえんを はしります。",
+              "reading": "まいあさ こうえんを はしります",
+              "en": "I run in the park every morning.",
+              "word_ids": [
+                "w_u13_l2_4"
+              ]
+            },
+            {
+              "ja": "カラオケで うたうのが すきです。",
+              "reading": "カラオケで うたうのが すきです",
+              "en": "I like singing karaoke.",
+              "word_ids": [
+                "w_u13_l2_5"
+              ]
+            },
+            {
+              "ja": "こどもと あそぶのは たのしいです。",
+              "reading": "こどもと あそぶのは たのしいです",
+              "en": "Playing with children is fun.",
+              "word_ids": [
+                "w_u13_l2_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "おんがく＿ すきです。",
+              "options": [
+                "が",
+                "に",
+                "で"
+              ],
+              "en": "I like music."
+            },
+            {
+              "prompt": "カラオケで うたう＿が すきです。",
+              "options": [
+                "の",
+                "を",
+                "に"
+              ],
+              "en": "I like singing karaoke."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "およぐのは すきですか。",
+              "reading": "およぐのは すきですか",
+              "en": "Do you like swimming?"
+            },
+            {
+              "speaker": "B",
+              "ja": "いいえ、あまり すきじゃないです。",
+              "reading": "いいえ、あまり すきじゃないです",
+              "en": "No, not much."
+            },
+            {
+              "speaker": "A",
+              "ja": "はしるのは どうですか。",
+              "reading": "はしるのは どうですか",
+              "en": "How about running?"
+            },
+            {
+              "speaker": "B",
+              "ja": "だいすきです。",
+              "reading": "だいすきです",
+              "en": "I love it."
+            }
+          ]
+        },
+        {
+          "id": "u13_r1",
+          "kind": "review",
+          "title": "Wiederholung: Hobbys",
+          "review_of": [
+            "u13_l1",
+            "u13_l2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "u14",
+      "order": 14,
+      "title": "Gesundheit",
+      "subtitle": "Körper und Arzt",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u14_l1",
+          "kind": "lesson",
+          "title": "Der Körper",
+          "words": [
+            {
+              "id": "w_u14_l1_1",
+              "writing": "あたま",
+              "reading": "あたま",
+              "meaning": "head"
+            },
+            {
+              "id": "w_u14_l1_2",
+              "writing": "め",
+              "reading": "め",
+              "meaning": "eye"
+            },
+            {
+              "id": "w_u14_l1_3",
+              "writing": "みみ",
+              "reading": "みみ",
+              "meaning": "ear"
+            },
+            {
+              "id": "w_u14_l1_4",
+              "writing": "くち",
+              "reading": "くち",
+              "meaning": "mouth"
+            },
+            {
+              "id": "w_u14_l1_5",
+              "writing": "て",
+              "reading": "て",
+              "meaning": "hand"
+            },
+            {
+              "id": "w_u14_l1_6",
+              "writing": "あし",
+              "reading": "あし",
+              "meaning": "foot / leg"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Wenn etwas wehtut",
+              "explanation": "Körperteil + が いたいです: あたまが いたいです = ich habe Kopfschmerzen."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "あたまが いたいです。",
+              "reading": "あたまが いたいです",
+              "en": "I have a headache.",
+              "word_ids": [
+                "w_u14_l1_1"
+              ]
+            },
+            {
+              "ja": "めが つかれました。",
+              "reading": "めが つかれました",
+              "en": "My eyes are tired.",
+              "word_ids": [
+                "w_u14_l1_2"
+              ]
+            },
+            {
+              "ja": "みみが よく きこえません。",
+              "reading": "みみが よく きこえません",
+              "en": "I cannot hear well.",
+              "word_ids": [
+                "w_u14_l1_3"
+              ]
+            },
+            {
+              "ja": "くちを あけて ください。",
+              "reading": "くちを あけて ください",
+              "en": "Please open your mouth.",
+              "word_ids": [
+                "w_u14_l1_4"
+              ]
+            },
+            {
+              "ja": "てを あらいます。",
+              "reading": "てを あらいます",
+              "en": "I wash my hands.",
+              "word_ids": [
+                "w_u14_l1_5"
+              ]
+            },
+            {
+              "ja": "あしが いたいです。",
+              "reading": "あしが いたいです",
+              "en": "My leg hurts.",
+              "word_ids": [
+                "w_u14_l1_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "あたま＿ いたいです。",
+              "options": [
+                "が",
+                "を",
+                "に"
+              ],
+              "en": "I have a headache."
+            },
+            {
+              "prompt": "くちを あけて ＿。",
+              "options": [
+                "ください",
+                "です",
+                "ますか"
+              ],
+              "en": "Please open your mouth."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "どうしましたか。",
+              "reading": "どうしましたか",
+              "en": "What is the matter?"
+            },
+            {
+              "speaker": "B",
+              "ja": "あたまが いたいです。",
+              "reading": "あたまが いたいです",
+              "en": "I have a headache."
+            },
+            {
+              "speaker": "A",
+              "ja": "いつからですか。",
+              "reading": "いつからですか",
+              "en": "Since when?"
+            },
+            {
+              "speaker": "B",
+              "ja": "きのうからです。",
+              "reading": "きのうからです",
+              "en": "Since yesterday."
+            }
+          ]
+        },
+        {
+          "id": "u14_l2",
+          "kind": "lesson",
+          "title": "Beim Arzt",
+          "words": [
+            {
+              "id": "w_u14_l2_1",
+              "writing": "びょうき",
+              "reading": "びょうき",
+              "meaning": "illness"
+            },
+            {
+              "id": "w_u14_l2_2",
+              "writing": "ねつ",
+              "reading": "ねつ",
+              "meaning": "fever"
+            },
+            {
+              "id": "w_u14_l2_3",
+              "writing": "くすり",
+              "reading": "くすり",
+              "meaning": "medicine"
+            },
+            {
+              "id": "w_u14_l2_4",
+              "writing": "いたい",
+              "reading": "いたい",
+              "meaning": "painful"
+            },
+            {
+              "id": "w_u14_l2_5",
+              "writing": "いしゃ",
+              "reading": "いしゃ",
+              "meaning": "doctor"
+            },
+            {
+              "id": "w_u14_l2_6",
+              "writing": "やすむ",
+              "reading": "やすむ",
+              "meaning": "to rest"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Seit und bis",
+              "explanation": "から heißt seit oder ab, まで heißt bis: きのうから = seit gestern."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "びょうきで がっこうを やすみました。",
+              "reading": "びょうきで がっこうを やすみました",
+              "en": "I missed school because I was ill.",
+              "word_ids": [
+                "w_u14_l2_1"
+              ]
+            },
+            {
+              "ja": "きのうから ねつが あります。",
+              "reading": "きのうから ねつが あります",
+              "en": "I have had a fever since yesterday.",
+              "word_ids": [
+                "w_u14_l2_2"
+              ]
+            },
+            {
+              "ja": "この くすりを のんで ください。",
+              "reading": "この くすりを のんで ください",
+              "en": "Please take this medicine.",
+              "word_ids": [
+                "w_u14_l2_3"
+              ]
+            },
+            {
+              "ja": "ここが いたいです。",
+              "reading": "ここが いたいです",
+              "en": "It hurts here.",
+              "word_ids": [
+                "w_u14_l2_4"
+              ]
+            },
+            {
+              "ja": "いしゃに いった ほうが いいです。",
+              "reading": "いしゃに いった ほうが いいです",
+              "en": "You should see a doctor.",
+              "word_ids": [
+                "w_u14_l2_5"
+              ]
+            },
+            {
+              "ja": "きょうは うちで やすみます。",
+              "reading": "きょうは うちで やすみます",
+              "en": "I will rest at home today.",
+              "word_ids": [
+                "w_u14_l2_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "きのう＿ ねつが あります。",
+              "options": [
+                "から",
+                "まで",
+                "を"
+              ],
+              "en": "I have had a fever since yesterday."
+            },
+            {
+              "prompt": "この くすりを ＿ ください。",
+              "options": [
+                "のんで",
+                "のむ",
+                "のみます"
+              ],
+              "en": "Please take this medicine."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "ねつが ありますね。",
+              "reading": "ねつが ありますね",
+              "en": "You have a fever."
+            },
+            {
+              "speaker": "B",
+              "ja": "くすりは ありますか。",
+              "reading": "くすりは ありますか",
+              "en": "Is there any medicine?"
+            },
+            {
+              "speaker": "A",
+              "ja": "はい。まいにち のんで ください。",
+              "reading": "はい。まいにち のんで ください",
+              "en": "Yes. Please take it every day."
+            },
+            {
+              "speaker": "B",
+              "ja": "わかりました。",
+              "reading": "わかりました",
+              "en": "I understand."
+            }
+          ]
+        },
+        {
+          "id": "u14_r1",
+          "kind": "review",
+          "title": "Wiederholung: Gesundheit",
+          "review_of": [
+            "u14_l1",
+            "u14_l2"
+          ]
+        }
+      ]
     }
   ]
 }

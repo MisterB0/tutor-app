@@ -79,7 +79,8 @@ void main() {
             check.word.writing,
         ],
       });
-      expect(result.startUnit.id, 'u8');
+      // The first topic unit, which the interview does not test.
+      expect(result.startUnit.id, 'u9');
       expect(result.level, PlacementLevel.advanced);
     });
 
