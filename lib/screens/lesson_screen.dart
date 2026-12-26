@@ -26,6 +26,7 @@ import '../widgets/practice_frame.dart';
 import '../path/furigana.dart';
 import '../widgets/japanese_text.dart';
 import '../widgets/quiz_widgets.dart';
+import '../widgets/speak_back_button.dart';
 import '../widgets/result_view.dart';
 
 class LessonScreen extends StatefulWidget {
@@ -888,6 +889,7 @@ class _LessonScreenState extends State<LessonScreen> {
                           Icon(Icons.volume_up_rounded, color: scheme.primary),
                           const SizedBox(width: ExpressiveMetrics.spacingS),
                           SlowSpeakButton(word.writing, small: true),
+                          SpeakBackButton(word.writing),
                         ],
                       ),
                     ),
@@ -1248,6 +1250,7 @@ class _LessonScreenState extends State<LessonScreen> {
                                 ),
                               ),
                               SlowSpeakButton(line.ja, small: true),
+                              SpeakBackButton(line.ja),
                             ],
                           ),
                           if (_showRomaji) ...[

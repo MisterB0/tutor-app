@@ -1,0 +1,76 @@
+import 'dart:async';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../l10n/app_localizations.dart';
+import '../util/haptics.dart';
+import '../util/speech_input.dart';
+
+/// Says [text] back: listens once and tells the learner what was understood.
+/// Practice only, so nothing is scored.
+class SpeakBackButton extends StatefulWidget {
+  const SpeakBackButton(this.text, {this.language = 'ja-JP', super.key});
+
+  final String text;
+  final String language;
+
+  @override
+  State<SpeakBackButton> createState() => _SpeakBackButtonState();
+}
+
+class _SpeakBackButtonState extends State<SpeakBackButton> {
+  bool _listening = false;
+
+  Future<void> _listen() async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    Haptics.tap();
+    setState(() => _listening = true);
+    String message;
+    try {
+      final heard = await SpeechInput.listen(widget.language);
+      message = heard.isEmpty
+          ? l10n.t('I did not hear anything. Try again.')
+          : SpeechInput.matches(widget.text, heard)
+          ? l10n.t('Sounds right!')
+          : l10n.t('I heard: {text}', {'text': heard.first});
+    } on PlatformException catch (error) {
+      message = l10n.t(switch (error.code) {
+        'nothing' => 'I did not hear anything. Try again.',
+        'denied' => 'Allow the microphone to repeat words.',
+        'language' => 'This phone has no offline speech for this language yet.',
+        'network' => 'Speech recognition needs the internet on this phone.',
+        _ => 'Speech recognition does not work on this phone.',
+      });
+    } on MissingPluginException {
+      message = l10n.t('Speech recognition does not work on this phone.');
+    }
+    if (!mounted) return;
+    setState(() => _listening = false);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return IconButton(
+      onPressed: _listening ? null : () => unawaited(_listen()),
+      tooltip: context.l10n.t('Repeat it'),
+      // The shape morphs to a filled squircle while the phone listens.
+      style: IconButton.styleFrom(
+        fixedSize: const Size(40, 40),
+        backgroundColor: scheme.secondaryContainer,
+        disabledBackgroundColor: scheme.primary,
+        disabledForegroundColor: scheme.onPrimary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_listening ? 12 : 20),
+        ),
+      ),
+      icon: const Icon(Icons.mic_rounded, size: 20),
+    );
+  }
+}

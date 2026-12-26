@@ -62,6 +62,7 @@ class MainActivity : FlutterActivity() {
     private val SAVE_LOG_REQUEST = 842
     private val SAVE_FILE_REQUEST = 843
     private val OPEN_FILE_REQUEST = 844
+    private val speech by lazy { SpeechInput(this) }
     private var pendingFileResult: MethodChannel.Result? = null
     private var pendingFileText: String? = null
     private var pendingPickResult: MethodChannel.Result? = null
@@ -385,6 +386,7 @@ class MainActivity : FlutterActivity() {
                         result,
                     )
                     "openFile" -> openFile(result)
+                    "listen" -> speech.listen(call.argument<String>("language").orEmpty(), result)
                     "restart" -> restartApp()
                     "reset" -> resetApp(keepModels = call.argument<Boolean>("keepModels") ?: true)
                     else -> result.notImplemented()
@@ -546,6 +548,9 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == SpeechInput.PERMISSION) {
+            speech.onPermissionResult(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+        }
         if (requestCode == REMINDER_PERMISSION) {
             pendingReminder?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
             pendingReminder = null
@@ -1150,6 +1155,7 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
 
     override fun onDestroy() {
         MemoryGuard.clear(this)
+        speech.cancel()
         ttsService?.shutdown()
         ttsService = null
         scope.cancel()

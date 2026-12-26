@@ -1,0 +1,102 @@
+package com.misterb0.tutor
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * One spoken sentence turned into text, for repeating words aloud. Uses the on-device recognizer
+ * where the phone has one, so nothing is sent anywhere.
+ */
+class SpeechInput(private val activity: Activity) {
+    private var recognizer: SpeechRecognizer? = null
+    private var result: MethodChannel.Result? = null
+    private var language = ""
+
+    /** Answers [result] with what was heard, or an error code the app explains. */
+    fun listen(languageTag: String, result: MethodChannel.Result) {
+        cancel()
+        this.result = result
+        language = languageTag
+        if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            start()
+        } else {
+            activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), PERMISSION)
+        }
+    }
+
+    fun onPermissionResult(granted: Boolean) {
+        if (result == null) return
+        if (granted) start() else fail("denied")
+    }
+
+    fun cancel() {
+        recognizer?.destroy()
+        recognizer = null
+        result?.success(emptyList<String>())
+        result = null
+    }
+
+    private fun start() {
+        val onDevice = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)
+        if (!onDevice && !SpeechRecognizer.isRecognitionAvailable(activity)) return fail("unavailable")
+        val speech = if (onDevice && Build.VERSION.SDK_INT >= 31) {
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
+        } else {
+            SpeechRecognizer.createSpeechRecognizer(activity)
+        }
+        recognizer = speech
+        speech.setRecognitionListener(object : RecognitionListener {
+            override fun onResults(results: Bundle?) {
+                val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                result?.success(ArrayList(heard))
+                result = null
+                cancel()
+            }
+
+            override fun onError(error: Int) = fail(
+                when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "nothing"
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network"
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "denied"
+                    // 12 and 13: the language is unsupported or not downloaded yet (API 31).
+                    12, 13 -> "language"
+                    else -> "error $error"
+                }
+            )
+
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        speech.startListening(
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+        )
+    }
+
+    private fun fail(code: String) {
+        val pending = result
+        result = null
+        cancel()
+        pending?.error(code, null, null)
+    }
+
+    companion object {
+        const val PERMISSION = 845
+    }
+}
