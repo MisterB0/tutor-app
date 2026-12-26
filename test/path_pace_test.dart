@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tutor_app/kana/kana_data.dart';
 import 'package:tutor_app/path/curriculum.dart';
 import 'package:tutor_app/path/lesson_builder.dart';
 import 'package:tutor_app/path/path_models.dart';
@@ -36,14 +37,54 @@ void main() {
         if (unit.nodes.first.isKana) unit,
     ];
     expect(kana.length, 18);
-    expect(kana.every((unit) => unit.nodes.length <= 3), isTrue);
+    // Up to three rows and their review.
+    expect(kana.every((unit) => unit.nodes.length <= 4), isTrue);
     expect(paced.units[0].title, 'Hiragana 1');
     expect(paced.units[1].title, 'Hallo und Tschüss');
     expect(paced.units[2].title, 'Hiragana 2');
     expect(
-      paced.nodes.where((node) => node.isKana).length,
+      paced.nodes.where((node) => node.isKana && !node.isKanaReview).length,
       written.nodes.where((node) => node.isKana).length,
     );
+    final review = paced.nodeById('u1_k1_r')!;
+    expect(review.kanaRowId, 'a,ka,sa');
+    expect(KanaData.forRow(review.kanaRowId!, KanaScript.hiragana).length, 15);
+  });
+
+  test('a learner past a kana unit does not get its new review', () {
+    expect(passedKanaReviews(paced, {}), isEmpty);
+    expect(
+      passedKanaReviews(paced, {'u1_kana_a', 'u1_kana_ka', 'u1_kana_sa'}),
+      ['u1_k1_r'],
+    );
+    expect(passedKanaReviews(paced, {'u2_l1'}), ['u1_k1_r']);
+  });
+
+  test('every new word is asked right after it is shown', () {
+    final node = paced.nodeById('u2_l1')!;
+    final exercises = LessonBuilder.build(
+      node: node,
+      words: paced.wordsFor(node),
+      sentences: paced.sentencesFor(node),
+      dialogue: const [],
+      knownWords: paced.distractorWordsFor(node),
+      listeningAvailable: false,
+    );
+    for (var i = 0; i < 2; i++) {
+      final card = exercises[i * 2] as PathWordCardsExercise;
+      final question = exercises[i * 2 + 1] as PathChoiceExercise;
+      expect(question.wordIds, [card.words.single.id]);
+    }
+  });
+
+  test('every lesson has a sentence to build from blocks', () {
+    for (final node in paced.nodes.where((node) => node.isLesson)) {
+      expect(
+        paced.sentencesFor(node).any((s) => s.ja.trim().contains(' ')),
+        isTrue,
+        reason: node.id,
+      );
+    }
   });
 
   test('the first lesson already has questions with wrong answers', () {

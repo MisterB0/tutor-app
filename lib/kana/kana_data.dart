@@ -388,6 +388,9 @@ abstract final class KanaData {
   static List<Kana> forScript(KanaScript script) =>
       script == KanaScript.hiragana ? hiragana : katakana;
 
-  static List<Kana> forRow(String rowId, KanaScript script) =>
-      forScript(script).where((k) => k.rowId == rowId).toList();
+  /// The characters of one row, or of several rows given with commas.
+  static List<Kana> forRow(String rowId, KanaScript script) {
+    final rows = rowId.split(',').toSet();
+    return forScript(script).where((k) => rows.contains(k.rowId)).toList();
+  }
 }

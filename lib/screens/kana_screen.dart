@@ -96,6 +96,9 @@ class _KanaScreenState extends State<KanaScreen> {
   int? _shakeRowIndex;
   int _shakeTick = 0;
 
+  /// True during the questions of a path review.
+  bool _reviewQuiz = false;
+
   /// True while the current writing session is the last step of a lesson.
   bool _lessonWriting = false;
   final Map<String, int> _writeTries = {};
@@ -155,6 +158,7 @@ class _KanaScreenState extends State<KanaScreen> {
     _initialRowHandled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (rowId.contains(',')) return _startReview(rowId);
       final row = KanaData.rows.where((row) => row.id == rowId).firstOrNull;
       if (row == null) return;
       _startLesson(row);
@@ -228,6 +232,17 @@ class _KanaScreenState extends State<KanaScreen> {
     });
     // Warm the stroke cache so the finish page can count strokes immediately.
     unawaited(KanaStrokes.load());
+  }
+
+  /// A path review of several rows: reading and listening questions first,
+  /// then every character is written.
+  void _startReview(String rowIds) {
+    final items = KanaData.forRow(rowIds, _selectedScript);
+    if (items.isEmpty) return;
+    _activeRow = KanaRow(id: rowIds, name: context.l10n.t('Review'), order: 0);
+    _lessonStartedAt = DateTime.now();
+    _reviewQuiz = true;
+    _startQuizSession(items);
   }
 
   void _beginLesson() {
@@ -434,6 +449,9 @@ class _KanaScreenState extends State<KanaScreen> {
         _answered = false;
       });
       _playQuestionAudioIfNeeded(_quizItems[_quizIndex]);
+    } else if (_reviewQuiz) {
+      _reviewQuiz = false;
+      _startLessonWriting();
     } else {
       widget.onRecordActivity();
       await _finishSession();

@@ -233,6 +233,9 @@ class PathNode {
   final String? kanaScript;
 
   bool get isKana => kind == PathNodeKind.kana;
+
+  /// Practises several kana rows at once; [kanaRowId] lists them with commas.
+  bool get isKanaReview => isKana && (kanaRowId?.contains(',') ?? false);
   bool get isLesson => kind == PathNodeKind.lesson;
   bool get isReview => kind == PathNodeKind.review;
   bool get isPersonalizable => kind == PathNodeKind.lesson;

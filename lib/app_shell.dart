@@ -318,6 +318,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'path_placement_done',
         'path_kana_marks_added',
         'path_paced',
+        'path_kana_reviews',
         'path_model_id',
         'favorite_models',
         ...ExternalApiSettings.settingKeys,
@@ -375,6 +376,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
             if (node.isLesson) node.id: pacedIds(_writtenCurriculum!, node.id),
         });
         await store.setSetting('path_paced', '1');
+      }
+      // Once: kana reviews the learner is already past count as done.
+      if (pathCurriculum != null && settings['path_kana_reviews'] != '1') {
+        await _markPassedKanaReviews(store, pathCurriculum);
+        await store.setSetting('path_kana_reviews', '1');
       }
       final pathSnapshot = pathCurriculum == null
           ? null
@@ -633,6 +639,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     ]);
 
     await _refreshPath();
+    if (_store != null && _pathCurriculum != null) {
+      await _markPassedKanaReviews(_store!, _pathCurriculum!);
+      await _refreshPath();
+    }
     setState(() {
       _activeTool = null;
     });
@@ -1119,6 +1129,19 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       Haptics.warning();
       _showProblem('Could not reset user data: {error}', error);
     }
+  }
+
+  Future<void> _markPassedKanaReviews(
+    LocalLearningStore store,
+    PathCurriculum path,
+  ) async {
+    final lessons = await store.getPathLessons();
+    await store.markPathNodesDone(
+      passedKanaReviews(path, {
+        for (final MapEntry(:key, :value) in lessons.entries)
+          if (value.status == 'done') key,
+      }),
+    );
   }
 
   Future<void> _backUp() async {

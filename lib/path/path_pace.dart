@@ -39,13 +39,22 @@ PathCurriculum pacePath(PathCurriculum written) {
       if (words.isNotEmpty) spread();
       for (var at = 0; at < unit.nodes.length; at += _kanaRows) {
         final number = at ~/ _kanaRows + 1;
+        final id = '${unit.id}_k$number';
+        final rows = unit.nodes.skip(at).take(_kanaRows).toList();
         kana.add(
-          _unit(
-            '${unit.id}_k$number',
-            '${unit.title} $number',
-            unit.subtitle,
-            unit.nodes.skip(at).take(_kanaRows),
-          ),
+          _unit(id, '${unit.title} $number', unit.subtitle, [
+            ...rows,
+            if (rows.length > 1)
+              PathNode(
+                id: '${id}_r',
+                unitId: id,
+                kind: PathNodeKind.kana,
+                title: 'Wiederholung',
+                order: rows.length,
+                kanaRowId: rows.map((row) => row.kanaRowId).join(','),
+                kanaScript: rows.first.kanaScript,
+              ),
+          ]),
         );
       }
     } else {
@@ -75,6 +84,24 @@ List<String> pacedIds(PathCurriculum written, String id) {
   final lesson = written.nodeById(id);
   if (lesson == null || !lesson.isLesson) return [id];
   return [for (final node in _split(lesson, '').nodes) node.id];
+}
+
+/// Kana reviews a learner with these [done] steps is already past, so that a
+/// review added to the path does not pull them back.
+List<String> passedKanaReviews(PathCurriculum paced, Set<String> done) {
+  final nodes = paced.nodes;
+  final last = nodes.lastIndexWhere((node) => done.contains(node.id));
+  return [
+    for (final (index, node) in nodes.indexed)
+      if (node.isKanaReview &&
+          !done.contains(node.id) &&
+          (index < last ||
+              paced
+                  .unitById(node.unitId)!
+                  .nodes
+                  .every((row) => row.id == node.id || done.contains(row.id))))
+        node.id,
+  ];
 }
 
 PathUnit _unit(

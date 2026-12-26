@@ -292,6 +292,11 @@ class PathNodeButton extends StatelessWidget {
   }
 
   Widget _iconFor(PathNodeKind kind, Color color) => switch (kind) {
+    PathNodeKind.kana when snapshot.node.isKanaReview => Icon(
+      Icons.refresh_rounded,
+      color: color,
+      size: 28,
+    ),
     PathNodeKind.kana => Text(
       'あ',
       style: TextStyle(

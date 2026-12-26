@@ -224,7 +224,27 @@ abstract final class LessonBuilder {
       reference,
     );
 
-    if (orderedWords.isNotEmpty) {
+    // A lesson introduces each new word on its own and asks for it at once.
+    final introduced = node.isLesson;
+    if (introduced) {
+      final pool = _pool(orderedWords, knownWords);
+      for (final (index, word) in orderedWords.take(maxCards).indexed) {
+        exercises.add(
+          PathWordCardsExercise(id: '${node.id}_cards_$index', words: [word]),
+        );
+        // A word the learner types from memory needs no easy question.
+        if ((wordStats[word.id]?.correctStreak ?? 0) >= 2) continue;
+        final question = _choice(
+          '${node.id}_intro_$index',
+          word,
+          false,
+          pool,
+          knownWords,
+          random,
+        );
+        if (question != null) exercises.add(question);
+      }
+    } else if (orderedWords.isNotEmpty) {
       exercises.add(
         PathWordCardsExercise(
           id: '${node.id}_cards',
@@ -237,7 +257,7 @@ abstract final class LessonBuilder {
     if (matchRounds.isNotEmpty) exercises.add(matchRounds.first);
 
     exercises.addAll(
-      _choices(node, orderedWords, knownWords, random, wordStats),
+      _choices(node, orderedWords, knownWords, random, wordStats, introduced),
     );
 
     if (matchRounds.length > 1) exercises.addAll(matchRounds.skip(1));
@@ -365,6 +385,7 @@ abstract final class LessonBuilder {
     List<PathWord> knownWords,
     math.Random random,
     Map<String, PathWordStat> wordStats,
+    bool introduced,
   ) {
     final exercises = <PathExercise>[];
     final pool = _pool(words, knownWords);
@@ -384,7 +405,28 @@ abstract final class LessonBuilder {
         );
         continue;
       }
-      final toJapanese = index.isOdd && words.length > 2;
+      // After the introduction asked for the meaning, ask the other way round.
+      final question = _choice(
+        '${node.id}_choice_$index',
+        word,
+        introduced || (index.isOdd && words.length > 2),
+        pool,
+        knownWords,
+        random,
+      );
+      if (question != null) exercises.add(question);
+    }
+    return exercises;
+  }
+
+  static PathChoiceExercise? _choice(
+    String id,
+    PathWord word,
+    bool toJapanese,
+    List<PathWord> pool,
+    List<PathWord> knownWords,
+    math.Random random,
+  ) {
       final answer = toJapanese ? word.writing : word.meaning;
       final known = knownWords.where((candidate) => candidate.id != word.id);
       final options = _distractors(
@@ -399,21 +441,17 @@ abstract final class LessonBuilder {
         ],
         random: random,
       );
-      if (options == null) continue;
+      if (options == null) return null;
       final all = [...options, answer]..shuffle(random);
-      exercises.add(
-        PathChoiceExercise(
-          id: '${node.id}_choice_$index',
-          prompt: toJapanese ? word.meaning : word.writing,
-          promptReading: toJapanese ? null : word.reading,
-          japanesePrompt: !toJapanese,
-          options: List.unmodifiable(all),
-          answerIndex: all.indexOf(answer),
-          wordIds: [word.id],
-        ),
+      return PathChoiceExercise(
+        id: id,
+        prompt: toJapanese ? word.meaning : word.writing,
+        promptReading: toJapanese ? null : word.reading,
+        japanesePrompt: !toJapanese,
+        options: List.unmodifiable(all),
+        answerIndex: all.indexOf(answer),
+        wordIds: [word.id],
       );
-    }
-    return exercises;
   }
 
   static List<PathExercise> _listeningExercises(

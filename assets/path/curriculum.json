@@ -60,10 +60,10 @@
           ],
           "sentences": [
             {"ja": "おはよう。", "reading": "おはよう", "en": "Good morning.", "word_ids": ["w_u2_l1_1"]},
-            {"ja": "こんにちは。", "reading": "こんにちは", "en": "Hello.", "word_ids": ["w_u2_l1_2"]},
-            {"ja": "こんばんは。", "reading": "こんばんは", "en": "Good evening.", "word_ids": ["w_u2_l1_3"]},
+            {"ja": "たなかさん、 こんにちは。", "reading": "たなかさん、 こんにちは", "en": "Hello, Tanaka.", "word_ids": ["w_u2_l1_2"]},
+            {"ja": "たなかさん、 こんばんは。", "reading": "たなかさん、 こんばんは", "en": "Good evening, Tanaka.", "word_ids": ["w_u2_l1_3"]},
             {"ja": "おやすみなさい。", "reading": "おやすみなさい", "en": "Good night.", "word_ids": ["w_u2_l1_4"]},
-            {"ja": "さようなら。", "reading": "さようなら", "en": "Goodbye.", "word_ids": ["w_u2_l1_5"]},
+            {"ja": "せんせい、 さようなら。", "reading": "せんせい、 さようなら", "en": "Goodbye, teacher.", "word_ids": ["w_u2_l1_5"]},
             {"ja": "またね。", "reading": "またね", "en": "See you.", "word_ids": ["w_u2_l1_6"]}
           ],
           "dialogue": [
@@ -89,11 +89,11 @@
             {"title": "Entschuldigen", "explanation": "すみません ist höflich und wird auch benutzt, um Aufmerksamkeit zu bekommen. ごめんなさい ist eine direkte Entschuldigung."}
           ],
           "sentences": [
-            {"ja": "ありがとう。", "reading": "ありがとう", "en": "Thank you.", "word_ids": ["w_u2_l2_1"]},
+            {"ja": "どうも ありがとう。", "reading": "どうも ありがとう", "en": "Thank you very much.", "word_ids": ["w_u2_l2_1"]},
             {"ja": "どういたしまして。", "reading": "どういたしまして", "en": "You're welcome.", "word_ids": ["w_u2_l2_2"]},
-            {"ja": "すみません。", "reading": "すみません", "en": "Excuse me.", "word_ids": ["w_u2_l2_3"]},
+            {"ja": "あの、 すみません。", "reading": "あの、 すみません", "en": "Um, excuse me.", "word_ids": ["w_u2_l2_3"]},
             {"ja": "ごめんなさい。", "reading": "ごめんなさい", "en": "I'm sorry.", "word_ids": ["w_u2_l2_4"]},
-            {"ja": "はい、そうです。", "reading": "はい、そうです", "en": "Yes, that's right.", "word_ids": ["w_u2_l2_5"]},
+            {"ja": "はい、 そうです。", "reading": "はい、 そうです", "en": "Yes, that's right.", "word_ids": ["w_u2_l2_5"]},
             {"ja": "いいえ、ちがいます。", "reading": "いいえ、ちがいます", "en": "No, that's not right.", "word_ids": ["w_u2_l2_6"]}
           ],
           "dialogue": [
@@ -120,11 +120,11 @@
           ],
           "sentences": [
             {"ja": "おげんきですか。", "reading": "おげんきですか", "en": "How are you?", "word_ids": ["w_u2_l3_1"]},
-            {"ja": "げんきです。", "reading": "げんきです", "en": "I'm fine.", "word_ids": ["w_u2_l3_2"]},
+            {"ja": "はい、 げんきです。", "reading": "はい、 げんきです", "en": "Yes, I'm fine.", "word_ids": ["w_u2_l3_2"]},
             {"ja": "ひさしぶりですね。", "reading": "ひさしぶりですね", "en": "Long time no see.", "word_ids": ["w_u2_l3_3"]},
-            {"ja": "はじめまして。", "reading": "はじめまして", "en": "Nice to meet you.", "word_ids": ["w_u2_l3_4"]},
+            {"ja": "はじめまして、 ゆきです。", "reading": "はじめまして、 ゆきです", "en": "Nice to meet you, I am Yuki.", "word_ids": ["w_u2_l3_4"]},
             {"ja": "おねがいします。", "reading": "おねがいします", "en": "Please.", "word_ids": ["w_u2_l3_5"]},
-            {"ja": "どうぞ。", "reading": "どうぞ", "en": "Here you go.", "word_ids": ["w_u2_l3_6"]}
+            {"ja": "はい、 どうぞ。", "reading": "はい、 どうぞ", "en": "Yes, here you go.", "word_ids": ["w_u2_l3_6"]}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "おげんきですか。", "reading": "おげんきですか", "en": "How are you?"},
@@ -150,10 +150,10 @@
           ],
           "sentences": [
             {"ja": "おつかれさまです。", "reading": "おつかれさまです", "en": "Thank you for your hard work.", "word_ids": ["w_u2_l4_1"]},
-            {"ja": "いらっしゃいませ。", "reading": "いらっしゃいませ", "en": "Welcome.", "word_ids": ["w_u2_l4_2"]},
-            {"ja": "ただいま。", "reading": "ただいま", "en": "I'm home.", "word_ids": ["w_u2_l4_3"]},
+            {"ja": "いらっしゃいませ、 どうぞ。", "reading": "いらっしゃいませ、 どうぞ", "en": "Welcome, please come in.", "word_ids": ["w_u2_l4_2"]},
+            {"ja": "おかあさん、 ただいま。", "reading": "おかあさん、 ただいま", "en": "Mum, I'm home.", "word_ids": ["w_u2_l4_3"]},
             {"ja": "おかえりなさい。", "reading": "おかえりなさい", "en": "Welcome home.", "word_ids": ["w_u2_l4_4"]},
-            {"ja": "いただきます。", "reading": "いただきます", "en": "Let's eat.", "word_ids": ["w_u2_l4_5"]},
+            {"ja": "では、 いただきます。", "reading": "では、 いただきます", "en": "Well then, let's eat.", "word_ids": ["w_u2_l4_5"]},
             {"ja": "ごちそうさまでした。", "reading": "ごちそうさまでした", "en": "Thank you for the meal.", "word_ids": ["w_u2_l4_6"]}
           ],
           "dialogue": [
@@ -197,9 +197,10 @@
             {"ja": "わたしは がくせいです。", "reading": "わたしは がくせいです", "en": "I am a student.", "word_ids": ["w_u3_l1_1", "w_u3_l1_4"]},
             {"ja": "あなたの なまえは なんですか。", "reading": "あなたの なまえは なんですか", "en": "What is your name?", "word_ids": ["w_u3_l1_2", "w_u3_l1_3"]},
             {"ja": "わたしの なまえは ゆきです。", "reading": "わたしの なまえは ゆきです", "en": "My name is Yuki.", "word_ids": ["w_u3_l1_1", "w_u3_l1_3"]},
-            {"ja": "せんせいです。", "reading": "せんせいです", "en": "I am a teacher.", "word_ids": ["w_u3_l1_5"]},
+            {"ja": "わたしは せんせいです。", "reading": "わたしは せんせいです", "en": "I am a teacher.", "word_ids": ["w_u3_l1_5"]},
             {"ja": "ともだちです。", "reading": "ともだちです", "en": "He is a friend.", "word_ids": ["w_u3_l1_6"]},
-            {"ja": "わたしは がくせいでは ありません。", "reading": "わたしは がくせいでは ありません", "en": "I am not a student.", "word_ids": ["w_u3_l1_1", "w_u3_l1_4"]}
+            {"ja": "わたしは がくせいでは ありません。", "reading": "わたしは がくせいでは ありません", "en": "I am not a student.", "word_ids": ["w_u3_l1_1", "w_u3_l1_4"]},
+            {"ja": "わたしと あなた。", "reading": "わたしと あなた", "en": "You and I.", "word_ids": ["w_u3_l1_1", "w_u3_l1_2"]}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "はじめまして。わたしは ゆきです。", "reading": "はじめまして。わたしは ゆきです", "en": "Nice to meet you. I am Yuki."},
@@ -369,7 +370,8 @@
             {"ja": "じゅうです。", "reading": "じゅうです", "en": "It is ten.", "word_ids": ["w_u5_l1_6"]},
             {"ja": "さんびきの ねこが います。", "reading": "さんびきの ねこが います", "en": "There are three cats.", "word_ids": ["w_u5_l1_3"]},
             {"ja": "いちから じゅうまで かぞえます。", "reading": "いちから じゅうまで かぞえます", "en": "I count from one to ten.", "word_ids": ["w_u5_l1_1", "w_u5_l1_6"]},
-            {"ja": "ごふん まって ください。", "reading": "ごふん まって ください", "en": "Please wait five minutes.", "word_ids": ["w_u5_l1_5"]}
+            {"ja": "ごふん まって ください。", "reading": "ごふん まって ください", "en": "Please wait five minutes.", "word_ids": ["w_u5_l1_5"]},
+            {"ja": "いち、 に。", "reading": "いち、 に", "en": "One, two.", "word_ids": ["w_u5_l1_1", "w_u5_l1_2"]}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "いち、に、さん。", "reading": "いち、に、さん", "en": "One, two, three."},
@@ -395,9 +397,9 @@
           ],
           "sentences": [
             {"ja": "これは いくらですか。", "reading": "これは いくらですか", "en": "How much is this?", "word_ids": ["w_u5_l2_2"]},
-            {"ja": "ひゃくえんです。", "reading": "ひゃくえんです", "en": "It is 100 yen.", "word_ids": ["w_u5_l2_5", "w_u5_l2_1"]},
+            {"ja": "これは ひゃくえんです。", "reading": "これは ひゃくえんです", "en": "This is 100 yen.", "word_ids": ["w_u5_l2_5", "w_u5_l2_1"]},
             {"ja": "せんえんです。", "reading": "せんえんです", "en": "It is 1,000 yen.", "word_ids": ["w_u5_l2_6", "w_u5_l2_1"]},
-            {"ja": "たかいです。", "reading": "たかいです", "en": "It is expensive.", "word_ids": ["w_u5_l2_3"]},
+            {"ja": "これは たかいです。", "reading": "これは たかいです", "en": "This is expensive.", "word_ids": ["w_u5_l2_3"]},
             {"ja": "やすいです。", "reading": "やすいです", "en": "It is cheap.", "word_ids": ["w_u5_l2_4"]},
             {"ja": "この ほんは ごひゃくえんです。", "reading": "この ほんは ごひゃくえんです", "en": "This book is 500 yen.", "word_ids": ["w_u5_l2_1"]}
           ],
@@ -803,7 +805,7 @@
             {"ja": "ひだりに まがります。", "reading": "ひだりに まがります", "en": "Turn left.", "word_ids": ["w_u8_l2_2"]},
             {"ja": "まっすぐ いきます。", "reading": "まっすぐ いきます", "en": "Go straight.", "word_ids": ["w_u8_l2_3"]},
             {"ja": "かどを みぎです。", "reading": "かどを みぎです", "en": "Right at the corner.", "word_ids": ["w_u8_l2_4", "w_u8_l2_1"]},
-            {"ja": "ちかいです。", "reading": "ちかいです", "en": "It is near.", "word_ids": ["w_u8_l2_5"]},
+            {"ja": "ここから ちかいです。", "reading": "ここから ちかいです", "en": "It is close to here.", "word_ids": ["w_u8_l2_5"]},
             {"ja": "とおいです。", "reading": "とおいです", "en": "It is far.", "word_ids": ["w_u8_l2_6"]}
           ],
           "dialogue": [

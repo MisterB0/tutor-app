@@ -281,6 +281,8 @@ class _LessonScreenState extends State<LessonScreen> {
     } else if (ex is PathMatchExercise) {
       _shuffledMatchPairs = List.of(ex.pairs)
         ..shuffle(math.Random(ex.id.hashCode));
+    } else if (ex is PathWordCardsExercise && ex.words.length == 1) {
+      unawaited(JapaneseTts.instance.speak(ex.words.first.writing));
     } else if (ex is PathListenExercise) {
       // The question is the sound, so it plays without a tap.
       unawaited(JapaneseTts.instance.speak(ex.word.writing));
