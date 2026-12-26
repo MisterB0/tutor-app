@@ -43,7 +43,7 @@ Tutor is now two apps in one. Next to the free chat there is a guided **learning
 **AI**
 - **Bring your own AI (optional):** connect OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral, Groq, DeepSeek or any OpenAI-compatible server. Your key is stored encrypted on the phone.
 - **Favorite models:** hold a model to pin it to the top. The model in use is clearly marked.
-- **Speaks your language:** the tutor explains in the language you write in and teaches only Japanese.
+- **Speaks your language:** the tutor explains in the language you write in and teaches only the language you chose.
 - Works with the current Gemma 4 files again, and the stop button really stops the model.
 
 **Design**
@@ -80,6 +80,7 @@ No account and no cloud needed. Once the model is downloaded, you can learn offl
 - **Learner profile:** save your goal, level, grammar focus and common mistakes. The tutor uses these notes to tailor its answers.
 - **Kanji:** the trainer also teaches about 100 kanji of the first level, with stroke order and writing practice. Lessons and flashcards can show words in kanji with the reading above (漢字 switch). Stroke data from [KanjiVG](https://kanjivg.tagaini.net) (CC BY-SA 3.0).
 - **Say it back:** the microphone next to a new word or dialogue line listens once, with the phone's own offline recognition, and shows what it understood.
+- **Four languages to learn:** Japanese, English, Spanish or Korean, chosen at the start or under Menu → More. Each keeps its own chats, cards and progress. The learning path, kana, kanji and dictionary are for Japanese.
 - **Your own cards:** make sets and add, change or delete single cards. Every speaker button has a slow one next to it.
 - **Streaks:** calendar, statistics and a personal goal.
 - **Backup:** Settings saves your progress, cards, quizzes and chats to a file you place yourself, also in a cloud drive, and restores it. API keys and models are not in it.

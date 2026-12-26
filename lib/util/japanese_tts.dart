@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 
-/// Platform channel bridge to Android's built-in Japanese Text-To-Speech engine.
+import '../study/learning_language.dart';
+
+/// Platform channel bridge to Android's built-in Text-To-Speech engine, which
+/// reads in the language being learned.
 class JapaneseTts {
   JapaneseTts._();
 
@@ -23,6 +26,12 @@ class JapaneseTts {
     return false;
   }
 
+  /// Whether [text] is worth reading aloud: for Japanese only its own script,
+  /// otherwise any text.
+  static bool speakable(String text) => LearningLanguage.current.isJapanese
+      ? containsJapanese(text)
+      : text.trim().isNotEmpty;
+
   /// Speaks the given Japanese [text] (kanji, kana, or Japanese word/phrase).
   ///
   /// Returns `true` if speech playback started successfully.
@@ -33,6 +42,7 @@ class JapaneseTts {
       final success = await _channel.invokeMethod<bool>('speak', {
         'text': cleaned,
         'slow': slow,
+        'language': LearningLanguage.current.speechTag,
       });
       return success ?? false;
     } on MissingPluginException {

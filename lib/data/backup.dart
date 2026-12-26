@@ -10,6 +10,7 @@ class Backup {
     required this.schema,
     required this.createdAt,
     required this.tables,
+    this.languages = const {},
     this.files = const {},
   });
 
@@ -17,8 +18,11 @@ class Backup {
   final int schema;
   final DateTime createdAt;
 
-  /// Rows by table name.
+  /// Rows by table name, for Japanese and the settings of the app.
   final Map<String, List<Map<String, Object?>>> tables;
+
+  /// The same for every other language learned, by its code.
+  final Map<String, Map<String, List<Map<String, Object?>>>> languages;
 
   /// Attached pictures by file name, base64 encoded.
   final Map<String, String> files;
@@ -57,6 +61,7 @@ class Backup {
     'schema': schema,
     'created_at': createdAt.millisecondsSinceEpoch,
     'tables': tables,
+    'languages': languages,
     'files': files,
   });
 
@@ -86,25 +91,35 @@ class Backup {
         'This backup was made with a newer version of Tutor. Update the app first.',
       );
     }
-    final parsed = <String, List<Map<String, Object?>>>{};
-    for (final name in tableNames) {
-      final rows = tables[name] ?? const [];
-      if (rows is! List) throw notABackup;
-      parsed[name] = [
-        for (final row in rows)
-          if (row is Map &&
-              row.values.every(
-                (v) => v == null || v is num || v is String,
-              ))
-            Map<String, Object?>.from(row)
-          else
-            throw notABackup,
-      ];
+    Map<String, List<Map<String, Object?>>> parse(Object? tables) {
+      if (tables is! Map) throw notABackup;
+      final parsed = <String, List<Map<String, Object?>>>{};
+      for (final name in tableNames) {
+        final rows = tables[name] ?? const [];
+        if (rows is! List) throw notABackup;
+        parsed[name] = [
+          for (final row in rows)
+            if (row is Map &&
+                row.values.every((v) => v == null || v is num || v is String))
+              Map<String, Object?>.from(row)
+            else
+              throw notABackup,
+        ];
+      }
+      return parsed;
     }
+
+    // Backups from before there were several languages have none.
+    final languages = json['languages'] ?? const <String, Object?>{};
+    if (languages is! Map) throw notABackup;
     return Backup(
       schema: schema,
       createdAt: DateTime.fromMillisecondsSinceEpoch(created),
-      tables: parsed,
+      tables: parse(tables),
+      languages: {
+        for (final MapEntry(:key, :value) in languages.entries)
+          '$key': parse(value),
+      },
       files: {
         if (files is Map)
           for (final MapEntry(:key, :value) in files.entries)

@@ -10,6 +10,7 @@ import android.content.ComponentName
 import kotlinx.coroutines.CancellationException
 import android.view.WindowManager
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
@@ -205,6 +206,7 @@ class MainActivity : FlutterActivity() {
                             tts.speak(
                                 text = text,
                                 slow = call.argument<Boolean>("slow") == true,
+                                languageTag = call.argument<String>("language") ?: "ja-JP",
                                 onError = { err -> mainHandler.post { android.util.Log.w("Tutor", "TTS error: $err") } },
                             )
                             result.success(true)
@@ -387,6 +389,7 @@ class MainActivity : FlutterActivity() {
                     )
                     "openFile" -> openFile(result)
                     "listen" -> speech.listen(call.argument<String>("language").orEmpty(), result)
+                    "downloadSpeech" -> result.success(speech.download(call.argument<String>("language").orEmpty()))
                     "restart" -> restartApp()
                     "reset" -> resetApp(keepModels = call.argument<Boolean>("keepModels") ?: true)
                     else -> result.notImplemented()
@@ -1089,7 +1092,7 @@ class MainActivity : FlutterActivity() {
             return
         }
         if (activeEngine == null || prompt.isNullOrBlank()) {
-            result.success("Japanese learning chat")
+            result.success("")
             return
         }
         scope.launch {
@@ -1098,7 +1101,7 @@ class MainActivity : FlutterActivity() {
                     val titleConversation = activeEngine.createConversation(
                         ConversationConfig(
                             systemInstruction = Contents.of(
-                                "Create a clear, concise title for a Japanese learning chat. Return only 3 to 6 words, with no quotation marks or punctuation.",
+                                "Create a clear, concise title for a language learning chat. Return only 3 to 6 words, with no quotation marks or punctuation.",
                             ),
                         ),
                     )
@@ -1119,24 +1122,36 @@ class MainActivity : FlutterActivity() {
                         titleConversation.close()
                     }
                 }
-                result.success(title.ifBlank { "Japanese learning chat" })
+                result.success(title)
             } catch (error: Throwable) {
                 result.error("title_generation_failed", error.message ?: "Could not create a chat title.", null)
             }
         }
     }
 
+    /** The learned language from the settings; see `LearningLanguage` in Dart. */
+    private fun learningCode(): String = runCatching {
+        SQLiteDatabase.openDatabase(getDatabasePath("tutor_learning.db").absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("SELECT value FROM app_settings WHERE key = 'learning_language'", null).use {
+                if (it.moveToFirst()) it.getString(0) else "ja"
+            }
+        }
+    }.getOrDefault("ja")
+
+    /** The dictionary is Japanese; the profile lives in the learned language's database. */
+    private fun learningTools() = learningCode().let { code ->
+        val japanese = code == "ja"
+        val profile = if (japanese) "tutor_learning.db" else "tutor_learning_$code.db"
+        listOfNotNull(
+            if (japanese) tool(JapaneseDictionaryTool(getDatabasePath("tutor_learning.db").absolutePath)) else null,
+            tool(LearnerProfileTool(getDatabasePath(profile).absolutePath)),
+        )
+    }
+
     private fun createTutorConversation(activeEngine: Engine): Conversation = activeEngine.createConversation(
         ConversationConfig(
             systemInstruction = Contents.of(customSystemPrompt ?: DEFAULT_SYSTEM_PROMPT),
-            tools = if (toolsEnabled) {
-                listOf(
-                    tool(JapaneseDictionaryTool(getDatabasePath("tutor_learning.db").absolutePath)),
-                    tool(LearnerProfileTool(getDatabasePath("tutor_learning.db").absolutePath)),
-                )
-            } else {
-                emptyList()
-            },
+            tools = if (toolsEnabled) learningTools() else emptyList(),
         ),
     )
 

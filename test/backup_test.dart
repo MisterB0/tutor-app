@@ -2,6 +2,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tutor_app/data/backup.dart';
 
 void main() {
+  test('other learning languages travel with the backup', () {
+    final read = Backup.decode(
+      Backup(
+        schema: 11,
+        createdAt: DateTime(2026),
+        tables: const {},
+        languages: const {
+          'ko': {
+            'conversations': [
+              {'id': 'c1'},
+            ],
+          },
+        },
+      ).encode(),
+      maxSchema: 11,
+    );
+    expect(read.languages['ko']!['conversations'], [
+      {'id': 'c1'},
+    ]);
+  });
+
   final backup = Backup(
     schema: 10,
     createdAt: DateTime(2026, 12, 26),

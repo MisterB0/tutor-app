@@ -41,7 +41,7 @@ void main() {
       expect(calls.first.method, equals('speak'));
       expect(
         calls.first.arguments,
-        equals({'text': 'こんにちは', 'slow': false}),
+        equals({'text': 'こんにちは', 'slow': false, 'language': 'ja-JP'}),
       );
       await JapaneseTts.instance.speak('こんにちは', slow: true);
       expect(calls.last.arguments['slow'], isTrue);

@@ -36,6 +36,7 @@ class JapaneseTtsService(context: Context) : TextToSpeech.OnInitListener {
     fun speak(
         text: String,
         slow: Boolean = false,
+        languageTag: String = "ja-JP",
         onStart: (() -> Unit)? = null,
         onDone: (() -> Unit)? = null,
         onError: ((String) -> Unit)? = null,
@@ -46,7 +47,15 @@ class JapaneseTtsService(context: Context) : TextToSpeech.OnInitListener {
             return
         }
 
-        if (!isJapaneseAvailable) {
+        if (languageTag != "ja-JP") {
+            val result = localTts.setLanguage(Locale.forLanguageTag(languageTag))
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                onError?.invoke("No voice for $languageTag is installed on this device.")
+                return
+            }
+            // The next Japanese text has to set the voice again.
+            isJapaneseAvailable = false
+        } else if (!isJapaneseAvailable) {
             val langResult = localTts.setLanguage(Locale.JAPANESE)
             isJapaneseAvailable = langResult != TextToSpeech.LANG_MISSING_DATA &&
                     langResult != TextToSpeech.LANG_NOT_SUPPORTED

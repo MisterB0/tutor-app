@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import '../chat/chat_attachment.dart';
 import 'backup.dart';
 import '../dictionary/japanese_query.dart';
+import '../study/learning_language.dart';
 import '../path/path_models.dart';
 import '../study/spaced_repetition.dart';
 import '../util/streak_stats.dart';
@@ -160,12 +161,34 @@ class LearnerProfileNotes {
 }
 
 class LocalLearningStore {
-  LocalLearningStore._(this._db);
+  LocalLearningStore._(this._db, this._main);
 
   static const int _schemaVersion = 11;
   int get schemaVersion => _schemaVersion;
 
+  /// Chats, cards and progress of the language being learned.
   final Database _db;
+
+  /// The Japanese database, which also holds the settings of the app. The same
+  /// object as [_db] while Japanese is being learned.
+  final Database _main;
+
+  static const _mainFile = 'tutor_learning.db';
+  static String _fileFor(LearningLanguage language) => language.isJapanese
+      ? _mainFile
+      : 'tutor_learning_${language.code}.db';
+
+  /// Settings that describe the learner of one language, not the app.
+  static const _perLanguageSettings = {
+    'learner_goal',
+    'learner_level',
+    'learner_grammar_focus',
+    'learner_recurring_mistakes',
+    'system_prompt',
+  };
+  Database _settingsFor(String key) =>
+      _perLanguageSettings.contains(key) ? _db : _main;
+
   static Future<LocalLearningStore>? _instance;
 
   static Future<LocalLearningStore> open() =>
@@ -176,9 +199,26 @@ class LocalLearningStore {
       });
 
   static Future<LocalLearningStore> _open() async {
+    final main = await _openFile(_mainFile);
+    final row = await main.query(
+      'app_settings',
+      where: 'key = ?',
+      whereArgs: ['learning_language'],
+    );
+    final language = LearningLanguage.fromCode(
+      row.firstOrNull?['value'] as String?,
+    );
+    LearningLanguage.current = language;
+    return LocalLearningStore._(
+      language.isJapanese ? main : await _openFile(_fileFor(language)),
+      main,
+    );
+  }
+
+  static Future<Database> _openFile(String file) async {
     final databasePath = await getDatabasesPath();
-    final db = await openDatabase(
-      p.join(databasePath, 'tutor_learning.db'),
+    return openDatabase(
+      p.join(databasePath, file),
       version: _schemaVersion,
       onCreate: (db, version) async {
         await db.execute('''
@@ -331,7 +371,6 @@ class LocalLearningStore {
         await db.execute('PRAGMA synchronous = NORMAL');
       },
     );
-    return LocalLearningStore._(db);
   }
 
   static int _idCounter = 0;
@@ -363,7 +402,7 @@ class LocalLearningStore {
   }
 
   Future<String?> getSetting(String key) async {
-    final rows = await _db.query(
+    final rows = await _settingsFor(key).query(
       'app_settings',
       columns: ['value'],
       where: 'key = ?',
@@ -376,20 +415,27 @@ class LocalLearningStore {
   /// Reads several settings in one query. Startup needs five values; five
   /// round trips through the platform channel added up to a visible delay.
   Future<Map<String, String>> getSettings(Iterable<String> keys) async {
-    final list = keys.toList();
-    if (list.isEmpty) return const {};
-    final placeholders = List.filled(list.length, '?').join(',');
-    final rows = await _db.query(
-      'app_settings',
-      columns: ['key', 'value'],
-      where: 'key IN ($placeholders)',
-      whereArgs: list,
-    );
-    return {for (final row in rows) '${row['key']}': '${row['value']}'};
+    final byDatabase = <Database, List<String>>{};
+    for (final key in keys) {
+      (byDatabase[_settingsFor(key)] ??= []).add(key);
+    }
+    final settings = <String, String>{};
+    for (final MapEntry(key: database, value: list) in byDatabase.entries) {
+      final rows = await database.query(
+        'app_settings',
+        columns: ['key', 'value'],
+        where: 'key IN (${List.filled(list.length, '?').join(',')})',
+        whereArgs: list,
+      );
+      for (final row in rows) {
+        settings['${row['key']}'] = '${row['value']}';
+      }
+    }
+    return settings;
   }
 
   Future<void> setSetting(String key, String value) async {
-    await _db.insert('app_settings', {
+    await _settingsFor(key).insert('app_settings', {
       'key': key,
       'value': value,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -1271,45 +1317,101 @@ class LocalLearningStore {
 
   /// Everything the learner made, as one backup.
   Future<Backup> createBackup() async {
-    final tables = <String, List<Map<String, Object?>>>{};
-    await _db.transaction((txn) async {
-      for (final name in Backup.tableNames) {
-        tables[name] = await txn.query(name);
-      }
-    });
-    tables['app_settings'] = [
-      for (final row in tables['app_settings']!)
-        if (!Backup.deviceSettings.contains(row['key'])) row,
-    ];
-    final folder = await _attachmentFolder();
     final files = <String, String>{};
-    for (final row in tables['messages']!) {
-      for (final picture in ChatAttachment.listFromJson(
-        row['attachments_json'],
-      )) {
-        final file = File(picture.path);
-        if (p.equals(file.parent.path, folder) && await file.exists()) {
-          files[p.basename(file.path)] = base64Encode(await file.readAsBytes());
+    final folder = await _attachmentFolder();
+    Future<Map<String, List<Map<String, Object?>>>> read(Database db) async {
+      final tables = <String, List<Map<String, Object?>>>{};
+      await db.transaction((txn) async {
+        for (final name in Backup.tableNames) {
+          tables[name] = await txn.query(name);
+        }
+      });
+      tables['app_settings'] = [
+        for (final row in tables['app_settings']!)
+          if (!Backup.deviceSettings.contains(row['key'])) row,
+      ];
+      for (final row in tables['messages']!) {
+        for (final picture in ChatAttachment.listFromJson(
+          row['attachments_json'],
+        )) {
+          final file = File(picture.path);
+          if (p.equals(file.parent.path, folder) && await file.exists()) {
+            files[p.basename(file.path)] = base64Encode(
+              await file.readAsBytes(),
+            );
+          }
         }
       }
+      return tables;
+    }
+
+    final tables = await read(_main);
+    final languages = <String, Map<String, List<Map<String, Object?>>>>{};
+    for (final language in LearningLanguage.values) {
+      if (language.isJapanese) continue;
+      await _withLanguage(
+        language,
+        create: false,
+        (db) async => languages[language.code] = await read(db),
+      );
     }
     return Backup(
       schema: _schemaVersion,
       createdAt: DateTime.now(),
       tables: tables,
+      languages: languages,
       files: files,
     );
   }
 
-  /// Replaces the learner's data with [backup]. All rows or none: a broken
-  /// backup leaves the database as it was.
+  /// Runs [action] on the database of another language than Japanese. Without
+  /// [create] a language never used is skipped.
+  Future<void> _withLanguage(
+    LearningLanguage language,
+    Future<void> Function(Database db) action, {
+    required bool create,
+  }) async {
+    if (language == LearningLanguage.current) return action(_db);
+    final file = _fileFor(language);
+    if (!create &&
+        !await databaseExists(p.join(await getDatabasesPath(), file))) {
+      return;
+    }
+    final db = await _openFile(file);
+    try {
+      await action(db);
+    } finally {
+      await db.close();
+    }
+  }
+
+  /// Replaces the learner's data with [backup]. All rows of a language or none:
+  /// a broken backup leaves that database as it was. A language the backup does
+  /// not know keeps its data.
   Future<void> restoreBackup(Backup backup) async {
     final folder = await _attachmentFolder();
     await Directory(folder).create(recursive: true);
     for (final MapEntry(:key, :value) in backup.files.entries) {
       await File(p.join(folder, key)).writeAsBytes(base64Decode(value));
     }
-    await _db.transaction((txn) async {
+    await _restoreTables(_main, backup.tables, folder);
+    for (final language in LearningLanguage.values) {
+      final tables = backup.languages[language.code];
+      if (language.isJapanese || tables == null) continue;
+      await _withLanguage(
+        language,
+        create: true,
+        (db) => _restoreTables(db, tables, folder),
+      );
+    }
+  }
+
+  static Future<void> _restoreTables(
+    Database db,
+    Map<String, List<Map<String, Object?>>> tables,
+    String folder,
+  ) async {
+    await db.transaction((txn) async {
       final kept = await txn.query(
         'app_settings',
         where: 'key IN (${Backup.deviceSettings.map((_) => '?').join(',')})',
@@ -1326,7 +1428,7 @@ class LocalLearningStore {
             column['name'] as String,
         };
         final batch = txn.batch();
-        for (final row in backup.tables[name] ?? const []) {
+        for (final row in tables[name] ?? const []) {
           if (name == 'app_settings' &&
               Backup.deviceSettings.contains(row['key'])) {
             continue;
@@ -1360,11 +1462,12 @@ class LocalLearningStore {
           ),
       ]);
 
-  Future<void> close() {
+  Future<void> close() async {
     // Drop the cached singleton so a later open() does not return this closed
     // database instance.
     _instance = null;
-    return _db.close();
+    if (_db != _main) await _db.close();
+    await _main.close();
   }
 
   static Future<void> _createKanaProgress(DatabaseExecutor db) async {

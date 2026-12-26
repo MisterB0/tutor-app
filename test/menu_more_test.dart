@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tutor_app/screens/menu_screen.dart';
 import 'package:tutor_app/screens/statistics_screen.dart';
+import 'package:tutor_app/study/learning_language.dart';
 import 'package:tutor_app/theme/app_theme.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
@@ -11,7 +12,7 @@ Widget _wrap(Widget child) => MaterialApp(
 );
 
 void main() {
-  testWidgets('More folds out the statistics', (tester) async {
+  testWidgets('More folds out statistics and the language to learn', (tester) async {
     final selected = <String>[];
     await tester.pumpWidget(
       _wrap(
@@ -29,9 +30,30 @@ void main() {
 
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.text('Past Chats')).dy, past + 38);
+    expect(tester.getTopLeft(find.text('Past Chats')).dy, past + 76);
     await tester.tap(find.text('Statistics'));
-    expect(selected, ['statistics']);
+    await tester.tap(find.text('Language to learn'));
+    expect(selected, ['statistics', 'learning_language']);
+  });
+
+  testWidgets('other languages have no dictionary or kana trainer', (
+    tester,
+  ) async {
+    LearningLanguage.current = LearningLanguage.korean;
+    addTearDown(() => LearningLanguage.current = LearningLanguage.japanese);
+    await tester.pumpWidget(
+      _wrap(
+        MenuScreen(
+          onClose: () {},
+          onSelect: (_) {},
+          pastChats: const [],
+          onOpenChat: (_) {},
+        ),
+      ),
+    );
+    expect(find.text('Dictionary'), findsNothing);
+    expect(find.text('Kana & Kanji'), findsNothing);
+    expect(find.text('Flashcards'), findsOneWidget);
   });
 
   testWidgets('the statistics page opens before the path has loaded', (

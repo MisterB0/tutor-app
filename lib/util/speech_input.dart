@@ -14,6 +14,21 @@ abstract final class SpeechInput {
       }) ??
       const [];
 
+  /// Asks Android to fetch the offline pack for [languageTag]. False when this
+  /// phone cannot be asked.
+  static Future<bool> download(String languageTag) async {
+    try {
+      return await _channel.invokeMethod<bool>('downloadSpeech', {
+            'language': languageTag,
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// True when one of [heard] is [expected], ignoring punctuation, spaces and
   /// whether the recognizer wrote kana or kanji.
   static bool matches(String expected, List<String> heard) {

@@ -1,4 +1,5 @@
 // ignore: deprecated_member_use
+import '../study/learning_language.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
@@ -52,8 +53,11 @@ class _MenuScreenState extends State<MenuScreen> {
     final motion = MediaQuery.of(context).disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 320);
+    // Dictionary and the kana trainer exist for Japanese only.
+    final japanese = LearningLanguage.current.isJapanese;
+    final up = japanese ? 0.0 : 76.0;
     // Everything below "More" makes room for the entries that fold out.
-    final shift = _moreOpen ? 38.0 : 0.0;
+    final shift = _moreOpen ? 76.0 : 0.0;
     Widget moving({
       required double top,
       double? left,
@@ -62,7 +66,7 @@ class _MenuScreenState extends State<MenuScreen> {
     }) => AnimatedPositioned(
       duration: motion,
       curve: Curves.easeInOutCubicEmphasized,
-      top: top + shift,
+      top: top + shift - up,
       left: left,
       right: right,
       child: child,
@@ -86,6 +90,7 @@ class _MenuScreenState extends State<MenuScreen> {
           label: l10n.t('New Chat'),
           onTap: () => onSelect('new_chat'),
         ),
+        if (japanese) ...[
         _MenuAction(
           top: 98,
           icon: 'assets/icons/book_open_alt.svg',
@@ -107,8 +112,9 @@ class _MenuScreenState extends State<MenuScreen> {
           label: l10n.t('Kana & Kanji'),
           onTap: () => onSelect('kana'),
         ),
+        ],
         _MenuAction(
-          top: 174,
+          top: 174 - up,
           icon: 'assets/icons/order.svg',
           iconWidth: 26,
           label: l10n.t('Flashcards'),
@@ -119,7 +125,7 @@ class _MenuScreenState extends State<MenuScreen> {
         ),
         Positioned(
           left: 25,
-          top: 213,
+          top: 213 - up,
           child: GestureDetector(
             onTap: () {
               Haptics.select();
@@ -138,7 +144,7 @@ class _MenuScreenState extends State<MenuScreen> {
         ),
         Positioned(
           left: 56,
-          top: 215,
+          top: 215 - up,
           child: _MenuLabel(
             l10n.t('Quizzes'),
             onTap: () => onSelect('quizzes'),
@@ -146,7 +152,7 @@ class _MenuScreenState extends State<MenuScreen> {
         ),
         Positioned(
           left: 23,
-          top: 257,
+          top: 257 - up,
           child: GestureDetector(
             onTap: () {
               Haptics.select();
@@ -180,12 +186,12 @@ class _MenuScreenState extends State<MenuScreen> {
         ),
         Positioned(
           left: 56,
-          top: 250,
+          top: 250 - up,
           child: _MenuLabel(l10n.t('More'), onTap: _toggleMore),
         ),
         Positioned(
           left: 23,
-          top: 288,
+          top: 288 - up,
           child: IgnorePointer(
             ignoring: !_moreOpen,
             child: ExcludeSemantics(
@@ -214,6 +220,38 @@ class _MenuScreenState extends State<MenuScreen> {
                         _MenuText(l10n.t('Statistics')),
                       ],
                     ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 23,
+          top: 326 - up,
+          child: IgnorePointer(
+            ignoring: !_moreOpen,
+            child: ExcludeSemantics(
+              excluding: !_moreOpen,
+              child: AnimatedOpacity(
+                duration: motion,
+                opacity: _moreOpen ? 1 : 0,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    Haptics.select();
+                    onSelect('learning_language');
+                  },
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.translate_rounded,
+                        size: 24,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 9),
+                      _MenuText(l10n.t('Language to learn')),
+                    ],
                   ),
                 ),
               ),

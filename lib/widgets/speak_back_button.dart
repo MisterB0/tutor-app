@@ -29,6 +29,7 @@ class _SpeakBackButtonState extends State<SpeakBackButton> {
     Haptics.tap();
     setState(() => _listening = true);
     String message;
+    var missingPack = false;
     try {
       final heard = await SpeechInput.listen(widget.language);
       message = heard.isEmpty
@@ -37,6 +38,7 @@ class _SpeakBackButtonState extends State<SpeakBackButton> {
           ? l10n.t('Sounds right!')
           : l10n.t('I heard: {text}', {'text': heard.first});
     } on PlatformException catch (error) {
+      missingPack = error.code == 'language';
       message = l10n.t(switch (error.code) {
         'nothing' => 'I did not hear anything. Try again.',
         'denied' => 'Allow the microphone to repeat words.',
@@ -51,7 +53,38 @@ class _SpeakBackButtonState extends State<SpeakBackButton> {
     setState(() => _listening = false);
     messenger
       ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: Duration(seconds: missingPack ? 10 : 4),
+          persist: false,
+          action: missingPack
+              ? SnackBarAction(
+                  label: l10n.t('Download'),
+                  onPressed: () =>
+                      unawaited(_download(messenger, l10n)),
+                )
+              : null,
+        ),
+      );
+  }
+
+  Future<void> _download(
+    ScaffoldMessengerState messenger,
+    AppLocalizations l10n,
+  ) async {
+    final started = await SpeechInput.download(widget.language);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          l10n.t(
+            started
+                ? 'Android is downloading the speech pack. Try again in a moment.'
+                : 'Add the language in the voice input settings of your phone.',
+          ),
+        ),
+      ),
+    );
   }
 
   @override

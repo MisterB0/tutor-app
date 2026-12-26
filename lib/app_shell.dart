@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
+import 'widgets/learning_language_sheet.dart';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -18,6 +19,8 @@ import 'ai/model_router.dart';
 import 'chat/chat_attachment.dart';
 import 'chat/answer_check.dart';
 import 'chat/chat_language.dart';
+import 'chat/tutor_prompts.dart';
+import 'study/learning_language.dart';
 import 'chat/chat_message.dart';
 import 'chat/streaming_text_controller.dart';
 import 'data/attachment_picker.dart';
@@ -359,7 +362,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         await store.dropPathContent();
         await store.setSetting('path_content_language', contentLanguage);
       }
-      _writtenCurriculum = await _loadPathCurriculum(contentLanguage);
+      // The path teaches Japanese only.
+      _writtenCurriculum = LearningLanguage.current.isJapanese
+          ? await _loadPathCurriculum(contentLanguage)
+          : null;
       final pathCurriculum = _writtenCurriculum == null
           ? null
           : pacePath(
@@ -415,7 +421,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       setState(() {
         _store = store;
         _learnerProfile = loadedProfile;
-        _homeMode = pathPreferences.homeMode;
+        _homeMode = LearningLanguage.current.isJapanese
+            ? pathPreferences.homeMode
+            : HomeMode.chat;
         _pathPreferences = pathPreferences;
         _pathCurriculum = pathCurriculum;
         _pathSnapshot = pathSnapshot;
@@ -1083,7 +1091,30 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _openTool('Statistics');
         unawaited(_refreshPath());
         return;
+      case 'learning_language':
+        unawaited(_switchLearningLanguage());
+        return;
     }
+  }
+
+  /// Everything on screen belongs to one language, so the app restarts into
+  /// the other one.
+  Future<void> _switchLearningLanguage() async {
+    final store = _store;
+    if (store == null) return;
+    final language = await showLearningLanguageSheet(context);
+    if (language == null || language == LearningLanguage.current) return;
+    await _restartInto(language);
+  }
+
+  Future<void> _restartInto(LearningLanguage language) async {
+    final store = _store;
+    if (store == null) return;
+    _stopGeneration();
+    await _withoutLessonJobs(
+      () => store.setSetting('learning_language', language.code),
+    );
+    await const BackupFiles().restartApp();
   }
 
   /// Opens the searchable chat list above the current page.
@@ -1524,7 +1555,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     String? basePrompt,
   }) async {
     final rawBase =
-        '$chatLanguageRule\n\n${(basePrompt ?? _systemPrompt).trim()}';
+        '${chatLanguageRule()}\n\n${(basePrompt ?? _systemPrompt).trim()}';
     if (store == null) return rawBase;
 
     final snapshot = await store.getVocabularySnapshot();
@@ -1942,16 +1973,8 @@ ${profileLines.join('\n')}
   bool _hasUsableActivity(Map<String, dynamic>? payload, String? toolName) =>
       hasUsableActivity(payload, toolName);
 
-  static const _defaultSystemPrompt =
-      '''You are Tutor, a patient and practical Japanese language tutor. Adapt explanations to the learner's apparent level and keep the conversation encouraging, clear, and useful.
-
-Teach Japanese accurately. When relevant, include kanji, kana reading, romaji only when it helps, and a natural English meaning. Explain nuance, politeness, and grammar briefly. Do not present uncertain claims as facts; say when context is needed.
-
-For Japanese vocabulary lookup requests, use the searchJapaneseDictionary tool before answering. Distinguish dictionary results from your own explanation, and do not invent dictionary entries. For requests to create quizzes or flashcards, follow the requested format exactly and make the material level-appropriate. You also have access to the updateLearnerProfile tool to update the learner's profile (targetGoal, currentLevel, grammarFocus, recurringMistakes) when you observe new information about what the learner knows, their goals, focus areas, or recurring mistakes.
-
-Prefer concise answers with examples. Correct learner errors kindly and explain the correction. Ask one focused follow-up question only when it would help the learner continue.
-
-Talk like a good friend, not like a formal teacher: warm, relaxed and encouraging. In every language that has a formal and an informal "you", always use the informal one.''';
+  static String get _defaultSystemPrompt =>
+      TutorPrompts.system(LearningLanguage.current);
 
   void _openMenu() {
     Haptics.tap();
@@ -2044,7 +2067,7 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
     }
     // An image alone is a complete message; give the model a useful question.
     final prompt = typed.isEmpty
-        ? 'Look at the image I attached and help me understand the Japanese in it.'
+        ? TutorPrompts.imageQuestion(LearningLanguage.current)
         : typed;
     final imagePaths = attachments
         .map((attachment) => attachment.path)
@@ -2405,10 +2428,10 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
 
   String _promptForTool(String prompt, String? toolName) {
     if (toolName == 'Flashcards') {
-      return 'Create 10 useful Japanese study flashcards for this request: "$prompt". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short set name","cards":[{"front":"Japanese word or phrase","back":"kana reading — meaning"}]}. Write the title and the meanings in the language of the request. Keep each side concise and accurate.';
+      return TutorPrompts.flashcards(LearningLanguage.current, prompt);
     }
     if (toolName == 'Quizzes') {
-      return 'Create a beginner-friendly Japanese multiple-choice quiz for this request: "$prompt". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short quiz name","questions":[{"question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"..."}]}. Create 5 questions. Write the title, questions and explanations in the language of the request. answerIndex must be a zero-based index into the options array.';
+      return TutorPrompts.quiz(LearningLanguage.current, prompt);
     }
     return prompt +
         chatLanguageReminder([
@@ -2442,6 +2465,7 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
       return 'Flashcards';
     }
     if (lower.contains('quiz') || lower.contains('quizzes')) return 'Quizzes';
+    if (!LearningLanguage.current.isJapanese) return null;
     final includesJapanese = RegExp(
       r'[\u3040-\u30ff\u3400-\u9fff]',
     ).hasMatch(prompt);
@@ -2657,6 +2681,8 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
                             ? OnboardingScreen(
                                 key: const ValueKey('onboarding'),
                                 onComplete: _finishOnboarding,
+                                onLearningLanguage: (language) =>
+                                    unawaited(_restartInto(language)),
                                 onSkip: _completeOnboarding,
                                 runMiniBenchmark: _runtime.runMiniBenchmark,
                                 initialModelId: _selectedModel,

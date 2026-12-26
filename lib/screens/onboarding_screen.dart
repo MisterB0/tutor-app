@@ -1,4 +1,6 @@
 // ignore: deprecated_member_use
+import '../study/learning_language.dart';
+import '../widgets/learning_language_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../ai/local_model_runtime.dart';
@@ -10,6 +12,7 @@ import '../widgets/reminder_rows.dart';
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     required this.onComplete,
+    required this.onLearningLanguage,
     required this.onSkip,
     required this.runMiniBenchmark,
     required this.initialModelId,
@@ -20,6 +23,9 @@ class OnboardingScreen extends StatefulWidget {
   });
 
   final ValueChanged<String> onComplete;
+
+  /// Another language was picked on the first page; the app restarts into it.
+  final ValueChanged<LearningLanguage> onLearningLanguage;
   final VoidCallback onSkip;
   final Future<DeviceBenchmark> Function() runMiniBenchmark;
   final String initialModelId;
@@ -46,23 +52,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.initState();
     _selectedModelId = widget.initialModelId;
     if (widget.startOnModelPage) {
-      _page = _slides.length;
+      _page = _modelPage;
       _runBenchmark();
     }
     _controller = PageController(initialPage: _page);
   }
 
+  /// The first page asks for the language, then the slides, then the model.
+  static int get _modelPage => _slides.length + 1;
+
   static const _slides = <({IconData icon, String title, String body})>[
     (
       icon: Icons.auto_awesome_rounded,
       title: 'Welcome to Tutor',
-      body: 'Your personal space to learn Japanese, one useful step at a time.',
+      body: 'Your personal space to learn a language, one useful step at a time.',
     ),
     (
       icon: Icons.chat_bubble_outline_rounded,
       title: 'Learn by asking',
       body:
-          'Ask questions in English or Japanese. Tutor explains words, grammar, and everyday expressions.',
+          'Ask questions in your own language. Tutor explains words, grammar, and everyday expressions.',
     ),
     (
       icon: Icons.style_rounded,
@@ -85,7 +94,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _next() {
-    if (_page == _slides.length) {
+    if (_page == _modelPage) {
       widget.onComplete(_selectedModelId ?? ModelCatalog.gemma4E2b.id);
       return;
     }
@@ -129,6 +138,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String _memoryLabel(BuildContext context, int megabytes) => megabytes <= 0
       ? context.l10n.t('Checking memory…')
       : '${(megabytes / 1024).toStringAsFixed(1)} GB';
+
+  Widget _buildLanguageChoice() => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            context.l10n.t('What do you want to learn?'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: context.scheme.primary,
+              fontSize: 28,
+              height: 1.15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 24),
+          LearningLanguageList(
+            selected: LearningLanguage.current,
+            onSelected: (language) {
+              if (language != LearningLanguage.current) {
+                widget.onLearningLanguage(language);
+              }
+            },
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _buildModelRecommendation() {
     final benchmark = _benchmark;
@@ -270,7 +309,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final recommendationPage = _page == _slides.length;
+    final recommendationPage = _page == _modelPage;
     final scheme = context.scheme;
     return ColoredBox(
       color: scheme.surface,
@@ -285,7 +324,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   onPressed: widget.canSkipModel
                       ? widget.onSkip
                       : () => _controller.animateToPage(
-                          _slides.length,
+                          _modelPage,
                           duration: const Duration(milliseconds: 360),
                           curve: Curves.easeOutCubic,
                         ),
@@ -303,16 +342,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(
               child: PageView.builder(
                 controller: _controller,
-                itemCount: _slides.length + 1,
+                itemCount: _modelPage + 1,
                 onPageChanged: (index) {
                   setState(() => _page = index);
-                  if (index == _slides.length) _runBenchmark();
+                  if (index == _modelPage) _runBenchmark();
                 },
                 itemBuilder: (context, index) {
-                  if (index == _slides.length) {
+                  if (index == _modelPage) {
                     return _buildModelRecommendation();
                   }
-                  final slide = _slides[index];
+                  if (index == 0) return _buildLanguageChoice();
+                  final slide = _slides[index - 1];
                   // Scrolls on small screens, centred otherwise.
                   return Center(
                     child: SingleChildScrollView(
@@ -370,7 +410,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
-                _slides.length + 1,
+                _modelPage + 1,
                 (index) => AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   margin: const EdgeInsets.symmetric(horizontal: 4),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import '../study/learning_language.dart';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -412,7 +413,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     if (_flipped) {
       final card = _queue[_index];
       final back = '${card['back']}';
-      _speak(JapaneseTts.containsJapanese(back) ? back : '${card['front']}');
+      _speak(
+        LearningLanguage.current.isJapanese &&
+                JapaneseTts.containsJapanese(back)
+            ? back
+            : '${card['front']}',
+      );
     }
     _flip.animateWith(
       SpringSimulation(_spring, _flip.value, _flipped ? 1 : 0, _flip.velocity),
@@ -425,9 +431,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
 
   /// Reads only the Japanese parts; the meaning is not for a Japanese voice.
   void _speak(String text) {
-    final japanese = _japaneseRuns.allMatches(text).map((m) => m[0]).join('、');
-    if (JapaneseTts.containsJapanese(japanese)) {
-      unawaited(JapaneseTts.instance.speak(japanese));
+    // A Japanese voice gets only the Japanese parts of a card.
+    final spoken = LearningLanguage.current.isJapanese
+        ? _japaneseRuns.allMatches(text).map((m) => m[0]).join('、')
+        : text;
+    if (JapaneseTts.speakable(spoken)) {
+      unawaited(JapaneseTts.instance.speak(spoken));
     }
   }
 
@@ -952,7 +961,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
             const SizedBox(height: 10),
             Text(
               context.l10n.t(
-                'Ask Tutor in the chat to create a flashcard set, or add words from the Dictionary. They will show up here.',
+                LearningLanguage.current.isJapanese
+                    ? 'Ask Tutor in the chat to create a flashcard set, or add words from the Dictionary. They will show up here.'
+                    : 'Ask Tutor in the chat to create a flashcard set. It will show up here.',
               ),
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -1538,14 +1549,17 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
                       ),
                     ),
                     const Spacer(),
-                    if (JapaneseTts.containsJapanese(text))
+                    // The back is the meaning, which the learned voice cannot read.
+                    if (JapaneseTts.speakable(text) &&
+                        (LearningLanguage.current.isJapanese || !isBack))
                       IconButton(
                         onPressed: () => _speak(text),
                         tooltip: context.l10n.t('Read aloud'),
                         color: foreground,
                         icon: const Icon(Icons.volume_up_rounded, size: 28),
                       ),
-                    if (JapaneseTts.containsJapanese(text))
+                    if (JapaneseTts.speakable(text) &&
+                        (LearningLanguage.current.isJapanese || !isBack))
                       SlowSpeakButton(text, small: true),
                   ],
                 ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../study/learning_language.dart';
 import 'external_api.dart';
 import 'local_model_runtime.dart';
 
@@ -151,9 +152,9 @@ class ModelRouter implements LocalModelRuntime {
         .chat(
           model: parseExternalModel(id).model,
           messages: [
-            const ExternalChatMessage(
+            ExternalChatMessage(
               'system',
-              'Create a clear, concise title for a Japanese learning chat. '
+              'Create a clear, concise title for a ${LearningLanguage.current.englishName} learning chat. '
                   'Return only 3 to 6 words, with no quotation marks or '
                   'punctuation.',
             ),

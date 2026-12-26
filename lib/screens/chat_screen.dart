@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
+import '../study/learning_language.dart';
 import '../chat/chat_message.dart';
 import '../chat/japanese_links.dart';
 import '../chat/streaming_text_controller.dart';
@@ -166,7 +167,7 @@ class _ChatScreenState extends State<ChatScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '学んでみよう！',
+                  LearningLanguage.current.greeting,
                   style: TextStyle(
                     color: scheme.primary,
                     fontSize: 20,

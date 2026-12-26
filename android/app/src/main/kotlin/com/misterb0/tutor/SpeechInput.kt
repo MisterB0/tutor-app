@@ -32,6 +32,24 @@ class SpeechInput(private val activity: Activity) {
         }
     }
 
+    /**
+     * Asks Android for the offline pack of [languageTag]; the system confirms with the learner.
+     * False before Android 13, which cannot be asked from an app.
+     */
+    fun download(languageTag: String): Boolean {
+        if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)) return false
+        cancel()
+        // Kept until the next listen: destroying it at once could drop the request.
+        recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity).also {
+            it.triggerModelDownload(request(languageTag))
+        }
+        return true
+    }
+
+    private fun request(languageTag: String) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
+
     fun onPermissionResult(granted: Boolean) {
         if (result == null) return
         if (granted) start() else fail("denied")
@@ -81,9 +99,7 @@ class SpeechInput(private val activity: Activity) {
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         speech.startListening(
-            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+            request(language)
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
         )

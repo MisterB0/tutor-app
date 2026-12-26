@@ -2,6 +2,8 @@
 /// optional second pass by the model itself.
 library;
 
+import '../study/learning_language.dart';
+
 /// A word in kanji followed by its reading in brackets, like 学生 (がくせい).
 /// The word must not follow other Japanese: in お水 (おみず) the match would
 /// only be 水.
@@ -37,8 +39,8 @@ String _hiragana(String kana) => String.fromCharCodes(
 );
 
 /// Sent after an answer, in the same conversation.
-const String reviewPrompt =
-    '(Check your last answer for mistakes in the Japanese, the readings, the meanings and the logic. If there is no mistake, reply with exactly: OK. Otherwise reply with the whole corrected answer, in the same language, and nothing else.)';
+String get reviewPrompt =>
+    '(Check your last answer for mistakes in the ${LearningLanguage.current.englishName}, the readings, the meanings and the logic. If there is no mistake, reply with exactly: OK. Otherwise reply with the whole corrected answer, in the same language, and nothing else.)';
 
 /// The answer to keep after the review: [reply] when it is a full corrected
 /// answer, otherwise [answer].

@@ -1,3 +1,4 @@
+import '../study/learning_language.dart';
 import '../chat/chat_message.dart';
 
 /// Utility for token estimation, dynamic context compression thresholding,
@@ -133,12 +134,12 @@ class ContextCompressor {
       buffer.write('Recent learner topics: ${recentTopics.join('; ')}\n');
     }
     if (recentVocab.isNotEmpty) {
-      buffer.write('Japanese terms covered: ${recentVocab.join('、')}');
+      buffer.write('${LearningLanguage.current.englishName} terms covered: ${recentVocab.join('、')}');
     }
 
     final summary = buffer.toString().trim();
     if (summary.isEmpty) {
-      return 'Learner engaged in Japanese dialogue practice.';
+      return 'Learner engaged in ${LearningLanguage.current.englishName} dialogue practice.';
     }
     return summary.length > maxSummaryChars
         ? '${summary.substring(0, maxSummaryChars)}…'
@@ -172,7 +173,7 @@ class ContextCompressor {
 
     final transcriptSection = transcript.isEmpty
         ? ''
-        : 'Continue this existing Japanese-learning chat. Here is its recent transcript:\n$transcript\n\n';
+        : 'Continue this existing ${LearningLanguage.current.englishName}-learning chat. Here is its recent transcript:\n$transcript\n\n';
 
     return '$summarySection${transcriptSection}New request:\n$modelPrompt';
   }
