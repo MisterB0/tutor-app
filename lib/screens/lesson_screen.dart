@@ -23,6 +23,8 @@ import '../widgets/expressive_components.dart';
 import '../widgets/feedback_bar.dart';
 import '../widgets/page_morph.dart';
 import '../widgets/practice_frame.dart';
+import '../path/furigana.dart';
+import '../widgets/japanese_text.dart';
 import '../widgets/quiz_widgets.dart';
 import '../widgets/result_view.dart';
 
@@ -239,6 +241,7 @@ class _LessonScreenState extends State<LessonScreen> {
   Future<void> _loadPreferences() async {
     try {
       final prefs = await widget.store.loadPathPreferences();
+      if (mounted) setState(() => Furigana.enabled = prefs.showKanji);
       // A quick tap on the Romaji chip wins over the stored value.
       if (mounted && !_romajiToggled) {
         setState(() => _showRomaji = prefs.showRomaji);
@@ -260,6 +263,23 @@ class _LessonScreenState extends State<LessonScreen> {
         final prefs = await widget.store.loadPathPreferences();
         await widget.store.savePathPreferences(
           prefs.copyWith(showRomaji: newSetting),
+        );
+      } catch (_) {
+        // Preference persistence is best-effort.
+      }
+    });
+  }
+
+  void _toggleKanji() {
+    Haptics.tap();
+    final enabled = !Furigana.enabled;
+    setState(() => Furigana.enabled = enabled);
+    // Queued behind the Romaji saves, as both rewrite the preferences.
+    _romajiSaveQueue = _romajiSaveQueue.then((_) async {
+      try {
+        final prefs = await widget.store.loadPathPreferences();
+        await widget.store.savePathPreferences(
+          prefs.copyWith(showKanji: enabled),
         );
       } catch (_) {
         // Preference persistence is best-effort.
@@ -414,6 +434,22 @@ class _LessonScreenState extends State<LessonScreen> {
         stepKey: ValueKey('step_${_currentIndex}_${exercise.id}'),
         showRomaji: _showRomaji,
         onRomajiToggle: _toggleRomaji,
+        headerChips: [
+          FilterChip(
+            label: const Text('漢字'),
+            selected: Furigana.enabled,
+            showCheckmark: false,
+            tooltip: context.l10n.t('Show kanji'),
+            selectedColor: Theme.of(context).colorScheme.primary,
+            labelStyle: TextStyle(
+              color: Furigana.enabled
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w800,
+            ),
+            onSelected: (_) => _toggleKanji(),
+          ),
+        ],
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(ExpressiveMetrics.pageHorizontal),
           child: Column(
@@ -810,7 +846,7 @@ class _LessonScreenState extends State<LessonScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                JapaneseText(
                                   word.writing,
                                   style: TextStyle(
                                     fontSize: 20,
@@ -1201,7 +1237,7 @@ class _LessonScreenState extends State<LessonScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: Text(
+                                child: JapaneseText(
                                   '${line.speaker}: ${line.ja}',
                                   style: TextStyle(
                                     fontSize: 16,

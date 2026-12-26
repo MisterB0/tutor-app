@@ -11,6 +11,7 @@ import '../l10n/app_localizations.dart';
 import '../study/spaced_repetition.dart';
 import '../theme/app_theme.dart';
 import '../util/japanese_tts.dart';
+import '../widgets/japanese_text.dart';
 import '../widgets/quiz_widgets.dart';
 import '../widgets/text_fields_dialog.dart';
 import '../widgets/expressive_components.dart';
@@ -1551,7 +1552,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
                 Expanded(
                   child: Center(
                     child: SingleChildScrollView(
-                      child: Text(
+                      child: JapaneseText(
                         text,
                         textAlign: TextAlign.center,
                         style: TextStyle(

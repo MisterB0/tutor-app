@@ -27,6 +27,7 @@ import 'data/local_learning_store.dart';
 import 'data/network_status.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_controller.dart';
+import 'path/furigana.dart';
 import 'path/curriculum.dart';
 import 'path/path_job_runner.dart';
 import 'path/path_mastery.dart';
@@ -313,9 +314,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'learner_grammar_focus',
         'learner_recurring_mistakes',
         'home_mode',
-        'path_start_unit',
-        'path_interests',
-        'path_placement_done',
+        ...PathPreferences.settingKeys,
         'path_kana_marks_added',
         'path_paced',
         'path_kana_reviews',
@@ -349,6 +348,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       final streakCount = await store.currentStreak();
       StartupTrace.mark('streak');
       final pathPreferences = PathPreferences.fromSettings(settings);
+      // Flashcards follow the lessons' kanji switch.
+      Furigana.enabled = pathPreferences.showKanji;
       final contentLanguage = _contentLanguage(
         AppLanguage.fromCode(await store.getSetting('language')),
       );

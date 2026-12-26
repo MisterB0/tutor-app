@@ -15,6 +15,7 @@ class PathPreferences {
     this.interests = const [],
     this.placementDone = false,
     this.showRomaji = true,
+    this.showKanji = false,
   });
 
   final HomeMode homeMode;
@@ -25,18 +26,23 @@ class PathPreferences {
   final bool placementDone;
   final bool showRomaji;
 
+  /// Kanji with readings instead of kana alone.
+  final bool showKanji;
+
   PathPreferences copyWith({
     HomeMode? homeMode,
     String? startUnitId,
     List<String>? interests,
     bool? placementDone,
     bool? showRomaji,
+    bool? showKanji,
   }) => PathPreferences(
     homeMode: homeMode ?? this.homeMode,
     startUnitId: startUnitId ?? this.startUnitId,
     interests: interests ?? this.interests,
     placementDone: placementDone ?? this.placementDone,
     showRomaji: showRomaji ?? this.showRomaji,
+    showKanji: showKanji ?? this.showKanji,
   );
 
   static PathPreferences fromSettings(Map<String, String> settings) {
@@ -53,6 +59,7 @@ class PathPreferences {
       interests: interests,
       placementDone: settings['path_placement_done'] == '1',
       showRomaji: settings['path_show_romaji'] != '0',
+      showKanji: settings['path_show_kanji'] == '1',
     );
   }
 
@@ -62,6 +69,7 @@ class PathPreferences {
     'path_interests': interests.join(','),
     'path_placement_done': placementDone ? '1' : '0',
     'path_show_romaji': showRomaji ? '1' : '0',
+    'path_show_kanji': showKanji ? '1' : '0',
   };
 
   static const List<String> settingKeys = [
@@ -70,6 +78,7 @@ class PathPreferences {
     'path_interests',
     'path_placement_done',
     'path_show_romaji',
+    'path_show_kanji',
   ];
 }
 

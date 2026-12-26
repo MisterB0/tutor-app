@@ -4,6 +4,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'japanese_text.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../util/japanese_tts.dart';
@@ -176,7 +177,7 @@ class QuizPromptCard extends StatelessWidget {
               ),
             if (text != null) ...[
               if (label != null) const SizedBox(height: 14),
-              Text(
+              JapaneseText(
                 text,
                 style: TextStyle(
                   color: scheme.onPrimary,
