@@ -73,12 +73,15 @@ abstract final class KanaSessionManager {
     required KanaScript script,
     required Map<String, KanaProgress> progressMap,
   }) {
-    final unlocked = <String>{'a'};
+    final unlocked = <String>{};
     final ratios = <String, double>{};
     var chainOpen = true;
 
-    for (var i = 0; i < KanaData.rows.length; i++) {
-      final row = KanaData.rows[i];
+    final rows = KanaData.rowsFor(script);
+    // The first row of every script is open.
+    unlocked.add(rows.first.id);
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
       final kanaInRow = KanaData.forRow(row.id, script);
       if (kanaInRow.isEmpty) continue;
 
@@ -93,8 +96,8 @@ abstract final class KanaSessionManager {
       ratios[row.id] = ratio;
 
       if (!chainOpen) continue;
-      if (ratio >= unlockThreshold && i + 1 < KanaData.rows.length) {
-        unlocked.add(KanaData.rows[i + 1].id);
+      if (ratio >= unlockThreshold && i + 1 < rows.length) {
+        unlocked.add(rows[i + 1].id);
       } else if (ratio < unlockThreshold) {
         chainOpen = false;
       }
@@ -134,10 +137,14 @@ abstract final class KanaSessionManager {
 
     final sessionItems = <KanaSessionItem>[];
 
+    // A kanji reading fits several characters, so kanji are not asked by ear.
+    final types = [
+      for (final type in KanaQuestionType.values)
+        if (script != KanaScript.kanji || type != KanaQuestionType.audioToChar)
+          type,
+    ];
     for (final target in items) {
-      final type = KanaQuestionType.values[rand.nextInt(
-        KanaQuestionType.values.length,
-      )];
+      final type = types[rand.nextInt(types.length)];
 
       final isCharTarget =
           type == KanaQuestionType.romajiToChar ||

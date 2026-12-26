@@ -104,7 +104,7 @@ class _MenuScreenState extends State<MenuScreen> {
               height: 1,
             ),
           ),
-          label: l10n.t('Kana Trainer'),
+          label: l10n.t('Kana & Kanji'),
           onTap: () => onSelect('kana'),
         ),
         _MenuAction(

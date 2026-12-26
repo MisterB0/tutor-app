@@ -50,14 +50,19 @@ abstract final class KanaStrokes {
   static Future<void> load() async {
     if (_rawStrokes != null) return;
     try {
-      final jsonString = await rootBundle.loadString('assets/kana/strokes.json');
-      final map = jsonDecode(jsonString) as Map<String, dynamic>;
-      _rawStrokes = map.map(
-        (key, value) => MapEntry(
-          key,
-          (value as List<dynamic>).map((e) => e.toString()).toList(),
-        ),
-      );
+      final strokes = <String, List<String>>{};
+      for (final file in const ['strokes.json', 'kanji_strokes.json']) {
+        // Decoded here: loadString hands large files to another isolate,
+        // which widget tests never wait for.
+        final bytes = await rootBundle.load('assets/kana/$file');
+        final map =
+            jsonDecode(utf8.decode(Uint8List.sublistView(bytes)))
+                as Map<String, dynamic>;
+        for (final MapEntry(:key, :value) in map.entries) {
+          strokes[key] = [for (final path in value as List<dynamic>) '$path'];
+        }
+      }
+      _rawStrokes = strokes;
     } catch (_) {
       _rawStrokes = {};
     }

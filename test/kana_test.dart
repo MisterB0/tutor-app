@@ -290,7 +290,7 @@ void main() {
       for (final id in AppThemeId.values) {
         for (final brightness in Brightness.values) {
           await _pumpKanaScreen(tester, theme: AppThemes.build(id, brightness));
-          expect(find.text('Kana Trainer'), findsOneWidget);
+          expect(find.text('Kana & Kanji'), findsOneWidget);
           expect(find.textContaining('A-Row'), findsOneWidget);
           expect(find.textContaining('Hiragana Mastery'), findsOneWidget);
           expect(
@@ -418,7 +418,7 @@ void main() {
       await tester.tap(find.text('Back to Overview'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('Kana Trainer'), findsOneWidget);
+      expect(find.text('Kana & Kanji'), findsOneWidget);
     });
   });
 }

@@ -375,9 +375,29 @@ class _KanaScreenState extends State<KanaScreen> {
 
   // ------------------------------------------------------------- sessions
 
+  String _spoken(String char) =>
+      KanaData.forScript(_selectedScript)
+          .where((k) => k.char == char)
+          .firstOrNull
+          ?.spoken ??
+      char;
+
   void _playKanaAudio(String char) {
-    unawaited(JapaneseTts.instance.speak(char));
+    unawaited(JapaneseTts.instance.speak(_spoken(char)));
   }
+
+  Widget _reading(Kanji kanji) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Text(
+      kanji.reading,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        color: context.scheme.onSurfaceVariant,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 
   void _playQuestionAudioIfNeeded(KanaSessionItem item) {
     if (item.question.type == KanaQuestionType.audioToChar) {
@@ -519,6 +539,7 @@ class _KanaScreenState extends State<KanaScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
+    KanaData.germanMeanings = context.l10n.language == AppLanguage.german;
     return ColoredBox(
       color: scheme.surface,
       child: SafeArea(
@@ -563,7 +584,7 @@ class _KanaScreenState extends State<KanaScreen> {
     final scheme = context.scheme;
     final l10n = context.l10n;
     final title = switch (_mode) {
-      _KanaScreenMode.overview => l10n.t('Kana Trainer'),
+      _KanaScreenMode.overview => l10n.t('Kana & Kanji'),
       _KanaScreenMode.lessonIntro ||
       _KanaScreenMode.lesson =>
         _activeRow != null ? _activeRow!.name : l10n.t('Lesson'),
@@ -687,15 +708,25 @@ class _KanaScreenState extends State<KanaScreen> {
           child: Column(
             key: ValueKey(_selectedScript),
             children: [
-              for (var i = 0; i < KanaData.rows.length; i++)
+              for (final (i, row)
+                  in KanaData.rowsFor(_selectedScript).indexed)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: StaggeredEntrance(
                     index: i + 2,
                     child: _Shake(
                       trigger: _shakeRowIndex == i ? _shakeTick : 0,
-                      child: _rowTile(KanaData.rows[i], i),
+                      child: _rowTile(row, i),
                     ),
+                  ),
+                ),
+              // Required by the licence of the stroke data.
+              if (_selectedScript == KanaScript.kanji)
+                Text(
+                  'KanjiVG © Ulrich Apel, CC BY-SA 3.0',
+                  style: TextStyle(
+                    color: context.scheme.onSurfaceVariant,
+                    fontSize: 12,
                   ),
                 ),
             ],
@@ -713,10 +744,12 @@ class _KanaScreenState extends State<KanaScreen> {
     final scheme = context.scheme;
     final l10n = context.l10n;
     final onPrimary = scheme.onPrimary;
-    final watermark = _selectedScript == KanaScript.hiragana ? 'あ' : 'ア';
-    final title = _selectedScript == KanaScript.hiragana
-        ? l10n.t('Hiragana Mastery')
-        : l10n.t('Katakana Mastery');
+    final watermark = _glyph(_selectedScript);
+    final title = switch (_selectedScript) {
+      KanaScript.hiragana => l10n.t('Hiragana Mastery'),
+      KanaScript.katakana => l10n.t('Katakana Mastery'),
+      KanaScript.kanji => l10n.t('Kanji Mastery'),
+    };
     final masteredLabel = l10n.t('{mastered} / {total} characters mastered', {
       'mastered': mastered,
       'total': total,
@@ -1238,6 +1271,7 @@ class _KanaScreenState extends State<KanaScreen> {
                       const SizedBox(height: 8),
                       Text(
                         item.romaji,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           color: scheme.primary,
                           fontSize: 32,
@@ -1245,6 +1279,7 @@ class _KanaScreenState extends State<KanaScreen> {
                           letterSpacing: -0.4,
                         ),
                       ),
+                      if (item is Kanji) _reading(item),
                       const SizedBox(height: 10),
                       IconButton.filledTonal(
                         onPressed: () => _playKanaAudio(item.char),
@@ -1717,6 +1752,7 @@ class _KanaScreenState extends State<KanaScreen> {
           const SizedBox(height: 10),
           Text(
             q.target.romaji,
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: scheme.primary,
               fontSize: 48,
@@ -1746,7 +1782,7 @@ class _KanaScreenState extends State<KanaScreen> {
               icon: const Icon(Icons.volume_up_rounded),
             ),
             const SizedBox(width: 12),
-            SlowSpeakButton(q.target.char),
+            SlowSpeakButton(q.target.spoken),
           ],
         ),
         const SizedBox(height: 12),
@@ -1848,6 +1884,7 @@ class _KanaScreenState extends State<KanaScreen> {
               const SizedBox(height: 8),
               Text(
                 kana.romaji,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: scheme.primary,
                   fontSize: 34,
@@ -1855,6 +1892,7 @@ class _KanaScreenState extends State<KanaScreen> {
                   letterSpacing: -0.5,
                 ),
               ),
+              if (kana is Kanji) _reading(kana),
               const SizedBox(height: 14),
               Stack(
                 alignment: Alignment.center,
@@ -2100,7 +2138,13 @@ class _KanaScreenState extends State<KanaScreen> {
 
 // --------------------------------------------------------------- widgets
 
-/// Animated Hiragana/Katakana switch. The highlight is a pill that slides and
+String _glyph(KanaScript script) => switch (script) {
+  KanaScript.hiragana => 'あ',
+  KanaScript.katakana => 'ア',
+  KanaScript.kanji => '字',
+};
+
+/// Animated Hiragana/Katakana/Kanji switch. The highlight is a pill that slides and
 /// morphs between the two options, and each label pops while it is selected.
 class _ScriptSwitcher extends StatelessWidget {
   const _ScriptSwitcher({required this.value, required this.onChanged});
@@ -2125,7 +2169,11 @@ class _ScriptSwitcher extends StatelessWidget {
             Semantics(
               selected: value == script,
               button: true,
-              label: script == KanaScript.hiragana ? 'Hiragana' : 'Katakana',
+              label: switch (script) {
+                KanaScript.hiragana => 'Hiragana',
+                KanaScript.katakana => 'Katakana',
+                KanaScript.kanji => 'Kanji',
+              },
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onChanged(script),
@@ -2152,7 +2200,7 @@ class _ScriptSwitcher extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       height: 1,
                     ),
-                    child: Text(script == KanaScript.hiragana ? 'あ' : 'ア'),
+                    child: Text(_glyph(script)),
                   ),
                 ),
               ),
@@ -2283,14 +2331,17 @@ class _OptionCardState extends State<_OptionCard> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Flexible(
-                    child: Text(
-                      widget.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: foreground,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
+                    // Kanji meanings can be long, so they shrink to fit.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: foreground,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),

@@ -1,4 +1,8 @@
-enum KanaScript { hiragana, katakana }
+import 'kanji_data.dart';
+
+/// The character sets of the trainer. Kanji reuse rows, lessons, quizzes and
+/// stroke writing; their "romaji" is the meaning.
+enum KanaScript { hiragana, katakana, kanji }
 
 class KanaRow {
   const KanaRow({
@@ -29,6 +33,37 @@ class Kana {
 
   bool get isHiragana => script == KanaScript.hiragana;
   bool get isKatakana => script == KanaScript.katakana;
+
+  /// What the voice reads out: a kanji alone would be read at random.
+  String get spoken => char;
+}
+
+class Kanji extends Kana {
+  const Kanji(
+    String char,
+    String rowId,
+    int order,
+    this.reading,
+    this.english,
+    this.german,
+  ) : super(
+        char: char,
+        romaji: english,
+        script: KanaScript.kanji,
+        rowId: rowId,
+        order: order,
+      );
+
+  /// On and kun reading in hiragana, separated by `・`.
+  final String reading;
+  final String english;
+  final String german;
+
+  @override
+  String get romaji => KanaData.germanMeanings ? german : english;
+
+  @override
+  String get spoken => reading.split('・').last;
 }
 
 abstract final class KanaData {
@@ -379,14 +414,33 @@ abstract final class KanaData {
 
   static List<Kana> all = [...hiragana, ...katakana];
 
+  /// Language of the kanji meanings, German or English like the path.
+  static bool germanMeanings = false;
+
+  static final List<KanaRow> kanjiRows = [
+    for (var i = 0; i < kanjiList.length; i += 5)
+      KanaRow(
+        id: kanjiList[i].rowId,
+        // The first character names the row.
+        name: '${kanjiList[i].char} ${i + 1}–${i + 5}',
+        order: i ~/ 5 + 1,
+      ),
+  ];
+
+  static List<KanaRow> rowsFor(KanaScript script) =>
+      script == KanaScript.kanji ? kanjiRows : rows;
+
   static final Map<String, Kana> _byChar = {
     for (final k in all) k.char: k,
   };
 
   static Kana? findByChar(String char) => _byChar[char];
 
-  static List<Kana> forScript(KanaScript script) =>
-      script == KanaScript.hiragana ? hiragana : katakana;
+  static List<Kana> forScript(KanaScript script) => switch (script) {
+    KanaScript.hiragana => hiragana,
+    KanaScript.katakana => katakana,
+    KanaScript.kanji => kanjiList,
+  };
 
   /// The characters of one row, or of several rows given with commas.
   static List<Kana> forRow(String rowId, KanaScript script) {
