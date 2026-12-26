@@ -39,7 +39,12 @@ void main() {
       expect(success, isTrue);
       expect(calls.length, equals(1));
       expect(calls.first.method, equals('speak'));
-      expect(calls.first.arguments, equals({'text': 'こんにちは'}));
+      expect(
+        calls.first.arguments,
+        equals({'text': 'こんにちは', 'slow': false}),
+      );
+      await JapaneseTts.instance.speak('こんにちは', slow: true);
+      expect(calls.last.arguments['slow'], isTrue);
     });
 
     test('speak rejects empty text without calling channel', () async {

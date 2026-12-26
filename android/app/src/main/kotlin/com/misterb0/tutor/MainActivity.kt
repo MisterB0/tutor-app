@@ -199,6 +199,7 @@ class MainActivity : FlutterActivity() {
                         } else {
                             tts.speak(
                                 text = text,
+                                slow = call.argument<Boolean>("slow") == true,
                                 onError = { err -> mainHandler.post { android.util.Log.w("Tutor", "TTS error: $err") } },
                             )
                             result.success(true)

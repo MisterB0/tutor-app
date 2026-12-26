@@ -280,6 +280,9 @@ class _LessonScreenState extends State<LessonScreen> {
     } else if (ex is PathMatchExercise) {
       _shuffledMatchPairs = List.of(ex.pairs)
         ..shuffle(math.Random(ex.id.hashCode));
+    } else if (ex is PathListenExercise) {
+      // The question is the sound, so it plays without a tap.
+      unawaited(JapaneseTts.instance.speak(ex.word.writing));
     }
   }
 
@@ -980,18 +983,25 @@ class _LessonScreenState extends State<LessonScreen> {
               context,
               context.l10n.t('Listen and choose'),
               detail: context.l10n.t('Tap to listen again'),
-              child: Center(
-                child: IconButton.filled(
-                  onPressed: () =>
-                      unawaited(JapaneseTts.instance.speak(word.writing)),
-                  tooltip: context.l10n.t('Pronounce in Japanese'),
-                  icon: const Icon(Icons.volume_up_rounded, size: 44),
-                  style: IconButton.styleFrom(
-                    fixedSize: const Size(96, 96),
-                    backgroundColor: scheme.onPrimary,
-                    foregroundColor: scheme.primary,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Keeps the big button in the middle.
+                  const SizedBox(width: 68),
+                  IconButton.filled(
+                    onPressed: () =>
+                        unawaited(JapaneseTts.instance.speak(word.writing)),
+                    tooltip: context.l10n.t('Pronounce in Japanese'),
+                    icon: const Icon(Icons.volume_up_rounded, size: 44),
+                    style: IconButton.styleFrom(
+                      fixedSize: const Size(96, 96),
+                      backgroundColor: scheme.onPrimary,
+                      foregroundColor: scheme.primary,
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  SlowSpeakButton(word.writing),
+                ],
               ),
             ),
             const SizedBox(height: ExpressiveMetrics.spacingL),

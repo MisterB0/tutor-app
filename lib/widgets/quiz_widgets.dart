@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use
@@ -5,7 +6,25 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../util/japanese_tts.dart';
 import 'expressive_components.dart';
+
+/// Reads [text] slowly; sits next to the normal listen button.
+class SlowSpeakButton extends StatelessWidget {
+  const SlowSpeakButton(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => IconButton.filledTonal(
+    onPressed: () =>
+        unawaited(JapaneseTts.instance.speak(text, slow: true)),
+    tooltip: context.l10n.t('Read slowly'),
+    iconSize: 26,
+    style: IconButton.styleFrom(fixedSize: const Size(56, 56)),
+    icon: const Icon(Icons.slow_motion_video_rounded),
+  );
+}
 
 enum QuizOptionStatus { idle, selected, correct, wrong, dimmed }
 

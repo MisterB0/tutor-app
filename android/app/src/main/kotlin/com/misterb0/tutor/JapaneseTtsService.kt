@@ -1,6 +1,7 @@
 package com.misterb0.tutor
 
 import android.content.Context
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
@@ -8,6 +9,8 @@ import java.util.Locale
 
 /** Lightweight wrapper for Android's built-in on-device Japanese Text-To-Speech engine. */
 class JapaneseTtsService(context: Context) : TextToSpeech.OnInitListener {
+
+    private val resolver = context.applicationContext.contentResolver
 
     private var tts: TextToSpeech? = TextToSpeech(context.applicationContext, this)
     private var isInitialized = false
@@ -32,6 +35,7 @@ class JapaneseTtsService(context: Context) : TextToSpeech.OnInitListener {
 
     fun speak(
         text: String,
+        slow: Boolean = false,
         onStart: (() -> Unit)? = null,
         onDone: (() -> Unit)? = null,
         onError: ((String) -> Unit)? = null,
@@ -71,6 +75,10 @@ class JapaneseTtsService(context: Context) : TextToSpeech.OnInitListener {
                 onError?.invoke("TTS utterance error code: $errorCode")
             }
         })
+
+        // Relative to the speed the user set for speech on the phone.
+        val userRate = Settings.Secure.getInt(resolver, Settings.Secure.TTS_DEFAULT_RATE, 100) / 100f
+        localTts.setSpeechRate(if (slow) userRate * 0.55f else userRate)
 
         localTts.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
     }

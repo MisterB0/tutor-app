@@ -17,6 +17,7 @@ import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 import '../widgets/page_morph.dart';
+import '../widgets/quiz_widgets.dart';
 import '../widgets/stroke_canvas.dart';
 
 enum _KanaScreenMode { overview, lessonIntro, lesson, lessonSummary, quiz, write, result }
@@ -1712,15 +1713,23 @@ class _KanaScreenState extends State<KanaScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton.filled(
-          iconSize: 44,
-          style: IconButton.styleFrom(
-            fixedSize: const Size(84, 84),
-            backgroundColor: scheme.primary,
-            foregroundColor: scheme.onPrimary,
-          ),
-          onPressed: () => _playKanaAudio(q.target.char),
-          icon: const Icon(Icons.volume_up_rounded),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const SizedBox(width: 68),
+            IconButton.filled(
+              iconSize: 44,
+              style: IconButton.styleFrom(
+                fixedSize: const Size(84, 84),
+                backgroundColor: scheme.primary,
+                foregroundColor: scheme.onPrimary,
+              ),
+              onPressed: () => _playKanaAudio(q.target.char),
+              icon: const Icon(Icons.volume_up_rounded),
+            ),
+            const SizedBox(width: 12),
+            SlowSpeakButton(q.target.char),
+          ],
         ),
         const SizedBox(height: 12),
         Text(

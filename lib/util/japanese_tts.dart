@@ -26,12 +26,13 @@ class JapaneseTts {
   /// Speaks the given Japanese [text] (kanji, kana, or Japanese word/phrase).
   ///
   /// Returns `true` if speech playback started successfully.
-  Future<bool> speak(String text) async {
+  Future<bool> speak(String text, {bool slow = false}) async {
     final cleaned = text.trim();
     if (cleaned.isEmpty) return false;
     try {
       final success = await _channel.invokeMethod<bool>('speak', {
         'text': cleaned,
+        'slow': slow,
       });
       return success ?? false;
     } on MissingPluginException {
