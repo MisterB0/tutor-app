@@ -171,8 +171,10 @@ PathUnit _split(PathNode node, String subtitle, String review) {
           for (final sentence in lesson.sentences)
             if (partFor(sentence) == index) sentence,
         ],
-        // The dialogue uses the whole lesson, so it comes last.
+        // Dialogue and grammar questions use the whole lesson, so they come
+        // last.
         dialogue: index == count - 1 ? lesson.dialogue : const [],
+        drills: index == count - 1 ? lesson.drills : const [],
       ),
     );
   }

@@ -66,6 +66,10 @@
             {"ja": "せんせい、 さようなら。", "reading": "せんせい、 さようなら", "en": "Goodbye, teacher.", "word_ids": ["w_u2_l1_5"]},
             {"ja": "またね。", "reading": "またね", "en": "See you.", "word_ids": ["w_u2_l1_6"]}
           ],
+          "drills": [
+            {"prompt": "こんばん＿。", "options": ["は", "わ", "を"], "en": "Good evening."},
+            {"prompt": "", "options": ["おはよう。", "おはよ。う", "おはよを。"], "en": "Good morning."}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "おはよう。", "reading": "おはよう", "en": "Good morning."},
             {"speaker": "B", "ja": "おはよう。", "reading": "おはよう", "en": "Good morning."},
@@ -95,6 +99,10 @@
             {"ja": "ごめんなさい。", "reading": "ごめんなさい", "en": "I'm sorry.", "word_ids": ["w_u2_l2_4"]},
             {"ja": "はい、 そうです。", "reading": "はい、 そうです", "en": "Yes, that's right.", "word_ids": ["w_u2_l2_5"]},
             {"ja": "いいえ、ちがいます。", "reading": "いいえ、ちがいます", "en": "No, that's not right.", "word_ids": ["w_u2_l2_6"]}
+          ],
+          "drills": [
+            {"prompt": "どういたし＿。", "options": ["まして", "ますと", "でした"], "en": "You're welcome."},
+            {"prompt": "はい、 そう＿。", "options": ["です", "ます", "でし"], "en": "Yes, that's right."}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "すみません。", "reading": "すみません", "en": "Excuse me."},
@@ -126,6 +134,10 @@
             {"ja": "おねがいします。", "reading": "おねがいします", "en": "Please.", "word_ids": ["w_u2_l3_5"]},
             {"ja": "はい、 どうぞ。", "reading": "はい、 どうぞ", "en": "Yes, here you go.", "word_ids": ["w_u2_l3_6"]}
           ],
+          "drills": [
+            {"prompt": "おげんきです＿。", "options": ["か", "よ", "を"], "en": "How are you?"},
+            {"prompt": "げんき＿。", "options": ["です", "ます", "か"], "en": "I'm fine."}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "おげんきですか。", "reading": "おげんきですか", "en": "How are you?"},
             {"speaker": "B", "ja": "げんきです。", "reading": "げんきです", "en": "I'm fine."},
@@ -155,6 +167,10 @@
             {"ja": "おかえりなさい。", "reading": "おかえりなさい", "en": "Welcome home.", "word_ids": ["w_u2_l4_4"]},
             {"ja": "では、 いただきます。", "reading": "では、 いただきます", "en": "Well then, let's eat.", "word_ids": ["w_u2_l4_5"]},
             {"ja": "ごちそうさまでした。", "reading": "ごちそうさまでした", "en": "Thank you for the meal.", "word_ids": ["w_u2_l4_6"]}
+          ],
+          "drills": [
+            {"prompt": "おかえり＿。", "options": ["なさい", "ください", "です"], "en": "Welcome home."},
+            {"prompt": "ごちそうさま＿。", "options": ["でした", "ですか", "ます"], "en": "Thank you for the meal."}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "ただいま。", "reading": "ただいま", "en": "I'm home."},
@@ -202,6 +218,10 @@
             {"ja": "わたしは がくせいでは ありません。", "reading": "わたしは がくせいでは ありません", "en": "I am not a student.", "word_ids": ["w_u3_l1_1", "w_u3_l1_4"]},
             {"ja": "わたしと あなた。", "reading": "わたしと あなた", "en": "You and I.", "word_ids": ["w_u3_l1_1", "w_u3_l1_2"]}
           ],
+          "drills": [
+            {"prompt": "わたし＿ がくせいです。", "options": ["は", "を", "に"], "en": "I am a student."},
+            {"prompt": "あなた＿ なまえは なんですか。", "options": ["の", "を", "で"], "en": "What is your name?"}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "はじめまして。わたしは ゆきです。", "reading": "はじめまして。わたしは ゆきです", "en": "Nice to meet you. I am Yuki."},
             {"speaker": "B", "ja": "わたしは けんです。", "reading": "わたしは けんです", "en": "I am Ken."},
@@ -231,6 +251,10 @@
             {"ja": "ともだちの けんさんです。", "reading": "ともだちの けんさんです", "en": "This is my friend Ken.", "word_ids": ["w_u3_l2_6"]},
             {"ja": "にほんの がくせいです。", "reading": "にほんの がくせいです", "en": "I am a student from Japan.", "word_ids": ["w_u3_l2_1"]},
             {"ja": "くには にほんですか。", "reading": "くには にほんですか", "en": "Is your country Japan?", "word_ids": ["w_u3_l2_2", "w_u3_l2_1"]}
+          ],
+          "drills": [
+            {"prompt": "にほん＿ きました。", "options": ["から", "を", "の"], "en": "I came from Japan."},
+            {"prompt": "おくには どちら＿。", "options": ["ですか", "ます", "でした"], "en": "Where are you from?"}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "おくには どちらですか。", "reading": "おくには どちらですか", "en": "Where are you from?"},
@@ -262,6 +286,10 @@
             {"ja": "おんがくを ききます。", "reading": "おんがくを ききます", "en": "I listen to music.", "word_ids": ["w_u3_l3_3", "w_u3_l3_6"]},
             {"ja": "しゅみは なんですか。", "reading": "しゅみは なんですか", "en": "What is your hobby?", "word_ids": ["w_u3_l3_2"]}
           ],
+          "drills": [
+            {"prompt": "わたし＿ しゅみは おんがくです。", "options": ["の", "を", "に"], "en": "My hobby is music."},
+            {"prompt": "えいが＿ みます。", "options": ["を", "の", "で"], "en": "I watch movies."}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "しゅみは なんですか。", "reading": "しゅみは なんですか", "en": "What is your hobby?"},
             {"speaker": "B", "ja": "おんがくです。", "reading": "おんがくです", "en": "Music."},
@@ -291,6 +319,10 @@
             {"ja": "にほんごを べんきょうします。", "reading": "にほんごを べんきょうします", "en": "I study Japanese.", "word_ids": ["w_u3_l4_1", "w_u3_l4_5"]},
             {"ja": "えいごが わかりますか。", "reading": "えいごが わかりますか", "en": "Do you understand English?", "word_ids": ["w_u3_l4_2"]},
             {"ja": "すこし わかります。", "reading": "すこし わかります", "en": "I understand a little.", "word_ids": ["w_u3_l4_4"]}
+          ],
+          "drills": [
+            {"prompt": "にほんご＿ はなします。", "options": ["を", "の", "に"], "en": "I speak Japanese."},
+            {"prompt": "わたしは まいにち べんきょう＿。", "options": ["します", "です", "あります"], "en": "I study every day."}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "にほんごを はなしますか。", "reading": "にほんごを はなしますか", "en": "Do you speak Japanese?"},
@@ -373,6 +405,10 @@
             {"ja": "ごふん まって ください。", "reading": "ごふん まって ください", "en": "Please wait five minutes.", "word_ids": ["w_u5_l1_5"]},
             {"ja": "いち、 に。", "reading": "いち、 に", "en": "One, two.", "word_ids": ["w_u5_l1_1", "w_u5_l1_2"]}
           ],
+          "drills": [
+            {"prompt": "よん＿ ご。", "options": ["と", "を", "で"], "en": "Four and five."},
+            {"prompt": "じゅう＿。", "options": ["です", "ます", "します"], "en": "It is ten."}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "いち、に、さん。", "reading": "いち、に、さん", "en": "One, two, three."},
             {"speaker": "B", "ja": "よん、ご。", "reading": "よん、ご", "en": "Four, five."},
@@ -402,6 +438,10 @@
             {"ja": "これは たかいです。", "reading": "これは たかいです", "en": "This is expensive.", "word_ids": ["w_u5_l2_3"]},
             {"ja": "やすいです。", "reading": "やすいです", "en": "It is cheap.", "word_ids": ["w_u5_l2_4"]},
             {"ja": "この ほんは ごひゃくえんです。", "reading": "この ほんは ごひゃくえんです", "en": "This book is 500 yen.", "word_ids": ["w_u5_l2_1"]}
+          ],
+          "drills": [
+            {"prompt": "これは いくら＿。", "options": ["ですか", "ますか", "を"], "en": "How much is this?"},
+            {"prompt": "この ほんは ごひゃくえん＿。", "options": ["です", "ます", "します"], "en": "This book is 500 yen."}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "これは いくらですか。", "reading": "これは いくらですか", "en": "How much is this?"},
@@ -433,6 +473,10 @@
             {"ja": "かみを さんまい ください。", "reading": "かみを さんまい ください", "en": "Three sheets of paper, please.", "word_ids": ["w_u5_l3_5"]},
             {"ja": "ビールを にほん ください。", "reading": "ビールを にほん ください", "en": "Two bottles of beer, please.", "word_ids": ["w_u5_l3_6"]}
           ],
+          "drills": [
+            {"prompt": "りんごを ひとつ ＿。", "options": ["ください", "です", "ます"], "en": "One apple, please."},
+            {"prompt": "かみを さん＿ ください。", "options": ["まい", "ほん", "にん"], "en": "Three sheets of paper, please."}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "りんごを ください。", "reading": "りんごを ください", "en": "An apple, please."},
             {"speaker": "B", "ja": "いくつですか。", "reading": "いくつですか", "en": "How many?"},
@@ -462,6 +506,10 @@
             {"ja": "げんきんで おねがいします。", "reading": "げんきんで おねがいします", "en": "In cash, please.", "word_ids": ["w_u5_l4_5"]},
             {"ja": "レシートを ください。", "reading": "レシートを ください", "en": "A receipt, please.", "word_ids": ["w_u5_l4_6", "w_u5_l4_3"]},
             {"ja": "これを ふたつ ください。", "reading": "これを ふたつ ください", "en": "Two of these, please.", "word_ids": ["w_u5_l4_1", "w_u5_l4_3"]}
+          ],
+          "drills": [
+            {"prompt": "これ＿ ください。", "options": ["を", "で", "に"], "en": "This, please."},
+            {"prompt": "カード＿ おねがいします。", "options": ["で", "を", "の"], "en": "By card, please."}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "これを ください。", "reading": "これを ください", "en": "This, please."},
@@ -508,6 +556,10 @@
             {"ja": "やさいを ください。", "reading": "やさいを ください", "en": "Vegetables, please.", "word_ids": ["w_u6_l1_5"]},
             {"ja": "くだものも すきです。", "reading": "くだものも すきです", "en": "I like fruit too.", "word_ids": ["w_u6_l1_6"]}
           ],
+          "drills": [
+            {"prompt": "ごはん＿ たべます。", "options": ["を", "に", "で"], "en": "I eat rice."},
+            {"prompt": "にくは ＿。", "options": ["たべません", "たべます", "ではありません"], "en": "I do not eat meat."}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "なにを たべますか。", "reading": "なにを たべますか", "en": "What will you eat?"},
             {"speaker": "B", "ja": "ごはんと さかなを たべます。", "reading": "ごはんと さかなを たべます", "en": "I will eat rice and fish."},
@@ -537,6 +589,10 @@
             {"ja": "ジュースは ありますか。", "reading": "ジュースは ありますか", "en": "Do you have juice?", "word_ids": ["w_u6_l2_4"]},
             {"ja": "ぎゅうにゅうを のみません。", "reading": "ぎゅうにゅうを のみません", "en": "I do not drink milk.", "word_ids": ["w_u6_l2_5"]},
             {"ja": "ビールを ひとつ ください。", "reading": "ビールを ひとつ ください", "en": "One beer, please.", "word_ids": ["w_u6_l2_6"]}
+          ],
+          "drills": [
+            {"prompt": "みず＿ のみます。", "options": ["を", "に", "の"], "en": "I drink water."},
+            {"prompt": "コーヒーを ＿。", "options": ["ください", "です", "いくら"], "en": "Coffee, please."}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "なにを のみますか。", "reading": "なにを のみますか", "en": "What will you drink?"},
@@ -568,6 +624,10 @@
             {"ja": "すこし まって ください。", "reading": "すこし まって ください", "en": "Please wait a little.", "word_ids": ["w_u6_l3_5"]},
             {"ja": "おかんじょうを ください。", "reading": "おかんじょうを ください", "en": "The bill, please.", "word_ids": ["w_u6_l3_6"]}
           ],
+          "drills": [
+            {"prompt": "おすすめは なん＿。", "options": ["ですか", "ますか", "でした"], "en": "What do you recommend?"},
+            {"prompt": "これを ちゅうもん＿。", "options": ["します", "です", "あります"], "en": "I order this."}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "おすすめは なんですか。", "reading": "おすすめは なんですか", "en": "What do you recommend?"},
             {"speaker": "B", "ja": "さかなです。", "reading": "さかなです", "en": "The fish."},
@@ -597,6 +657,10 @@
             {"ja": "だいじょうぶですか。", "reading": "だいじょうぶですか", "en": "Is that okay?", "word_ids": ["w_u6_l4_4"]},
             {"ja": "べつべつに おねがいします。", "reading": "べつべつに おねがいします", "en": "Separately, please.", "word_ids": ["w_u6_l4_5"]},
             {"ja": "おなかが いっぱいです。", "reading": "おなかが いっぱいです", "en": "I am full.", "word_ids": ["w_u6_l4_6"]}
+          ],
+          "drills": [
+            {"prompt": "アレルギー＿ あります。", "options": ["が", "を", "で"], "en": "I have an allergy."},
+            {"prompt": "からいもの＿ すきです。", "options": ["が", "を", "に"], "en": "I like spicy food."}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "からいものは だいじょうぶですか。", "reading": "からいものは だいじょうぶですか", "en": "Is spicy food okay?"},
@@ -643,6 +707,10 @@
             {"ja": "よる ねます。", "reading": "よる ねます", "en": "I sleep at night.", "word_ids": ["w_u7_l1_6"]},
             {"ja": "ともだちが きます。", "reading": "ともだちが きます", "en": "A friend comes.", "word_ids": ["w_u7_l1_2"]}
           ],
+          "drills": [
+            {"prompt": "がっこう＿ いきます。", "options": ["に", "を", "が"], "en": "I go to school."},
+            {"prompt": "", "options": ["ごはんを たべます。", "たべます ごはんを。", "ごはんに たべます。"], "en": "I eat a meal."}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "どこに いきますか。", "reading": "どこに いきますか", "en": "Where are you going?"},
             {"speaker": "B", "ja": "がっこうに いきます。", "reading": "がっこうに いきます", "en": "I am going to school."},
@@ -672,6 +740,10 @@
             {"ja": "ほんを よみます。", "reading": "ほんを よみます", "en": "I read a book.", "word_ids": ["w_u7_l2_4"]},
             {"ja": "えいがを みます。", "reading": "えいがを みます", "en": "I watch a movie.", "word_ids": ["w_u7_l2_5"]},
             {"ja": "おんがくを ききます。", "reading": "おんがくを ききます", "en": "I listen to music.", "word_ids": ["w_u7_l2_6"]}
+          ],
+          "drills": [
+            {"prompt": "ほん＿ よみます。", "options": ["を", "に", "で"], "en": "I read a book."},
+            {"prompt": "あさ ＿。", "options": ["おきます", "おきです", "おきあります"], "en": "I wake up in the morning."}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "あさ なにを しますか。", "reading": "あさ なにを しますか", "en": "What do you do in the morning?"},
@@ -703,6 +775,10 @@
             {"ja": "あした いきます。", "reading": "あした いきます", "en": "I will go tomorrow.", "word_ids": ["w_u7_l3_5"]},
             {"ja": "きのう きました。", "reading": "きのう きました", "en": "I came yesterday.", "word_ids": ["w_u7_l3_6"]}
           ],
+          "drills": [
+            {"prompt": "あした ＿。", "options": ["いきます", "いきました", "いきです"], "en": "I will go tomorrow."},
+            {"prompt": "きのう ＿。", "options": ["きました", "きます", "きです"], "en": "I came yesterday."}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "きょうは なにを しますか。", "reading": "きょうは なにを しますか", "en": "What will you do today?"},
             {"speaker": "B", "ja": "べんきょうします。", "reading": "べんきょうします", "en": "I will study."},
@@ -732,6 +808,10 @@
             {"ja": "あまり たべません。", "reading": "あまり たべません", "en": "I do not eat much.", "word_ids": ["w_u7_l4_4"]},
             {"ja": "まいにち にほんごを べんきょうします。", "reading": "まいにち にほんごを べんきょうします", "en": "I study Japanese every day.", "word_ids": ["w_u7_l4_5"]},
             {"ja": "ぜんぜん のみません。", "reading": "ぜんぜん のみません", "en": "I do not drink at all.", "word_ids": ["w_u7_l4_6"]}
+          ],
+          "drills": [
+            {"prompt": "あまり ＿。", "options": ["たべません", "たべます", "たべました"], "en": "I do not eat much."},
+            {"prompt": "ぜんぜん ＿。", "options": ["のみません", "のみます", "のみました"], "en": "I do not drink at all."}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "まいにち べんきょうしますか。", "reading": "まいにち べんきょうしますか", "en": "Do you study every day?"},
@@ -778,6 +858,10 @@
             {"ja": "こうえんを さんぽします。", "reading": "こうえんを さんぽします", "en": "I walk in the park.", "word_ids": ["w_u8_l1_5"]},
             {"ja": "びょういんは あそこです。", "reading": "びょういんは あそこです", "en": "The hospital is over there.", "word_ids": ["w_u8_l1_6"]}
           ],
+          "drills": [
+            {"prompt": "えきは どこ＿。", "options": ["ですか", "ますか", "を"], "en": "Where is the station?"},
+            {"prompt": "こうえん＿ さんぽします。", "options": ["を", "が", "の"], "en": "I walk in the park."}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "えきは どこですか。", "reading": "えきは どこですか", "en": "Where is the station?"},
             {"speaker": "B", "ja": "あそこです。", "reading": "あそこです", "en": "It is over there."},
@@ -807,6 +891,10 @@
             {"ja": "かどを みぎです。", "reading": "かどを みぎです", "en": "Right at the corner.", "word_ids": ["w_u8_l2_4", "w_u8_l2_1"]},
             {"ja": "ここから ちかいです。", "reading": "ここから ちかいです", "en": "It is close to here.", "word_ids": ["w_u8_l2_5"]},
             {"ja": "とおいです。", "reading": "とおいです", "en": "It is far.", "word_ids": ["w_u8_l2_6"]}
+          ],
+          "drills": [
+            {"prompt": "みぎ＿ まがります。", "options": ["に", "を", "が"], "en": "Turn right."},
+            {"prompt": "まっすぐ ＿。", "options": ["いきます", "います", "あります"], "en": "Go straight."}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "えきは ちかいですか。", "reading": "えきは ちかいですか", "en": "Is the station near?"},
@@ -838,6 +926,10 @@
             {"ja": "あるいて いきます。", "reading": "あるいて いきます", "en": "I go on foot.", "word_ids": ["w_u8_l3_5"]},
             {"ja": "きっぷを かいます。", "reading": "きっぷを かいます", "en": "I buy a ticket.", "word_ids": ["w_u8_l3_6"]}
           ],
+          "drills": [
+            {"prompt": "でんしゃ＿ いきます。", "options": ["で", "を", "が"], "en": "I go by train."},
+            {"prompt": "きっぷ＿ かいます。", "options": ["を", "で", "に"], "en": "I buy a ticket."}
+          ],
           "dialogue": [
             {"speaker": "A", "ja": "えきまで どう いきますか。", "reading": "えきまで どう いきますか", "en": "How do you get to the station?"},
             {"speaker": "B", "ja": "バスで いきます。", "reading": "バスで いきます", "en": "I go by bus."},
@@ -867,6 +959,10 @@
             {"ja": "のりばは どこですか。", "reading": "のりばは どこですか", "en": "Where is the platform?", "word_ids": ["w_u8_l4_5", "w_u8_l4_1"]},
             {"ja": "まよいました。", "reading": "まよいました", "en": "I got lost.", "word_ids": ["w_u8_l4_6"]},
             {"ja": "みちを おしえて ください。", "reading": "みちを おしえて ください", "en": "Please tell me the way.", "word_ids": ["w_u8_l4_2"]}
+          ],
+          "drills": [
+            {"prompt": "えきへ いく みち＿ どこですか。", "options": ["は", "を", "で"], "en": "Where is the way to the station?"},
+            {"prompt": "ここで とまって ＿。", "options": ["ください", "です", "ます"], "en": "Please stop here."}
           ],
           "dialogue": [
             {"speaker": "A", "ja": "すみません、えきは どこですか。", "reading": "すみません、えきは どこですか", "en": "Excuse me, where is the station?"},

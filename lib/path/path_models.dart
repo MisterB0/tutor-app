@@ -156,6 +156,28 @@ class PathLessonContent {
   };
 }
 
+/// A hand-written grammar question: fill the gap `＿` of [prompt], or with no
+/// prompt pick the sentence that is right.
+class PathDrill {
+  const PathDrill({
+    required this.prompt,
+    required this.options,
+    required this.en,
+  });
+
+  final String prompt;
+
+  /// The right one comes first.
+  final List<String> options;
+  final String en;
+
+  factory PathDrill.fromJson(Map<String, dynamic> json) => PathDrill(
+    prompt: '${json['prompt'] ?? ''}',
+    options: [for (final option in json['options'] as List) '$option'],
+    en: '${json['en'] ?? ''}',
+  );
+}
+
 class PathLesson {
   const PathLesson({
     required this.id,
@@ -165,6 +187,7 @@ class PathLesson {
     this.grammar = const [],
     this.sentences = const [],
     this.dialogue = const [],
+    this.drills = const [],
     this.reviewOf = const [],
   });
 
@@ -175,6 +198,7 @@ class PathLesson {
   final List<PathGrammarPoint> grammar;
   final List<PathSentence> sentences;
   final List<PathDialogueLine> dialogue;
+  final List<PathDrill> drills;
 
   /// For review nodes: ids of the lessons whose words and sentences are
   /// rehearsed. Review nodes have no words or sentences of their own.
@@ -201,6 +225,10 @@ class PathLesson {
     dialogue: (json['dialogue'] as List<dynamic>? ?? const [])
         .whereType<Map<String, dynamic>>()
         .map(PathDialogueLine.fromJson)
+        .toList(growable: false),
+    drills: (json['drills'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(PathDrill.fromJson)
         .toList(growable: false),
     reviewOf: (json['review_of'] as List<dynamic>? ?? const [])
         .map((value) => '$value'.trim())

@@ -27,6 +27,22 @@ void main() {
     expect(missing.difference({'Japan', 'Japan.', 'Yes.', 'Hobby', 'Name', 'Park', 'Bus', 'Kaffee'}), isEmpty);
   });
 
+  test('every lesson ends with grammar questions with one right answer', () {
+    final paced = pacePath(Curriculum.parse(source));
+    final drills = [
+      for (final node in paced.nodes.where((node) => node.isLesson))
+        ...paced.drillsFor(node),
+    ];
+    expect(drills.length, 48);
+    for (final drill in drills) {
+      expect(drill.options.toSet().length, 3, reason: drill.en);
+      if (drill.prompt.isNotEmpty) {
+        expect('＿'.allMatches(drill.prompt).length, 1, reason: drill.prompt);
+      }
+      expect(of('de'), contains(drill.en));
+    }
+  });
+
   test('the path is in one language', () {
     final german = pacePath(
       Curriculum.parse(source, language: 'de', texts: of('de')),

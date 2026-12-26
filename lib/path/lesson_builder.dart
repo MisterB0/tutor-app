@@ -166,7 +166,11 @@ class PathClozeExercise extends PathExercise {
     required this.options,
     required this.answerIndex,
     required super.wordIds,
+    this.grammar = false,
   }) : super(kind: PathExerciseKind.cloze);
+
+  /// A grammar question. [display] is empty when a whole sentence is picked.
+  final bool grammar;
 
   final PathSentence sentence;
 
@@ -180,6 +184,7 @@ class PathClozeExercise extends PathExercise {
   /// The reading with the same gap as [display], to show before the answer.
   /// Null when the gap cannot be found, so nothing gives the word away.
   String? get blankedReading {
+    if (grammar) return display.isEmpty ? null : display;
     final source = sentence.reading.isEmpty ? sentence.ja : sentence.reading;
     return source.contains(answer) ? source.replaceFirst(answer, '＿＿') : null;
   }
@@ -208,6 +213,7 @@ abstract final class LessonBuilder {
     required List<PathDialogueLine> dialogue,
     required List<PathWord> knownWords,
     required bool listeningAvailable,
+    List<PathDrill> drills = const [],
     int attemptCount = 0,
     Map<String, PathWordStat> wordStats = const {},
     DateTime? now,
@@ -294,12 +300,41 @@ abstract final class LessonBuilder {
       ),
     );
 
+    for (final (index, drill) in drills.indexed) {
+      exercises.add(_drillExercise('${node.id}_grammar_$index', drill, random));
+    }
+
     if (dialogue.isNotEmpty) {
       exercises.add(
         PathDialogueExercise(id: '${node.id}_dialogue', lines: dialogue),
       );
     }
     return exercises;
+  }
+
+  static PathClozeExercise _drillExercise(
+    String id,
+    PathDrill drill,
+    math.Random random,
+  ) {
+    final answer = drill.options.first;
+    final options = [...drill.options]..shuffle(random);
+    return PathClozeExercise(
+      id: id,
+      sentence: PathSentence(
+        ja: drill.prompt.isEmpty
+            ? answer
+            : drill.prompt.replaceFirst('＿', answer),
+        reading: '',
+        en: drill.en,
+        wordIds: const [],
+      ),
+      display: drill.prompt.replaceFirst('＿', '＿＿'),
+      options: List.unmodifiable(options),
+      answerIndex: options.indexOf(answer),
+      wordIds: const [],
+      grammar: true,
+    );
   }
 
   /// Moves due, weak and high-error words to the front while keeping the

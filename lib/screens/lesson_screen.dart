@@ -118,6 +118,7 @@ class _LessonScreenState extends State<LessonScreen> {
       words: widget.curriculum.wordsFor(_activeNode),
       sentences: content.sentences,
       dialogue: content.dialogue,
+      drills: widget.curriculum.drillsFor(_activeNode),
       knownWords: widget.curriculum.distractorWordsFor(_activeNode),
       listeningAvailable: true,
       attemptCount: _attemptCount,
@@ -127,6 +128,7 @@ class _LessonScreenState extends State<LessonScreen> {
 
   /// Whether [exercise] shows text the model wrote, which can be reported.
   bool _isGenerated(PathExercise exercise) => switch (exercise) {
+    PathClozeExercise(grammar: true) => false,
     PathSentenceExercise(:final sentence) ||
     PathClozeExercise(:final sentence) =>
       !widget.curriculum
@@ -1120,8 +1122,13 @@ class _LessonScreenState extends State<LessonScreen> {
         :final answerIndex,
         :final sentence,
         :final blankedReading,
+        :final grammar,
       ):
-        final shownReading = _answered ? sentence.reading : blankedReading;
+        final shownReading = !_answered
+            ? blankedReading
+            : grammar
+            ? sentence.ja
+            : sentence.reading;
         final romaji = _showRomaji && shownReading != null
             ? _romajiForReading(sentence.ja, shownReading)
             : null;
@@ -1134,9 +1141,13 @@ class _LessonScreenState extends State<LessonScreen> {
           children: [
             _buildExerciseHeader(
               context,
-              context.l10n.t('Fill in the blank'),
-              text: display,
-              detail: [?displayRomaji, sentence.en].join('\n'),
+              context.l10n.t(grammar ? 'Grammar' : 'Fill in the blank'),
+              // With no gap the learner picks the sentence for the meaning.
+              text: display.isEmpty ? sentence.en : display,
+              detail: [
+                ?displayRomaji,
+                if (display.isNotEmpty) sentence.en,
+              ].join('\n'),
             ),
             const SizedBox(height: ExpressiveMetrics.spacingL),
             QuizOptions(

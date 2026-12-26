@@ -215,6 +215,15 @@ extension PathCurriculumContent on PathCurriculum {
   }
 
   /// Grammar notes shown before a review node's exercises.
+  List<PathDrill> drillsFor(PathNode node) {
+    final lesson = node.lesson;
+    if (lesson == null) return const [];
+    if (!lesson.isReview) return lesson.drills;
+    return [
+      for (final id in lesson.reviewOf) ...?lessonById(id)?.drills,
+    ];
+  }
+
   List<PathGrammarPoint> grammarFor(PathNode node) {
     final lesson = node.lesson;
     if (lesson == null) return const [];
