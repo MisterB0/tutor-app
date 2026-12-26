@@ -1327,7 +1327,11 @@ class _LessonScreenState extends State<LessonScreen> {
           title: flashcardTitle,
           cards: [
             for (final word in words)
-              {'front': word.writing, 'back': word.meaning},
+              {
+                'front': word.writing,
+                'back': word.meaning,
+                'word_id': word.id,
+              },
           ],
         );
       }

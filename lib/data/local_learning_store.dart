@@ -162,7 +162,7 @@ class LearnerProfileNotes {
 class LocalLearningStore {
   LocalLearningStore._(this._db);
 
-  static const int _schemaVersion = 10;
+  static const int _schemaVersion = 11;
   int get schemaVersion => _schemaVersion;
 
   final Database _db;
@@ -231,10 +231,12 @@ class LocalLearningStore {
             reps INTEGER NOT NULL DEFAULT 0,
             lapses INTEGER NOT NULL DEFAULT 0,
             reviewed_at INTEGER,
+            word_id TEXT,
             FOREIGN KEY(set_id) REFERENCES flashcard_sets(id) ON DELETE CASCADE
           )
         ''');
         await db.execute('CREATE INDEX flashcards_due ON flashcards(due_at)');
+        await db.execute('CREATE INDEX flashcards_word ON flashcards(word_id)');
         await db.execute('''
           CREATE TABLE quiz_sets (
             id TEXT PRIMARY KEY,
@@ -314,6 +316,13 @@ class LocalLearningStore {
         }
         if (oldVersion < 10) {
           await _upgradePathTablesV10(db, pathTablesFresh: oldVersion < 9);
+        }
+        if (oldVersion < 11) {
+          // The path word a card belongs to; both then share one schedule.
+          await db.execute('ALTER TABLE flashcards ADD COLUMN word_id TEXT');
+          await db.execute(
+            'CREATE INDEX flashcards_word ON flashcards(word_id)',
+          );
         }
       },
       onConfigure: (db) async {
@@ -1062,20 +1071,34 @@ class LocalLearningStore {
       lapses: (row['lapses'] as num?)?.toInt() ?? 0,
       now: now,
     );
-    await _db.update(
-      'flashcards',
-      {
-        'due_at': schedule.dueAt.millisecondsSinceEpoch,
-        'interval_days': schedule.intervalDays,
-        'ease': schedule.ease,
-        'reps': schedule.reps,
-        'lapses': schedule.lapses,
-        'known': schedule.known ? 1 : 0,
-        'reviewed_at': now.millisecondsSinceEpoch,
-      },
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    final values = {
+      'due_at': schedule.dueAt.millisecondsSinceEpoch,
+      'interval_days': schedule.intervalDays,
+      'ease': schedule.ease,
+      'reps': schedule.reps,
+      'lapses': schedule.lapses,
+    };
+    final card = {
+      ...values,
+      'known': schedule.known ? 1 : 0,
+      'reviewed_at': now.millisecondsSinceEpoch,
+    };
+    await _db.update('flashcards', card, where: 'id = ?', whereArgs: [id]);
+    final wordId = row['word_id'] as String?;
+    if (wordId != null) {
+      await _db.update(
+        'flashcards',
+        card,
+        where: 'word_id = ?',
+        whereArgs: [wordId],
+      );
+      await _db.update(
+        'path_word_stats',
+        {...values, 'last_seen_at': now.millisecondsSinceEpoch},
+        where: 'word_id = ?',
+        whereArgs: [wordId],
+      );
+    }
     return schedule;
   }
 
@@ -1909,7 +1932,7 @@ class LocalLearningStore {
           : nextStreak >= 3
           ? ReviewRating.easy
           : ReviewRating.good;
-      final schedule = scheduleReview(
+      var schedule = scheduleReview(
         rating: rating,
         reps: existing?.reps ?? 0,
         intervalDays: existing?.intervalDays ?? 0,
@@ -1917,6 +1940,19 @@ class LocalLearningStore {
         lapses: existing?.lapses ?? 0,
         now: reference,
       );
+      // A lesson asks a word several times. Only a review that was due moves
+      // it further out, or the word would be gone for weeks after one lesson.
+      final due = existing?.dueAt;
+      if (correct && due != null && due > nowMillis) {
+        schedule = ReviewSchedule(
+          dueAt: DateTime.fromMillisecondsSinceEpoch(due),
+          intervalDays: existing!.intervalDays,
+          ease: existing.ease,
+          reps: existing.reps,
+          lapses: existing.lapses,
+          known: existing.intervalDays >= 1,
+        );
+      }
 
       final skills = Map<PathSkill, PathSkillStat>.from(
         existing?.skills ?? const <PathSkill, PathSkillStat>{},
@@ -1947,6 +1983,58 @@ class LocalLearningStore {
             entry.key.wire: entry.value.toJson(),
         }),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.update(
+        'flashcards',
+        {
+          'due_at': schedule.dueAt.millisecondsSinceEpoch,
+          'interval_days': schedule.intervalDays,
+          'ease': schedule.ease,
+          'reps': schedule.reps,
+          'lapses': schedule.lapses,
+          'known': schedule.known ? 1 : 0,
+          'reviewed_at': nowMillis,
+        },
+        where: 'word_id = ?',
+        whereArgs: [wordId],
+      );
+    });
+  }
+
+  /// Ties the cards of the path decks to their words by their Japanese front
+  /// and gives them the word's schedule. [wordIds] maps writing to word id.
+  Future<void> linkPathCards(Map<String, String> wordIds) async {
+    await _db.transaction((txn) async {
+      for (final MapEntry(:key, :value) in wordIds.entries) {
+        await txn.rawUpdate(
+          'UPDATE flashcards SET word_id = ? WHERE word_id IS NULL AND '
+          'front = ? AND set_id IN (SELECT id FROM flashcard_sets '
+          'WHERE conversation_id IS NULL)',
+          [value, key],
+        );
+        final stats = await txn.query(
+          'path_word_stats',
+          where: 'word_id = ? AND due_at IS NOT NULL',
+          whereArgs: [value],
+          limit: 1,
+        );
+        if (stats.isEmpty) continue;
+        final stat = stats.first;
+        await txn.update(
+          'flashcards',
+          {
+            'due_at': stat['due_at'],
+            'interval_days': stat['interval_days'],
+            'ease': stat['ease'],
+            'reps': stat['reps'],
+            'lapses': stat['lapses'],
+            'known': ((stat['interval_days'] as num?) ?? 0) >= 1 ? 1 : 0,
+          },
+          // A card that was reviewed itself later keeps its own schedule.
+          where:
+              'word_id = ? AND (reviewed_at IS NULL OR reviewed_at < ?)',
+          whereArgs: [value, stat['last_seen_at'] ?? 0],
+        );
+      }
     });
   }
 
@@ -2053,6 +2141,11 @@ class LocalLearningStore {
       if (front.isEmpty || back.isEmpty) continue;
       await addFlashcardToSet(setId: setId, front: front, back: back);
     }
+    await linkPathCards({
+      for (final card in cards)
+        if (card['word_id'] != null)
+          '${card['front']}'.trim(): '${card['word_id']}',
+    });
     return setId;
   }
 }

@@ -319,6 +319,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'path_kana_marks_added',
         'path_paced',
         'path_kana_reviews',
+        'path_cards_linked',
         'path_model_id',
         'favorite_models',
         ...ExternalApiSettings.settingKeys,
@@ -385,6 +386,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
             if (node.isLesson) node.id: pacedIds(_writtenCurriculum!, node.id),
         });
         await store.setSetting('path_paced', '1');
+      }
+      // Once: cards of finished lessons share their word's review schedule.
+      if (pathCurriculum != null && settings['path_cards_linked'] != '1') {
+        await store.linkPathCards({
+          for (final word in pathCurriculum.allWords) word.writing: word.id,
+        });
+        await store.setSetting('path_cards_linked', '1');
       }
       // Once: kana reviews the learner is already past count as done.
       if (pathCurriculum != null && settings['path_kana_reviews'] != '1') {
