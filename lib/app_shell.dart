@@ -21,6 +21,8 @@ import 'chat/chat_language.dart';
 import 'chat/chat_message.dart';
 import 'chat/streaming_text_controller.dart';
 import 'data/attachment_picker.dart';
+import 'data/backup.dart';
+import 'data/backup_files.dart';
 import 'data/local_learning_store.dart';
 import 'data/network_status.dart';
 import 'l10n/app_localizations.dart';
@@ -1117,6 +1119,73 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       Haptics.warning();
       _showProblem('Could not reset user data: {error}', error);
     }
+  }
+
+  Future<void> _backUp() async {
+    final store = _store;
+    if (store == null) return;
+    try {
+      final backup = await store.createBackup();
+      final day = backup.createdAt.toIso8601String().substring(0, 10);
+      final saved = await const BackupFiles().save(
+        'tutor-backup-$day.json',
+        backup.encode(),
+      );
+      if (saved && mounted) _showMessage(context.l10n.t('Backup saved.'));
+    } catch (error) {
+      Haptics.warning();
+      _showProblem('Could not back up your data: {error}', error);
+    }
+  }
+
+  Future<void> _restore() async {
+    final store = _store;
+    if (store == null) return;
+    const files = BackupFiles();
+    try {
+      final text = await files.open();
+      if (text == null || !mounted) return;
+      final backup = Backup.decode(text, maxSchema: store.schemaVersion);
+      if (!await _confirmRestore(backup.createdAt)) return;
+      _stopGeneration();
+      await _withoutLessonJobs(() => store.restoreBackup(backup));
+      await files.restartApp();
+    } on FormatException catch (error) {
+      Haptics.warning();
+      if (mounted) _showMessage(context.l10n.t(error.message));
+    } catch (error) {
+      Haptics.warning();
+      _showProblem('Could not restore your data: {error}', error);
+    }
+  }
+
+  Future<bool> _confirmRestore(DateTime createdAt) async {
+    final l10n = context.l10n;
+    final date = MaterialLocalizations.of(context).formatMediumDate(createdAt);
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            icon: const Icon(Icons.settings_backup_restore_rounded),
+            title: Text(l10n.t('Restore this backup?')),
+            content: Text(
+              l10n.t(
+                'Your chats, flashcards, quizzes, path, streak and settings are replaced by the backup from {date}. The app then starts again.',
+                {'date': date},
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.t('Cancel')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.t('Restore')),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   @override
@@ -2730,6 +2799,8 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
                               onDeleteModel: _deleteModel,
                               onRestartOnboarding: _restartOnboarding,
                               onResetApp: _resetApp,
+                              onBackup: () => unawaited(_backUp()),
+                              onRestore: () => unawaited(_restore()),
                               onResetPath: _resetPathMode,
                               pathModelId: _pathModelId,
                               onChoosePathModel: _setPathModel,

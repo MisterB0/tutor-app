@@ -60,6 +60,10 @@ class MainActivity : FlutterActivity() {
     private val generationEventName = "app.tutor/local_models/generation_events"
     private val pickImageRequest = 9112
     private val SAVE_LOG_REQUEST = 842
+    private val SAVE_FILE_REQUEST = 843
+    private val OPEN_FILE_REQUEST = 844
+    private var pendingFileResult: MethodChannel.Result? = null
+    private var pendingFileText: String? = null
     private var pendingPickResult: MethodChannel.Result? = null
     private var pendingLogResult: MethodChannel.Result? = null
     private var downloadSink: EventChannel.EventSink? = null
@@ -375,6 +379,13 @@ class MainActivity : FlutterActivity() {
                             runOnUiThread { result.error("update", error.message, null) }
                         }
                     }
+                    "saveFile" -> saveFile(
+                        call.argument<String>("name").orEmpty(),
+                        call.argument<String>("text").orEmpty(),
+                        result,
+                    )
+                    "openFile" -> openFile(result)
+                    "restart" -> restartApp()
                     "reset" -> resetApp(keepModels = call.argument<Boolean>("keepModels") ?: true)
                     else -> result.notImplemented()
                 }
@@ -555,8 +566,75 @@ class MainActivity : FlutterActivity() {
         dataDir.listFiles()?.filter { it.name != "lib" && it.name != "code_cache" }?.forEach { root ->
             root.walkBottomUp().filter { it !in models }.forEach { it.delete() }
         }
+        restartApp()
+    }
+
+    private fun restartApp() {
         startActivity(Intent.makeRestartActivityTask(componentName))
         Runtime.getRuntime().exit(0)
+    }
+
+    /** Writes [text] to a file the learner places with the system dialog. */
+    private fun saveFile(name: String, text: String, result: MethodChannel.Result) {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_TITLE, name)
+        }
+        startFileDialog(intent, SAVE_FILE_REQUEST, text, result)
+    }
+
+    private fun openFile(result: MethodChannel.Result) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            // Cloud drives do not agree on the type of a .json file.
+            type = "*/*"
+        }
+        startFileDialog(intent, OPEN_FILE_REQUEST, null, result)
+    }
+
+    private fun startFileDialog(intent: Intent, request: Int, text: String?, result: MethodChannel.Result) {
+        if (pendingFileResult != null) {
+            result.error("picker_busy", "A file dialog is already open.", null)
+            return
+        }
+        pendingFileResult = result
+        pendingFileText = text
+        try {
+            startActivityForResult(intent, request)
+        } catch (error: Throwable) {
+            pendingFileResult = null
+            result.error("picker_unavailable", error.message ?: "No file picker is available.", null)
+        }
+    }
+
+    private fun finishFileDialog(request: Int, uri: Uri?) {
+        val pending = pendingFileResult ?: return
+        val text = pendingFileText
+        pendingFileResult = null
+        pendingFileText = null
+        val saving = request == SAVE_FILE_REQUEST
+        if (uri == null) {
+            pending.success(if (saving) false else null)
+            return
+        }
+        thread {
+            val done = runCatching<Any> {
+                if (saving) {
+                    // "wt" truncates a file that is being overwritten.
+                    contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.orEmpty().toByteArray()) }
+                    true
+                } else {
+                    contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+                }
+            }
+            runOnUiThread {
+                done.fold(
+                    { pending.success(it) },
+                    { pending.error("file_failed", it.message, null) },
+                )
+            }
+        }
     }
 
     /** Battery level in percent (-1 when unknown) and whether the phone is plugged in. */
@@ -648,6 +726,10 @@ class MainActivity : FlutterActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == SAVE_LOG_REQUEST) {
             writeLog(data?.data.takeIf { resultCode == RESULT_OK })
+            return
+        }
+        if (requestCode == SAVE_FILE_REQUEST || requestCode == OPEN_FILE_REQUEST) {
+            finishFileDialog(requestCode, data?.data.takeIf { resultCode == RESULT_OK })
             return
         }
         if (requestCode != pickImageRequest) return

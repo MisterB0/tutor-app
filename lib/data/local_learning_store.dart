@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../chat/chat_attachment.dart';
+import 'backup.dart';
 import '../dictionary/japanese_query.dart';
 import '../path/path_models.dart';
 import '../study/spaced_repetition.dart';
@@ -160,6 +162,9 @@ class LearnerProfileNotes {
 class LocalLearningStore {
   LocalLearningStore._(this._db);
 
+  static const int _schemaVersion = 10;
+  int get schemaVersion => _schemaVersion;
+
   final Database _db;
   static Future<LocalLearningStore>? _instance;
 
@@ -174,7 +179,7 @@ class LocalLearningStore {
     final databasePath = await getDatabasesPath();
     final db = await openDatabase(
       p.join(databasePath, 'tutor_learning.db'),
-      version: 10,
+      version: _schemaVersion,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE conversations (
@@ -1226,6 +1231,97 @@ class LocalLearningStore {
         )
         .toList();
   }
+
+  /// Everything the learner made, as one backup.
+  Future<Backup> createBackup() async {
+    final tables = <String, List<Map<String, Object?>>>{};
+    await _db.transaction((txn) async {
+      for (final name in Backup.tableNames) {
+        tables[name] = await txn.query(name);
+      }
+    });
+    tables['app_settings'] = [
+      for (final row in tables['app_settings']!)
+        if (!Backup.deviceSettings.contains(row['key'])) row,
+    ];
+    final folder = await _attachmentFolder();
+    final files = <String, String>{};
+    for (final row in tables['messages']!) {
+      for (final picture in ChatAttachment.listFromJson(
+        row['attachments_json'],
+      )) {
+        final file = File(picture.path);
+        if (p.equals(file.parent.path, folder) && await file.exists()) {
+          files[p.basename(file.path)] = base64Encode(await file.readAsBytes());
+        }
+      }
+    }
+    return Backup(
+      schema: _schemaVersion,
+      createdAt: DateTime.now(),
+      tables: tables,
+      files: files,
+    );
+  }
+
+  /// Replaces the learner's data with [backup]. All rows or none: a broken
+  /// backup leaves the database as it was.
+  Future<void> restoreBackup(Backup backup) async {
+    final folder = await _attachmentFolder();
+    await Directory(folder).create(recursive: true);
+    for (final MapEntry(:key, :value) in backup.files.entries) {
+      await File(p.join(folder, key)).writeAsBytes(base64Decode(value));
+    }
+    await _db.transaction((txn) async {
+      final kept = await txn.query(
+        'app_settings',
+        where: 'key IN (${Backup.deviceSettings.map((_) => '?').join(',')})',
+        whereArgs: Backup.deviceSettings.toList(),
+      );
+      // Rows of unfinished AI jobs would refer to the old lessons.
+      await txn.delete('path_jobs');
+      for (final name in Backup.tableNames.reversed) {
+        await txn.delete(name);
+      }
+      for (final name in Backup.tableNames) {
+        final columns = {
+          for (final column in await txn.rawQuery('PRAGMA table_info($name)'))
+            column['name'] as String,
+        };
+        final batch = txn.batch();
+        for (final row in backup.tables[name] ?? const []) {
+          if (name == 'app_settings' &&
+              Backup.deviceSettings.contains(row['key'])) {
+            continue;
+          }
+          batch.insert(name, {
+            for (final MapEntry(:key, :value) in row.entries)
+              if (columns.contains(key))
+                key: key == 'attachments_json'
+                    ? _movedAttachments(value, folder)
+                    : value,
+          });
+        }
+        await batch.commit(noResult: true);
+      }
+      for (final row in kept) {
+        await txn.insert('app_settings', row);
+      }
+    });
+  }
+
+  /// Where the app keeps attached pictures (`filesDir/attachments`).
+  static Future<String> _attachmentFolder() async =>
+      p.join(p.dirname(await getDatabasesPath()), 'files', 'attachments');
+
+  static String? _movedAttachments(Object? json, String folder) =>
+      ChatAttachment.encodeList([
+        for (final picture in ChatAttachment.listFromJson(json))
+          ChatAttachment(
+            path: p.join(folder, p.basename(picture.path)),
+            name: picture.name,
+          ),
+      ]);
 
   Future<void> close() {
     // Drop the cached singleton so a later open() does not return this closed

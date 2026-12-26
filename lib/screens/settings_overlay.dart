@@ -48,6 +48,8 @@ class SettingsOverlay extends StatefulWidget {
     this.onHapticsChanged,
     this.onLanguageSelected,
     this.onResetApp,
+    this.onBackup,
+    this.onRestore,
     this.onModelTest,
     this.onResetPath,
     this.pathModelId,
@@ -95,6 +97,8 @@ class SettingsOverlay extends StatefulWidget {
   final ValueChanged<String> onDeleteModel;
   final VoidCallback onRestartOnboarding;
   final Future<void> Function({required bool keepModels})? onResetApp;
+  final VoidCallback? onBackup;
+  final VoidCallback? onRestore;
   final VoidCallback? onModelTest;
 
   @override
@@ -408,6 +412,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             onManageModels: _manageModels,
             installedModelCount: widget.installedModels.length,
             onResetPath: widget.onResetPath,
+            onBackup: widget.onBackup,
+            onRestore: widget.onRestore,
             pathModelId: widget.pathModelId,
             onChoosePathModel: _choosePathModel,
             onMessage: widget.onMessage,
@@ -515,6 +521,8 @@ class _FrostedPanel extends StatelessWidget {
     required this.onManageModels,
     required this.installedModelCount,
     this.onResetPath,
+    this.onBackup,
+    this.onRestore,
     this.pathModelId,
     this.onChoosePathModel,
     required this.onMessage,
@@ -533,6 +541,8 @@ class _FrostedPanel extends StatelessWidget {
   final int installedModelCount;
   final double resetProgress;
   final Future<void> Function()? onResetPath;
+  final VoidCallback? onBackup;
+  final VoidCallback? onRestore;
   final String? pathModelId;
   final VoidCallback? onChoosePathModel;
   final ValueChanged<String> onMessage;
@@ -697,6 +707,18 @@ class _FrostedPanel extends StatelessWidget {
                 icon: Icons.storage_rounded,
                 onTap: onManageModels,
               ),
+              if (onBackup != null)
+                _SettingsAction(
+                  label: l10n.t('Back up data'),
+                  icon: Icons.save_alt_rounded,
+                  onTap: onBackup!,
+                ),
+              if (onRestore != null)
+                _SettingsAction(
+                  label: l10n.t('Restore data'),
+                  icon: Icons.settings_backup_restore_rounded,
+                  onTap: onRestore!,
+                ),
               const _SettingsDivider(),
               _SettingsRow(
                 label: l10n.t('Restart Onboarding'),
