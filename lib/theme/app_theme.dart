@@ -166,7 +166,11 @@ class AppPalette {
     required this.tileAlt,
     required this.cardBack,
     required this.cardBackText,
+    required this.accent,
   });
+
+  /// A lighter, warmer partner of the theme colour, for gradients and light.
+  final Color accent;
 
   final Color background;
   final Color primary;
@@ -256,6 +260,7 @@ class CustomColors {
       tileAlt: Color.lerp(background, secondary, 0.4)!,
       cardBack: secondary,
       cardBackText: onSecondary,
+      accent: secondary,
     );
   }
 }
@@ -273,6 +278,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFFD9C8F7),
     cardBack: Color(0xFFC19AFF),
     cardBackText: Color(0xFF21005D),
+    accent: Color(0xFFFF9BD2),
   );
   static const _sakuraDark = AppPalette(
     background: Color(0xFF17131F),
@@ -285,6 +291,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFF3A3150),
     cardBack: Color(0xFF4F4272),
     cardBackText: Color(0xFFEADDFF),
+    accent: Color(0xFFFF9BD2),
   );
 
   static const _oliveLight = AppPalette(
@@ -298,6 +305,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFFCBE0B8),
     cardBack: Color(0xFFB5D59B),
     cardBackText: Color(0xFF10260F),
+    accent: Color(0xFFF2E37A),
   );
   static const _oliveDark = AppPalette(
     background: Color(0xFF121C12),
@@ -310,6 +318,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFF2B3F2A),
     cardBack: Color(0xFF345A33),
     cardBackText: Color(0xFFD7ECC9),
+    accent: Color(0xFFF2E37A),
   );
 
   static const _seaLight = AppPalette(
@@ -323,6 +332,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFFC7CEFF),
     cardBack: Color(0xFF98A6FF),
     cardBackText: Color(0xFF0E1450),
+    accent: Color(0xFF7FE3F5),
   );
   static const _seaDark = AppPalette(
     background: Color(0xFF111428),
@@ -335,6 +345,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFF2A316B),
     cardBack: Color(0xFF3A4396),
     cardBackText: Color(0xFFDDE1FF),
+    accent: Color(0xFF7FE3F5),
   );
 
   static const _roseLight = AppPalette(
@@ -348,6 +359,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFFF8C8D8),
     cardBack: Color(0xFFFF9EBB),
     cardBackText: Color(0xFF3E0A1F),
+    accent: Color(0xFFFFC59E),
   );
   static const _roseDark = AppPalette(
     background: Color(0xFF1F1216),
@@ -360,6 +372,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFF46262F),
     cardBack: Color(0xFF6B2F45),
     cardBackText: Color(0xFFFFD9E2),
+    accent: Color(0xFFFFC59E),
   );
 
   static const _sunsetLight = AppPalette(
@@ -373,6 +386,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFFFAD2B8),
     cardBack: Color(0xFFFFB27A),
     cardBackText: Color(0xFF361200),
+    accent: Color(0xFFFFE07A),
   );
   static const _sunsetDark = AppPalette(
     background: Color(0xFF1F150F),
@@ -385,6 +399,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFF482F21),
     cardBack: Color(0xFF6E3A1C),
     cardBackText: Color(0xFFFFDBC8),
+    accent: Color(0xFFFFE07A),
   );
 
   static const _mochaLight = AppPalette(
@@ -398,6 +413,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFFE2CFBE),
     cardBack: Color(0xFFCFAE92),
     cardBackText: Color(0xFF2A1A0F),
+    accent: Color(0xFFFFB9A6),
   );
   static const _mochaDark = AppPalette(
     background: Color(0xFF1A1410),
@@ -410,6 +426,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFF3D2F25),
     cardBack: Color(0xFF5A4232),
     cardBackText: Color(0xFFF4DFCD),
+    accent: Color(0xFFFFB9A6),
   );
 
   /// Pure black, so OLED pixels stay off. The same in light and dark.
@@ -424,6 +441,7 @@ abstract final class AppThemes {
     tileAlt: Color(0xFF221C33),
     cardBack: Color(0xFF2E2647),
     cardBackText: Color(0xFFECE6F5),
+    accent: Color(0xFFFF9BD2),
   );
 
   /// The learner's own colours, set by the [ThemeController].

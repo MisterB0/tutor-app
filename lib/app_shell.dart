@@ -2653,6 +2653,7 @@ ${profileLines.join('\n')}
                 mode: _homeMode,
                 onModeChanged: (mode) => unawaited(_setHomeMode(mode)),
                 onOpenMenu: wide ? _togglePanel : _openMenu,
+                sidebarOpen: wide ? _panelOpen : null,
                 onOpenStreak: _openStreak,
                 onCloseStreak: _closeStreak,
                 streakOpen: _showStreak,

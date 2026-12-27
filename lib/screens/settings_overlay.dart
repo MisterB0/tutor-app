@@ -1068,7 +1068,9 @@ class _ThemeTile extends StatelessWidget {
                   width: 48,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: palette.cardBack,
+                    gradient: LinearGradient(
+                      colors: [palette.secondary, palette.accent],
+                    ),
                     borderRadius: BorderRadius.circular(13),
                   ),
                 ),

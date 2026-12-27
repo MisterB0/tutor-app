@@ -19,6 +19,7 @@ class AppTopBar extends StatelessWidget {
     required this.mode,
     required this.onModeChanged,
     required this.onOpenMenu,
+    this.sidebarOpen,
     required this.onOpenStreak,
     required this.onCloseStreak,
     this.streakOpen = false,
@@ -29,6 +30,9 @@ class AppTopBar extends StatelessWidget {
   final HomeMode mode;
   final ValueChanged<HomeMode> onModeChanged;
   final VoidCallback onOpenMenu;
+
+  /// Set on wide screens, where the menu button folds a sidebar in and out.
+  final bool? sidebarOpen;
   final VoidCallback onOpenStreak;
   final VoidCallback onCloseStreak;
 
@@ -102,7 +106,13 @@ class AppTopBar extends StatelessWidget {
             width: 48,
             child: Semantics(
               button: true,
-              label: l10n.t(streakOpen ? 'Close streak page' : 'Open menu'),
+              label: l10n.t(
+                streakOpen
+                    ? 'Close streak page'
+                    : sidebarOpen == null
+                    ? 'Open menu'
+                    : 'Toggle sidebar',
+              ),
               excludeSemantics: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -117,8 +127,12 @@ class AppTopBar extends StatelessWidget {
                             color: scheme.onSecondary,
                           )
                         : FigmaAsset(
-                            'assets/icons/menu.svg',
-                            key: const ValueKey('menu'),
+                            switch (sidebarOpen) {
+                              null => 'assets/icons/menu.svg',
+                              true => 'assets/icons/sidebar_open.svg',
+                              false => 'assets/icons/sidebar_closed.svg',
+                            },
+                            key: ValueKey(sidebarOpen),
                             width: 24,
                             height: 24,
                             color: scheme.onSecondary,
