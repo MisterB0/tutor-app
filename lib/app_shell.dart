@@ -80,6 +80,7 @@ import 'widgets/problem_details.dart';
 import 'study/progress.dart';
 import 'widgets/progress_card.dart';
 import 'widgets/reminder_rows.dart';
+import 'widgets/welcome_dialog.dart';
 
 class TutorShell extends StatefulWidget {
   const TutorShell({this.themeController, this.languageController, super.key});
@@ -351,6 +352,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'path_cards_linked',
         'path_model_id',
         'favorite_models',
+        'welcome_2',
         ...ExternalApiSettings.settingKeys,
       ]);
       _favoriteModels = _decodeFavorites(settings['favorite_models']);
@@ -363,6 +365,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
           ? null
           : pathModelVal;
       final onboardingCompleted = settings['onboarding_completed'] == 'true';
+      final welcomeDue = onboardingCompleted && settings['welcome_2'] != 'true';
       final streakEnabled = settings['streak_enabled'] != 'false';
       final wifiEnabled = settings['wifi_only_downloads'] != 'false';
       final hapticsEnabled = settings['haptics_enabled'] != 'false';
@@ -478,6 +481,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       StartupTrace.mark('storage ready');
       unawaited(_openFromNotification());
       if (mounted) unawaited(ReminderChannel.refresh(context));
+      if (welcomeDue && mounted) {
+        await store.setSetting('welcome_2', 'true');
+        if (mounted) unawaited(showWelcome(context));
+      }
       // Before anything can load a model again.
       final killed = await _modelThatKilledTheApp();
       if (killed != null) await _setBlockedModel(killed);
@@ -834,6 +841,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   }
 
   Future<void> _completeOnboarding() async {
+    // Someone who starts with 2.0 has nothing to compare it with.
+    await _store?.setSetting('welcome_2', 'true');
     await _store?.setSetting('onboarding_completed', 'true');
     await _store?.setSetting('awaited_model', '');
     if (mounted) {
