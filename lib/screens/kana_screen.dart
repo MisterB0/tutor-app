@@ -15,13 +15,22 @@ import '../theme/app_theme.dart';
 import '../util/answer_sound.dart';
 import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
+import '../widgets/bouncy_row.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 import '../widgets/page_morph.dart';
 import '../widgets/quiz_widgets.dart';
 import '../widgets/stroke_canvas.dart';
 
-enum _KanaScreenMode { overview, lessonIntro, lesson, lessonSummary, quiz, write, result }
+enum _KanaScreenMode {
+  overview,
+  lessonIntro,
+  lesson,
+  lessonSummary,
+  quiz,
+  write,
+  result,
+}
 
 class KanaScreen extends StatefulWidget {
   const KanaScreen({
@@ -322,9 +331,9 @@ class _KanaScreenState extends State<KanaScreen> {
     }).toList();
     // Nothing due: practise what is open so far, not rows still locked.
     return due.isEmpty
-        ? KanaData.forScript(_selectedScript)
-              .where((k) => _unlockStatus.isRowUnlocked(k.rowId))
-              .toList()
+        ? KanaData.forScript(
+            _selectedScript,
+          ).where((k) => _unlockStatus.isRowUnlocked(k.rowId)).toList()
         : due;
   }
 
@@ -384,10 +393,9 @@ class _KanaScreenState extends State<KanaScreen> {
   // ------------------------------------------------------------- sessions
 
   String _spoken(String char) =>
-      KanaData.forScript(_selectedScript)
-          .where((k) => k.char == char)
-          .firstOrNull
-          ?.spoken ??
+      KanaData.forScript(
+        _selectedScript,
+      ).where((k) => k.char == char).firstOrNull?.spoken ??
       char;
 
   void _playKanaAudio(String char) {
@@ -507,7 +515,11 @@ class _KanaScreenState extends State<KanaScreen> {
     if (errors == 0) _writeFirstTryCount++;
 
     // In a lesson a character with mistakes comes back at the end.
-    final tries = _writeTries.update(kana.char, (n) => n + 1, ifAbsent: () => 1);
+    final tries = _writeTries.update(
+      kana.char,
+      (n) => n + 1,
+      ifAbsent: () => 1,
+    );
     if (_lessonWriting && errors > 0 && tries < _maxWriteTries) {
       _writeItems.add(kana);
     }
@@ -595,8 +607,7 @@ class _KanaScreenState extends State<KanaScreen> {
       _KanaScreenMode.overview => l10n.t(
         _selectedScript == KanaScript.hangul ? 'Hangul' : 'Kana & Kanji',
       ),
-      _KanaScreenMode.lessonIntro ||
-      _KanaScreenMode.lesson =>
+      _KanaScreenMode.lessonIntro || _KanaScreenMode.lesson =>
         _activeRow != null ? _activeRow!.name : l10n.t('Lesson'),
       _KanaScreenMode.lessonSummary => l10n.t('Lesson Complete'),
       _KanaScreenMode.quiz => l10n.t(_practiceTitle),
@@ -720,8 +731,7 @@ class _KanaScreenState extends State<KanaScreen> {
           child: Column(
             key: ValueKey(_selectedScript),
             children: [
-              for (final (i, row)
-                  in KanaData.rowsFor(_selectedScript).indexed)
+              for (final (i, row) in KanaData.rowsFor(_selectedScript).indexed)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: StaggeredEntrance(
@@ -993,27 +1003,23 @@ class _KanaScreenState extends State<KanaScreen> {
         ? '${l10n.t('Write')} ($_dueWriteCount)'
         : l10n.t('Write');
 
-    return Row(
+    return BouncyRow(
       children: [
-        Expanded(
-          child: ConnectedGroupButton(
-            label: reviewLabel,
-            icon: Icons.school_rounded,
-            background: scheme.primary,
-            foreground: scheme.onPrimary,
-            leading: true,
-            onTap: _startRecognizeReview,
-          ),
+        ConnectedGroupButton(
+          label: reviewLabel,
+          icon: Icons.school_rounded,
+          background: scheme.primary,
+          foreground: scheme.onPrimary,
+          leading: true,
+          onTap: _startRecognizeReview,
         ),
-        Expanded(
-          child: ConnectedGroupButton(
-            label: writeLabel,
-            icon: Icons.draw_rounded,
-            background: x.tileAlt,
-            foreground: x.ink,
-            leading: false,
-            onTap: _startWriteReview,
-          ),
+        ConnectedGroupButton(
+          label: writeLabel,
+          icon: Icons.draw_rounded,
+          background: x.tileAlt,
+          foreground: x.ink,
+          leading: false,
+          onTap: _startWriteReview,
         ),
       ],
     );
@@ -1118,11 +1124,11 @@ class _KanaScreenState extends State<KanaScreen> {
             ),
             if (kanaList.any((kana) => KanaStrokes.hasStrokes(kana.char)))
               _RowAction(
-              icon: Icons.draw_rounded,
-              tooltip: context.l10n.t('Write'),
-              onPressed: () => _startRowWriting(row),
-              filled: true,
-            ),
+                icon: Icons.draw_rounded,
+                tooltip: context.l10n.t('Write'),
+                onPressed: () => _startRowWriting(row),
+                filled: true,
+              ),
           ],
         ],
       ),
@@ -1545,31 +1551,27 @@ class _KanaScreenState extends State<KanaScreen> {
             const SizedBox(height: 26),
             StaggeredEntrance(
               index: 5,
-              child: Row(
+              child: BouncyRow(
                 children: [
-                  Expanded(
-                    child: ConnectedGroupButton(
-                      label: l10n.t(_practiceTitle),
-                      icon: Icons.school_rounded,
-                      background: scheme.primary,
-                      foreground: scheme.onPrimary,
-                      leading: true,
-                      onTap: () {
-                        if (row != null) _startRowQuiz(row);
-                      },
-                    ),
+                  ConnectedGroupButton(
+                    label: l10n.t(_practiceTitle),
+                    icon: Icons.school_rounded,
+                    background: scheme.primary,
+                    foreground: scheme.onPrimary,
+                    leading: true,
+                    onTap: () {
+                      if (row != null) _startRowQuiz(row);
+                    },
                   ),
-                  Expanded(
-                    child: ConnectedGroupButton(
-                      label: l10n.t('Write'),
-                      icon: Icons.draw_rounded,
-                      background: x.tileAlt,
-                      foreground: x.ink,
-                      leading: false,
-                      onTap: () {
-                        if (row != null) _startRowWriting(row);
-                      },
-                    ),
+                  ConnectedGroupButton(
+                    label: l10n.t('Write'),
+                    icon: Icons.draw_rounded,
+                    background: x.tileAlt,
+                    foreground: x.ink,
+                    leading: false,
+                    onTap: () {
+                      if (row != null) _startRowWriting(row);
+                    },
                   ),
                 ],
               ),
@@ -1600,7 +1602,9 @@ class _KanaScreenState extends State<KanaScreen> {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  child: Text(l10n.t(_fromPath ? 'Back to Path' : 'Back to Overview')),
+                  child: Text(
+                    l10n.t(_fromPath ? 'Back to Path' : 'Back to Overview'),
+                  ),
                 ),
               ),
             ),
@@ -2138,7 +2142,9 @@ class _KanaScreenState extends State<KanaScreen> {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  child: Text(l10n.t(_fromPath ? 'Back to Path' : 'Back to Overview')),
+                  child: Text(
+                    l10n.t(_fromPath ? 'Back to Path' : 'Back to Overview'),
+                  ),
                 ),
               ),
             ),

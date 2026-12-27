@@ -16,6 +16,7 @@ import '../util/japanese_tts.dart';
 import '../widgets/japanese_text.dart';
 import '../widgets/quiz_widgets.dart';
 import '../widgets/text_fields_dialog.dart';
+import '../widgets/bouncy_row.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 
@@ -1289,28 +1290,24 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
   Widget _sessionActions() {
     final x = _x;
     if (!_reviewMode) {
-      return Row(
+      return BouncyRow(
+        gap: 4,
         children: [
-          Expanded(
-            child: ConnectedGroupButton(
-              label: context.l10n.t('Practice'),
-              icon: Icons.replay_rounded,
-              background: x.practiceContainer,
-              foreground: x.practice,
-              leading: true,
-              onTap: () => _flingOut(false),
-            ),
+          ConnectedGroupButton(
+            label: context.l10n.t('Practice'),
+            icon: Icons.replay_rounded,
+            background: x.practiceContainer,
+            foreground: x.practice,
+            leading: true,
+            onTap: () => _flingOut(false),
           ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: ConnectedGroupButton(
-              label: context.l10n.t('Know it'),
-              icon: Icons.check_rounded,
-              background: x.know,
-              foreground: x.onKnow,
-              leading: false,
-              onTap: () => _flingOut(true),
-            ),
+          ConnectedGroupButton(
+            label: context.l10n.t('Know it'),
+            icon: Icons.check_rounded,
+            background: x.know,
+            foreground: x.onKnow,
+            leading: false,
+            onTap: () => _flingOut(true),
           ),
         ],
       );
@@ -1323,12 +1320,10 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
         style: expressivePrimaryButton(context, height: 60),
       );
     }
-    return Row(
+    return BouncyRow(
+      gap: 6,
       children: [
-        for (final rating in ReviewRating.values) ...[
-          if (rating != ReviewRating.again) const SizedBox(width: 6),
-          Expanded(child: _ratingButton(rating)),
-        ],
+        for (final rating in ReviewRating.values) _ratingButton(rating),
       ],
     );
   }

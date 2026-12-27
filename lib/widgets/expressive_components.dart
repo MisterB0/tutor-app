@@ -43,7 +43,6 @@ ButtonStyle expressiveTonalButton(
     backgroundColor: x.tileAlt,
     foregroundColor: x.ink,
     minimumSize: Size.fromHeight(height),
-    shape: const StadiumBorder(),
     textStyle: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w800),
   );
 }

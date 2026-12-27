@@ -520,6 +520,16 @@ abstract final class AppThemes {
     );
   }
 
+  /// A pill that squares off while pressed, as in Material 3 Expressive.
+  static const _morphing = ButtonStyle(
+    shape: WidgetStateProperty<OutlinedBorder>.fromMap({
+      WidgetState.pressed: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+      WidgetState.any: StadiumBorder(),
+    }),
+  );
+
   static ThemeData build(AppThemeId id, Brightness wanted) {
     final brightness = brightnessOf(id, wanted);
     final p = palette(id, brightness);
@@ -564,6 +574,9 @@ abstract final class AppThemes {
       colorScheme: scheme,
       extensions: [expressiveFor(id, brightness)],
       iconTheme: IconThemeData(color: p.ink),
+      filledButtonTheme: const FilledButtonThemeData(style: _morphing),
+      outlinedButtonTheme: const OutlinedButtonThemeData(style: _morphing),
+      textButtonTheme: const TextButtonThemeData(style: _morphing),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant,
         thickness: 1,
