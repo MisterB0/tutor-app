@@ -1,6 +1,7 @@
 package com.misterb0.tutor
 
 import org.json.JSONArray
+import org.json.JSONObject
 import android.media.SoundPool
 import android.media.AudioAttributes
 import android.provider.Settings
@@ -145,6 +146,8 @@ class MainActivity : FlutterActivity() {
     override fun onStop() {
         super.onStop()
         applyIcon()
+        // Their tap targets point at the launcher entry, which may just have changed.
+        TutorWidget.updateAll(this)
     }
 
     /** Android 13+ remembers the splash theme for the next starts. */
@@ -355,6 +358,12 @@ class MainActivity : FlutterActivity() {
                         getSharedPreferences("icon", MODE_PRIVATE).edit()
                             .putString("theme", call.arguments as? String).apply()
                         applySplash(call.arguments as? String)
+                        result.success(null)
+                    }
+                    "widgets" -> {
+                        TutorWidget.preferences(this).edit()
+                            .putString("data", JSONObject(call.arguments as Map<*, *>).toString()).apply()
+                        TutorWidget.updateAll(this)
                         result.success(null)
                     }
                     // Android needs this switch once; without it the install dialog gets lost.

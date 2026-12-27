@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today">Heute</string>
+    <string name="widget_character">Zeichen des Tages</string>
+    <string name="widget_shortcuts">Schnellstart</string>
+    <string name="widget_path">Weiter im Lernpfad</string>
+</resources>

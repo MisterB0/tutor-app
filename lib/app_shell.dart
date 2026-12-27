@@ -57,6 +57,8 @@ import 'screens/settings_overlay.dart';
 import 'screens/statistics_screen.dart';
 import 'screens/streak_screen.dart';
 import 'theme/app_theme.dart';
+import 'kana/kana_data.dart';
+import 'util/home_widgets.dart';
 import 'util/app_log.dart';
 import 'util/chat_title.dart';
 import 'util/context_compressor.dart';
@@ -271,6 +273,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       case AppLifecycleState.hidden ||
           AppLifecycleState.paused ||
           AppLifecycleState.detached:
+        // Everything the widgets show has just changed in here, if at all.
+        if (state == AppLifecycleState.paused) unawaited(_syncWidgets());
         _inForeground = false;
         unawaited(_coordinator.yieldToChat());
       case AppLifecycleState.inactive:
@@ -495,6 +499,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       });
       StartupTrace.mark('storage ready');
       unawaited(_openFromNotification());
+      unawaited(_syncWidgets());
       if (mounted) unawaited(ReminderChannel.refresh(context));
       if (welcomeDue && mounted) {
         await store.setSetting('welcome_2', 'true');
@@ -1123,14 +1128,54 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   Future<void> _openFromNotification() async {
     if (_store == null || _showOnboarding) return;
     final target = await ReminderChannel.takeOpened();
-    // "path" is where the app opens anyway.
-    if (target == null || target == 'path' || !mounted) return;
+    if (target == null || !mounted) return;
     if (target == 'streak') return _openStreak();
     setState(() {
       _showSettings = false;
       _showStreak = false;
+      _showMenu = false;
     });
-    _openTool('Flashcards');
+    switch (target) {
+      case 'flashcards':
+        _openTool('Flashcards');
+      case 'dictionary':
+        _openTool('Dictionary');
+      case 'kana':
+        _openTool('Kana');
+      case 'chat' || 'path' || 'lesson':
+        setState(() => _activeTool = null);
+        await _setHomeMode(target == 'chat' ? HomeMode.chat : HomeMode.path);
+        final next = _pathSnapshot?.current?.node;
+        if (target != 'lesson' || next == null || _needsPlacement) return;
+        if (!mounted) return;
+        next.isKana ? _startPathKana(next) : _startPathLesson(next);
+    }
+  }
+
+  Future<void> _syncWidgets() async {
+    if (_store == null || !mounted) return;
+    final learning = LearningLanguage.current;
+    final script = switch (learning) {
+      LearningLanguage.korean => KanaScript.hangul,
+      LearningLanguage.japanese => KanaScript.kanji,
+      _ => null,
+    };
+    await HomeWidgets.push(
+      HomeWidgets.data(
+        l10n: context.l10n,
+        theme: widget.themeController?.id ?? AppThemeId.sakura,
+        appearance: widget.themeController?.appearance ?? AppAppearance.system,
+        learning: learning,
+        // Kana and Hangul letters; other courses show a word of the path.
+        characters: script != null
+            ? [for (final k in KanaData.forScript(script)) (k.char, k.romaji)]
+            : [
+                for (final word in _pathCurriculum?.allWords ?? <PathWord>[])
+                  (word.writing, word.meaning),
+              ],
+        path: _pathSnapshot,
+      ),
+    );
   }
 
   void _openTool(String tool) {

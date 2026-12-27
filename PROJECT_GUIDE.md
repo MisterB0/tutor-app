@@ -262,6 +262,10 @@ Added in 1.6.0: dakuten and combination kana rows (no stroke data, so no writing
 chat answers (`lib/chat/japanese_links.dart`, `lib/widgets/word_lookup_sheet.dart`,
 `LocalLearningStore.lookupWords`) and three daily reminders (study reminder worded after the time of day with a nudge before bed, streak, daily goal) over every learning language, re-armed at each app start (`ReminderReceiver.kt`, `lib/widgets/reminder_rows.dart`).
 
+## Home screen widgets
+
+Today, Character of the day, Shortcuts and Continue learning. Each is one bitmap drawn natively (`TutorWidgets.kt`) with clear touch areas on top, and has its own settings (`WidgetConfigActivity.kt`: design, brightness, transparency, own colours). Streak, XP and due cards are read from the database; texts, theme colours, characters and the next lesson come from `lib/util/home_widgets.dart`, sent at app start and on pause. Android redraws them every 30 minutes.
+
 ## Updates
 
 At start the app asks GitHub for the latest release and offers its APK (`lib/update/app_update.dart`,

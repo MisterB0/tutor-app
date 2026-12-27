@@ -21,6 +21,10 @@
 **Performance**
 - The model is loaded when you start typing and released when nothing needs it, so the app stays light while you read, practise or browse.
 
+## Coming next
+
+- **Home screen widgets:** today's streak and goal, the character of the day, shortcuts and your next lesson, each with its own colours and transparency.
+
 ## What's new in 1.8
 
 **New in 1.8.19**
