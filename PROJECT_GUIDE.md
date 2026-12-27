@@ -98,6 +98,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
+| Model lifetime (`lib/app_shell.dart`) | A model on the phone is loaded when the learner taps the chat input, sends, or the path has a lesson to prepare, and released after about 20 s with no keyboard, answer or screen that needs it. | `_releaseModelWhenIdle` |
 | `lib/chat/chat_language.dart` | Rule and per-message reminder that keep the tutor in the learner's language. | Pure Dart. |
 | `lib/chat/chat_message.dart` | Data model for a chat message: role (`user`/`assistant`), text, assistant activity, tool name, action set id, action label and compaction marker. | Plain Dart + JSON serialisation. |
 | `lib/chat/chat_attachment.dart` | Model for an attached image: local file path and display name. | Plain Dart. |

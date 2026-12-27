@@ -30,6 +30,7 @@ class BottomMorph extends StatelessWidget {
     required this.promptController,
     required this.hasMessages,
     required this.onPromptChanged,
+    this.onPromptTap,
     required this.promptExpanded,
     required this.modelOpen,
     required this.selectedModel,
@@ -56,6 +57,7 @@ class BottomMorph extends StatelessWidget {
   final TextEditingController promptController;
   final bool hasMessages;
   final ValueChanged<String> onPromptChanged;
+  final VoidCallback? onPromptTap;
   final bool promptExpanded;
   final bool modelOpen;
   final String selectedModel;
@@ -192,6 +194,7 @@ class BottomMorph extends StatelessWidget {
                               controller: promptController,
                               hasMessages: hasMessages,
                               onChanged: onPromptChanged,
+                              onTap: onPromptTap,
                               expanded: promptExpanded,
                               attachments: attachments,
                               onSend: onSend,
@@ -260,6 +263,7 @@ class _PromptInput extends StatelessWidget {
     required this.controller,
     required this.hasMessages,
     required this.onChanged,
+    required this.onTap,
     required this.expanded,
     required this.attachments,
     required this.onSend,
@@ -272,6 +276,7 @@ class _PromptInput extends StatelessWidget {
   final TextEditingController controller;
   final bool hasMessages;
   final ValueChanged<String> onChanged;
+  final VoidCallback? onTap;
   final bool expanded;
   final List<ChatAttachment> attachments;
   final VoidCallback onSend;
@@ -338,6 +343,7 @@ class _PromptInput extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
+                      onTap: onTap,
                       onChanged: onChanged,
                       onSubmitted: (_) => onSend(),
                     ),

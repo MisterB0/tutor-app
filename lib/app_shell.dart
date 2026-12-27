@@ -198,6 +198,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   final Completer<void> _startupLoad = Completer<void>();
   Future<void> _loadChain = Future<void>.value();
   int _pendingLoads = 0;
+  Timer? _idleModel;
+  int _quietTicks = 0;
+  bool _modelTestOpen = false;
   String? _loadedModelId;
   Future<void>? _titleTask;
   StreamSubscription<String>? _generationSubscription;
@@ -224,6 +227,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _idleModel = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => _releaseModelWhenIdle(),
+    );
     WidgetsBinding.instance.addObserver(this);
     _downloadSubscription = _runtime.downloadEvents.listen(
       _onDownloadEvent,
@@ -266,15 +273,24 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
           event.status == ModelDownloadStatus.started ||
           event.status == ModelDownloadStatus.progress,
     );
-    if (!_startupLoad.isCompleted || _loadedModelId == null || downloading) {
-      return null;
+    if (!_startupLoad.isCompleted || downloading) return null;
+    var loaded = _loadedModelId;
+    // The path may load the model to prepare its lessons; other pages only use
+    // one that is already there.
+    if (loaded == null &&
+        _homeMode == HomeMode.path &&
+        _activeTool == null &&
+        _availableModelIds.contains(_selectedModel) &&
+        _selectedModel != _blockedModel) {
+      loaded = _selectedModel;
     }
+    if (loaded == null) return null;
     final chosen = _pathModelId;
     return chosen != null &&
             chosen != _blockedModel &&
             _availableModelIds.contains(chosen)
         ? chosen
-        : _loadedModelId;
+        : loaded;
   }
 
   Future<void> _startLessonRunner(
@@ -638,6 +654,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     void Function(String text)? onText,
   }) async {
     await _startupLoad.future;
+    await _coordinator.runForChat(_waitForModelReady);
     // About a minute. After that the chat offers to try again.
     for (var tries = 0; tries < 150; tries++) {
       if (!mounted || _activeTool != 'Placement') break;
@@ -1195,6 +1212,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   }
 
   Future<void> _openModelTest() async {
+    _modelTestOpen = true;
     _stopGeneration();
     // The test takes the engine, so nothing else may be using it.
     await _coordinator.yieldToChat();
@@ -1209,6 +1227,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         ),
       ),
     );
+    _modelTestOpen = false;
     if (!mounted) return;
     // The test closed the engine. Load the model again, with the transcript.
     _loadedModelId = null;
@@ -1312,6 +1331,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _idleModel?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _lessonRunner?.dispose();
     _externalApi.dispose();
@@ -1337,7 +1357,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       if (usable.isEmpty) return;
       final modelToLoad = usable.contains(saved) ? saved! : usable.first;
       setState(() => _selectedModel = modelToLoad);
-      await _ensureModelLoaded(modelToLoad);
+      // A model on the phone waits until the learner starts typing, so the
+      // app stays smooth for everything else.
+      if (isExternalModel(modelToLoad)) await _ensureModelLoaded(modelToLoad);
       if (saved != modelToLoad) {
         await _store?.setSetting('selected_model', modelToLoad);
       }
@@ -1839,7 +1861,12 @@ ${profileLines.join('\n')}
     return next;
   }
 
+  /// The chat's model, loaded now if it is not.
   Future<void> _waitForModelReady() async {
+    if (_availableModelIds.contains(_selectedModel) &&
+        _selectedModel != _blockedModel) {
+      return _ensureModelLoaded(_selectedModel);
+    }
     final deadline = DateTime.now().add(const Duration(minutes: 3));
     while (_loadingModel && DateTime.now().isBefore(deadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 150));
@@ -1847,6 +1874,53 @@ ${profileLines.join('\n')}
     if (_loadedModelId == null) {
       throw const NoModelReadyException();
     }
+  }
+
+  /// The learner tapped into the chat input: have the model ready for them.
+  Future<void> _preloadChatModel() async {
+    if (_isGenerating || !_availableModelIds.contains(_selectedModel)) return;
+    try {
+      await _coordinator.runForChat(_waitForModelReady);
+    } catch (error) {
+      // Sending the message reports it.
+      debugPrint('Could not load the model: $error');
+    }
+  }
+
+  /// Nobody types, nothing is being written and no screen needs the model.
+  bool get _modelIdle =>
+      mounted &&
+      View.of(context).viewInsets.bottom == 0 &&
+      !_sendBusy &&
+      !_isGenerating &&
+      _titleTask == null &&
+      _pendingLoads == 0 &&
+      !_coordinator.isBackgroundActive &&
+      !_modelTestOpen &&
+      _activeTool != 'Placement' &&
+      _activeTool != 'Lesson';
+
+  /// Called every few seconds; frees the model's memory after two quiet ones.
+  void _releaseModelWhenIdle() {
+    final id = _loadedModelId;
+    if (id == null || isExternalModel(id) || !_modelIdle) {
+      _quietTicks = 0;
+      return;
+    }
+    if (++_quietTicks < 2) return;
+    _quietTicks = 0;
+    _loadChain = _loadChain.catchError((Object _) {}).then((_) async {
+      if (_loadedModelId != id || !_modelIdle) return;
+      _loadedModelId = null;
+      try {
+        await _runtime.unloadModel();
+      } catch (error) {
+        debugPrint('Could not unload the model: $error');
+      }
+      // The next load starts a new conversation and needs the transcript.
+      if (_messages.isNotEmpty) _restoreContext = true;
+      StartupTrace.mark('model $id released');
+    });
   }
 
   Future<void> _refineTitle(
@@ -2647,6 +2721,7 @@ ${profileLines.join('\n')}
     promptController: _promptController,
     hasMessages: _messages.isNotEmpty,
     onPromptChanged: (_) => _syncPromptExpanded(),
+    onPromptTap: () => unawaited(_preloadChatModel()),
     promptExpanded: _promptExpanded,
     modelOpen: _modelOpen,
     selectedModel: _selectedModel,
