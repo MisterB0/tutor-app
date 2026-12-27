@@ -36,7 +36,7 @@ void main() {
     expect(selected, ['statistics', 'learning_language']);
   });
 
-  testWidgets('other languages have no dictionary or kana trainer', (
+  testWidgets('Korean has a dictionary and Hangul, no kana trainer', (
     tester,
   ) async {
     LearningLanguage.current = LearningLanguage.korean;
@@ -51,7 +51,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Dictionary'), findsNothing);
+    expect(find.text('Dictionary'), findsOneWidget);
+    expect(find.text('Hangul'), findsOneWidget);
     expect(find.text('Kana & Kanji'), findsNothing);
     expect(find.text('Flashcards'), findsOneWidget);
   });

@@ -8,6 +8,7 @@ import '../data/local_learning_store.dart';
 import '../dictionary/dictionary_card.dart';
 import '../dictionary/jmdict_repository.dart';
 import '../l10n/app_localizations.dart';
+import '../study/learning_language.dart';
 import '../theme/app_theme.dart';
 import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
@@ -33,6 +34,7 @@ class DictionaryLibraryScreen extends StatefulWidget {
 }
 
 class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
+  final bool _japanese = LearningLanguage.current.isJapanese;
   final _controller = TextEditingController();
   late final JmDictRepository _repository = JmDictRepository(widget.store);
   Timer? _debounce;
@@ -195,7 +197,11 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
               style: TextStyle(color: scheme.onSurface, fontSize: 17),
               decoration: InputDecoration(
                 hintText: _ready
-                    ? context.l10n.t('Kanji, kana, romaji, or English')
+                    ? context.l10n.t(
+                        _japanese
+                            ? 'Kanji, kana, romaji, or English'
+                            : 'A word or its meaning',
+                      )
                     : context.l10n.t('Install the offline dictionary first'),
                 filled: true,
                 fillColor: scheme.surfaceContainerHigh,
@@ -223,7 +229,11 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
               child: TextButton(
                 onPressed: _showCredits,
                 child: Text(
-                  context.l10n.t('JMdict source & license'),
+                  context.l10n.t(
+                    _japanese
+                        ? 'JMdict source & license'
+                        : 'Wiktionary source & license',
+                  ),
                   style: TextStyle(
                     color: scheme.onSurfaceVariant,
                     fontSize: 11,
@@ -282,7 +292,11 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
             const SizedBox(height: 14),
             Text(
               _indexed == 0
-                  ? context.l10n.t('Downloading JMdict…')
+                  ? context.l10n.t(
+                      _japanese
+                          ? 'Downloading JMdict…'
+                          : 'Downloading the dictionary…',
+                    )
                   : context.l10n.t('Indexing {count} entries…', {
                       'count': _indexed,
                     }),
@@ -314,7 +328,11 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
               Icon(Icons.menu_book_rounded, color: scheme.primary, size: 42),
               const SizedBox(height: 12),
               Text(
-                context.l10n.t('Install the offline Japanese dictionary'),
+                context.l10n.t(
+                  _japanese
+                      ? 'Install the offline Japanese dictionary'
+                      : 'Install the offline dictionary',
+                ),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: scheme.onSurface,
@@ -325,7 +343,9 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
               const SizedBox(height: 8),
               Text(
                 context.l10n.t(
-                  'Download JMdict once to search a large Japanese–English vocabulary list without an internet connection.',
+                  _japanese
+                      ? 'Download JMdict once to search a large Japanese–English vocabulary list without an internet connection.'
+                      : 'Download it once to look up words without an internet connection.',
                 ),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant, height: 1.3),
@@ -418,7 +438,8 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
 
   Widget _suggestions() => ListView.separated(
     padding: const EdgeInsets.only(top: 6, bottom: 8),
-    itemCount: _suggested.length + 1,
+    // The suggested words are Japanese; elsewhere there are none yet.
+    itemCount: _suggested.isEmpty ? 0 : _suggested.length + 1,
     separatorBuilder: (_, _) => const SizedBox(height: 9),
     itemBuilder: (context, index) => index == 0
         ? Text(
@@ -520,7 +541,7 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
 
     final isSpeaking = _speakingEntryId == '${row['id']}';
     return IconButton.filledTonal(
-      tooltip: context.l10n.t('Pronounce in Japanese'),
+      tooltip: context.l10n.t('Pronounce'),
       onPressed: () async {
         Haptics.tap();
         setState(() => _speakingEntryId = '${row['id']}');
@@ -536,7 +557,9 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
                     behavior: SnackBarBehavior.floating,
                     content: Text(
                       context.l10n.t(
-                        'Japanese voice data is not installed on this device.',
+                        _japanese
+                            ? 'Japanese voice data is not installed on this device.'
+                            : 'This phone has no voice for this language.',
                       ),
                     ),
                   ),
@@ -589,28 +612,34 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
   }
 
   Future<void> _showCredits() async {
+    final source = _japanese
+        ? 'https://www.edrdg.org/wiki/JMdict_Next_Generation.html'
+        : 'https://kaikki.org';
+    final license = _japanese
+        ? 'https://www.edrdg.org/edrdg/licence.html'
+        : 'https://creativecommons.org/licenses/by-sa/4.0/';
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.l10n.t('Dictionary data')),
         content: Text(
           context.l10n.t(
-            'This app uses JMdict data by the Electronic Dictionary Research and Development Group (EDRDG). The data is licensed under Creative Commons Attribution-ShareAlike 4.0. JMdict is provided without warranty and EDRDG does not endorse this app.',
+            !_japanese
+                ? 'The words come from Wiktionary, by its contributors, via kaikki.org, shortened for the phone. They are licensed under Creative Commons Attribution-ShareAlike 4.0.'
+                : 'This app uses JMdict data by the Electronic Dictionary Research and Development Group (EDRDG). The data is licensed under Creative Commons Attribution-ShareAlike 4.0. JMdict is provided without warranty and EDRDG does not endorse this app.',
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => launchUrl(
-              Uri.parse(
-                'https://www.edrdg.org/wiki/JMdict_Next_Generation.html',
-              ),
+              Uri.parse(source),
               mode: LaunchMode.externalApplication,
             ),
-            child: Text(context.l10n.t('JMdict source')),
+            child: Text(context.l10n.t(_japanese ? 'JMdict source' : 'Source')),
           ),
           TextButton(
             onPressed: () => launchUrl(
-              Uri.parse('https://www.edrdg.org/edrdg/licence.html'),
+              Uri.parse(license),
               mode: LaunchMode.externalApplication,
             ),
             child: Text(context.l10n.t('License')),

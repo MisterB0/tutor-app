@@ -53,15 +53,10 @@ class _MenuScreenState extends State<MenuScreen> {
     final motion = MediaQuery.of(context).disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 320);
-    // Dictionary and the kana trainer exist for Japanese only.
+    // The letter trainer exists for Japanese and, as Hangul, for Korean.
     final japanese = LearningLanguage.current.isJapanese;
-    // Korean has the letter trainer, under its own name.
     final korean = LearningLanguage.current == LearningLanguage.korean;
-    final up = japanese
-        ? 0.0
-        : korean
-        ? 38.0
-        : 76.0;
+    final up = japanese || korean ? 0.0 : 38.0;
     // Everything below "More" makes room for the entries that fold out.
     final shift = _moreOpen ? 76.0 : 0.0;
     Widget moving({
@@ -96,17 +91,16 @@ class _MenuScreenState extends State<MenuScreen> {
           label: l10n.t('New Chat'),
           onTap: () => onSelect('new_chat'),
         ),
-        if (japanese)
-          _MenuAction(
-            top: 98,
-            icon: 'assets/icons/book_open_alt.svg',
-            iconWidth: 24,
-            label: l10n.t('Dictionary'),
-            onTap: () => onSelect('dictionary'),
-          ),
+        _MenuAction(
+          top: 98,
+          icon: 'assets/icons/book_open_alt.svg',
+          iconWidth: 24,
+          label: l10n.t('Dictionary'),
+          onTap: () => onSelect('dictionary'),
+        ),
         if (japanese || korean)
           _MenuAction(
-            top: japanese ? 136 : 98,
+            top: 136,
             iconWidget: Text(
               korean ? '한' : 'あ',
               style: TextStyle(
