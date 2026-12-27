@@ -703,6 +703,15 @@ class _LessonScreenState extends State<LessonScreen> {
       Haptics.tap();
       setState(() {
         _matchedPairWordIds.add(pair.wordId);
+        // The meaning moves into the word's row, so the two can meet.
+        final rows = List.of(_shuffledMatchPairs);
+        final from = rows.indexWhere((other) => other.wordId == pair.wordId);
+        final to = exercise.pairs.indexWhere(
+          (other) => other.wordId == pair.wordId,
+        );
+        rows[from] = rows[to];
+        rows[to] = pair;
+        _shuffledMatchPairs = rows;
         unawaited(
           widget.store.recordPathWordResult(
             wordId: pair.wordId,
@@ -805,13 +814,75 @@ class _LessonScreenState extends State<LessonScreen> {
     );
   }
 
+  /// Two columns of tiles. A found pair slides into one row and runs together
+  /// into one shape, in the theme's accent.
+  Widget _buildPairs(
+    BuildContext context,
+    PathMatchExercise exercise,
+    List<PathMatchPair> pairs,
+  ) {
+    const row = 96.0;
+    const gap = ExpressiveMetrics.spacingM;
+    const overlap = 28.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - gap) / 2;
+        Widget place(PathMatchPair pair, int index, {required bool right}) {
+          final done = _matchedPairWordIds.contains(pair.wordId);
+          final inset = done ? (gap + overlap) / 2 : 0.0;
+          return AnimatedPositioned(
+            key: ValueKey('${right ? 'right' : 'left'}-${pair.wordId}'),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 550),
+            curve: Curves.easeOutBack,
+            left: right ? width + gap - inset : inset,
+            top: index * row,
+            width: width,
+            height: row - ExpressiveMetrics.spacingS,
+            child: _buildMatchTile(
+              context,
+              text: right ? pair.right : pair.left,
+              reading: !right && _showRomaji
+                  ? Romaji.toRomaji(pair.left)
+                  : null,
+              selected: !right && _matchSelectedLeftWordId == pair.wordId,
+              matched: done,
+              right: right,
+              onTap: _answered || done
+                  ? null
+                  : right
+                  ? () => _onMatchRightTap(exercise, pair)
+                  : () => _onMatchLeftTap(pair),
+            ),
+          );
+        }
+
+        return SizedBox(
+          height: pairs.length * row,
+          child: Stack(
+            children: [
+              for (final (i, pair) in pairs.indexed)
+                place(pair, i, right: false),
+              for (final (i, pair) in _shuffledMatchPairs.indexed)
+                place(pair, i, right: true),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildMatchTile(
     BuildContext context, {
     required String text,
     String? reading,
     required bool selected,
+    required bool matched,
+    required bool right,
     required VoidCallback? onTap,
   }) {
+    final scheme = context.scheme;
     final subtitle = reading != null && reading.isNotEmpty && reading != text
         ? reading
         : null;
@@ -819,53 +890,62 @@ class _LessonScreenState extends State<LessonScreen> {
       context,
       selected ? QuizOptionStatus.selected : QuizOptionStatus.idle,
     );
-    final fg = colors.text;
+    final accent = ExpressiveColors.of(context).accent;
+    final background = !matched
+        ? colors.background
+        : right
+        ? accent.withValues(alpha: 0.82)
+        : scheme.primaryContainer;
+    final fg = !matched
+        ? colors.text
+        : right
+        ? (ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
+              ? Colors.white
+              : Colors.black87)
+        : scheme.onPrimaryContainer;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingS),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 72),
-        child: ExpressiveTile(
-          color: colors.background,
-          radius: ExpressiveMetrics.borderRadiusM,
-          padding: const EdgeInsets.symmetric(
-            horizontal: ExpressiveMetrics.spacingM,
-            vertical: ExpressiveMetrics.spacingM,
-          ),
-          onTap: onTap,
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  text,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 17,
-                    height: 1.2,
-                    fontWeight: FontWeight.w800,
-                    color: fg,
-                  ),
+    return ExpressiveTile(
+      color: background,
+      radius: matched
+          ? ExpressiveMetrics.borderRadiusPill
+          : ExpressiveMetrics.borderRadiusM,
+      // Room for the text beside the overlap.
+      padding: EdgeInsets.fromLTRB(
+        matched && right ? 34 : ExpressiveMetrics.spacingS,
+        ExpressiveMetrics.spacingXS,
+        matched && !right ? 34 : ExpressiveMetrics.spacingS,
+        ExpressiveMetrics.spacingXS,
+      ),
+      onTap: onTap,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 17,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                  color: fg,
                 ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: fg.withValues(alpha: 0.75),
-                    ),
-                  ),
-                ],
-              ],
+              ),
             ),
-          ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: fg),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -988,12 +1068,6 @@ class _LessonScreenState extends State<LessonScreen> {
         );
 
       case PathMatchExercise(:final pairs):
-        final unmatchedLeft = pairs
-            .where((pair) => !_matchedPairWordIds.contains(pair.wordId))
-            .toList(growable: false);
-        final unmatchedRight = _shuffledMatchPairs
-            .where((pair) => !_matchedPairWordIds.contains(pair.wordId))
-            .toList(growable: false);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1003,45 +1077,7 @@ class _LessonScreenState extends State<LessonScreen> {
               detail: context.l10n.t('Tap a word, then its meaning.'),
             ),
             const SizedBox(height: ExpressiveMetrics.spacingL),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final pair in unmatchedLeft)
-                        _buildMatchTile(
-                          context,
-                          text: pair.left,
-                          reading: _showRomaji
-                              ? Romaji.toRomaji(pair.left)
-                              : null,
-                          selected: _matchSelectedLeftWordId == pair.wordId,
-                          onTap: _answered ? null : () => _onMatchLeftTap(pair),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: ExpressiveMetrics.spacingM),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final pair in unmatchedRight)
-                        _buildMatchTile(
-                          context,
-                          text: pair.right,
-                          selected: false,
-                          onTap: _answered
-                              ? null
-                              : () => _onMatchRightTap(exercise, pair),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            _buildPairs(context, exercise, pairs),
           ],
         );
 

@@ -62,6 +62,7 @@ class ExpressiveColors extends ThemeExtension<ExpressiveColors> {
     required this.onPractice,
     required this.practiceContainer,
     required this.star,
+    required this.accent,
   });
 
   /// Text and icons on tiles and soft surfaces.
@@ -91,6 +92,9 @@ class ExpressiveColors extends ThemeExtension<ExpressiveColors> {
   /// Accent colour for earned lesson stars.
   final Color star;
 
+  /// The theme's bright extra colour: found pairs and glows.
+  final Color accent;
+
   /// Semantic aliases for success/error feedback:
   Color get success => know;
   Color get onSuccess => onKnow;
@@ -117,6 +121,7 @@ class ExpressiveColors extends ThemeExtension<ExpressiveColors> {
     Color? onPractice,
     Color? practiceContainer,
     Color? star,
+    Color? accent,
   }) => ExpressiveColors(
     ink: ink ?? this.ink,
     tile: tile ?? this.tile,
@@ -130,6 +135,7 @@ class ExpressiveColors extends ThemeExtension<ExpressiveColors> {
     onPractice: onPractice ?? this.onPractice,
     practiceContainer: practiceContainer ?? this.practiceContainer,
     star: star ?? this.star,
+    accent: accent ?? this.accent,
   );
 
   @override
@@ -149,6 +155,7 @@ class ExpressiveColors extends ThemeExtension<ExpressiveColors> {
       onPractice: mix(onPractice, other.onPractice),
       practiceContainer: mix(practiceContainer, other.practiceContainer),
       star: mix(star, other.star),
+      accent: mix(accent, other.accent),
     );
   }
 }
@@ -509,6 +516,7 @@ abstract final class AppThemes {
           ? const Color(0xFF4A1F1D)
           : const Color(0xFFF9DEDC),
       star: dark ? const Color(0xFFFFD24D) : const Color(0xFFE6A100),
+      accent: p.accent,
     );
   }
 
