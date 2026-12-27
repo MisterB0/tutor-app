@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:io';
 
@@ -152,7 +153,15 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final greetingTop = widget.designHeight * 0.418;
+    // Where the page is short (held sideways) the greeting moves up, clear of
+    // the suggestion above the composer.
+    final greetingTop = math.max(
+      64.0,
+      math.min(
+        widget.designHeight * 0.418,
+        widget.designHeight - widget.composerHeight - 200,
+      ),
+    );
     final scheme = context.scheme;
 
     return Stack(

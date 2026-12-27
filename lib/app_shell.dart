@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
+import 'widgets/side_panel.dart';
 import 'widgets/learning_language_sheet.dart';
 
 // ignore: deprecated_member_use
@@ -108,6 +109,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   bool _pendingConversationReset = false;
   int _chatViewRevision = 0;
   bool _showMenu = false;
+
+  /// The menu beside the page on wide screens.
+  bool _panelOpen = true;
   bool _showOnboarding = false;
 
   /// The model onboarding waits for; the app stays closed until it is installed.
@@ -122,6 +126,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   bool _modelOpen = false;
   HomeMode _homeMode = HomeMode.chat;
   PathPreferences _pathPreferences = const PathPreferences();
+
   /// The path as written, and as ordered for the learner's goal.
   PathCurriculum? _writtenCurriculum;
   PathCurriculum? _pathCurriculum;
@@ -2579,10 +2584,47 @@ ${profileLines.join('\n')}
     );
   }
 
+  void _togglePanel() {
+    Haptics.tap();
+    setState(() {
+      _panelOpen = !_panelOpen;
+      _showSettings = false;
+    });
+  }
+
+  /// The composer, or on the menu the settings button.
+  Widget _buildBottomMorph({required bool isMenu}) => BottomMorph(
+    isMenu: isMenu,
+    settingsOpen: _showSettings,
+    promptController: _promptController,
+    hasMessages: _messages.isNotEmpty,
+    onPromptChanged: (_) => _syncPromptExpanded(),
+    promptExpanded: _promptExpanded,
+    modelOpen: _modelOpen,
+    selectedModel: _selectedModel,
+    models: _modelOptions,
+    onToggleFavorite: _toggleFavoriteModel,
+    downloadStates: _downloadStates,
+    attachments: _pendingAttachments,
+    onOpenSettings: () => setState(() => _showSettings = !_showSettings),
+    onToggleModel: _toggleModelMenu,
+    onSelectModel: _selectModel,
+    onDownloadModel: _downloadModel,
+    onSend: () => _sendPrompt(),
+    isGenerating: _isGenerating,
+    onStop: _stopGeneration,
+    onAddAttachment: _pickAttachment,
+    onRemoveAttachment: _removeAttachment,
+  );
+
   /// One bar for chat, path and streak. It lives above the pages, so it stays
   /// in place while they change below it.
-  Widget _buildTopBar(bool reduceMotion) {
-    final visible = !_showOnboarding && !_showMenu && _activeTool == null;
+  Widget _buildTopBar(
+    bool reduceMotion, {
+    required bool menuPage,
+    required bool wide,
+  }) {
+    final visible = !_showOnboarding && !menuPage && _activeTool == null;
     final duration = reduceMotion
         ? Duration.zero
         : const Duration(milliseconds: 280);
@@ -2605,7 +2647,7 @@ ${profileLines.join('\n')}
               child: AppTopBar(
                 mode: _homeMode,
                 onModeChanged: (mode) => unawaited(_setHomeMode(mode)),
-                onOpenMenu: _openMenu,
+                onOpenMenu: wide ? _togglePanel : _openMenu,
                 onOpenStreak: _openStreak,
                 onCloseStreak: _closeStreak,
                 streakOpen: _showStreak,
@@ -2626,7 +2668,10 @@ ${profileLines.join('\n')}
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final metrics = shellMetricsFor(constraints);
+            final metrics = shellMetricsFor(
+              constraints,
+              shortestSide: MediaQuery.sizeOf(context).shortestSide,
+            );
             if (metrics == null) {
               // A warm-up frame can report NaN constraints before the view is
               // measured. Render a plain surface for one frame instead of
@@ -2634,6 +2679,15 @@ ${profileLines.join('\n')}
               return ColoredBox(color: scheme.surface);
             }
             final designHeight = metrics.designHeight;
+            final wide = metrics.wide;
+            // Lessons and the start keep the whole screen for themselves.
+            final hasPanel =
+                wide &&
+                !_showOnboarding &&
+                _activeTool != 'Lesson' &&
+                _activeTool != 'Placement';
+            // On wide screens the menu is the panel, never a page.
+            final menuPage = _showMenu && !wide;
             final composerHeight = composerPillHeight(
               expanded: _promptExpanded,
               hasAttachments: _pendingAttachments.isNotEmpty,
@@ -2643,270 +2697,344 @@ ${profileLines.join('\n')}
               child: FittedBox(
                 fit: BoxFit.fill,
                 alignment: Alignment.topLeft,
-                child: SizedBox(
-                  width: 402,
+                child: Container(
+                  width: metrics.width,
                   height: designHeight,
-                  child: Stack(
-                    fit: StackFit.expand,
+                  color: scheme.surface,
+                  child: Row(
                     children: [
-                      ColoredBox(color: scheme.surface),
-                      PageMorph(
-                        direction: _navDirection,
-                        background: scheme.surface,
-                        child: _showOnboarding && _awaitedModel != null
-                            ? ModelDownloadScreen(
-                                key: const ValueKey('model-download'),
-                                modelName: _modelName(_awaitedModel!),
-                                event: _downloadStates[_awaitedModel],
-                                wifiOnly: _wifiEnabled,
-                                onWifiOnlyChanged: (value) {
-                                  setState(() => _wifiEnabled = value);
-                                  unawaited(
-                                    _store?.setSetting(
-                                      'wifi_only_downloads',
-                                      '$value',
-                                    ),
-                                  );
-                                },
-                                onRetry: () => unawaited(
-                                  _downloadModel(
-                                    _awaitedModel!,
-                                    announce: false,
-                                  ),
-                                ),
-                                onChooseOther: () =>
-                                    unawaited(_chooseOtherModel()),
-                              )
-                            : _showOnboarding
-                            ? OnboardingScreen(
-                                key: const ValueKey('onboarding'),
-                                onComplete: _finishOnboarding,
-                                onLearningLanguage: (language) =>
-                                    unawaited(_restartInto(language)),
-                                onSkip: _completeOnboarding,
-                                runMiniBenchmark: _runtime.runMiniBenchmark,
-                                initialModelId: _selectedModel,
-                                installedModelIds: _installedModelIds,
-                                canSkipModel: _availableModelIds.isNotEmpty,
-                                startOnModelPage: _backToModelChoice,
-                              )
-                            : _showMenu
+                      SidePanel(
+                        open: hasPanel && _panelOpen,
+                        height: designHeight,
+                        menu: hasPanel
                             ? MenuScreen(
-                                key: const ValueKey('menu'),
-                                onClose: _closeMenu,
+                                onClose: _togglePanel,
                                 pastChats: _pastChats,
                                 dueCount: _dueFlashcards,
-                                onOpenChat: _openPastChat,
+                                onOpenChat: (id) {
+                                  setState(() => _showSettings = false);
+                                  _openPastChat(id);
+                                },
                                 onOpenChats: _openChatHistory,
-                                onSelect: _onMenuAction,
+                                onSelect: (action) {
+                                  setState(() => _showSettings = false);
+                                  _onMenuAction(action);
+                                },
                               )
-                            : _activeTool != null
-                            ? _buildActiveTool(context, scheme)
-                            : _homeMode == HomeMode.path
-                            ? _pathCurriculum == null || _pathSnapshot == null
-                                  ? Center(
-                                      child: CircularProgressIndicator(
-                                        color: scheme.primary,
-                                      ),
-                                    )
-                                  : PathScreen(
-                                      key: const ValueKey('path'),
-                                      curriculum: _pathCurriculum!,
-                                      snapshot: _pathSnapshot!,
-                                      onStartKana: _startPathKana,
-                                      onStartLesson: _startPathLesson,
-                                      onStartReview: _startAdaptiveReview,
-                                      onSkipToUnit: _skipToUnit,
-                                      showPersonalizationOff:
-                                          _availableModelIds.isEmpty,
-                                      preparingNext:
-                                          _lessonRunner?.isPreparing ?? false,
-                                      preparationOf: (node) =>
-                                          _lessonRunner?.preparationOf(
-                                            node,
-                                            _pathSnapshot!.lessons[node.id],
-                                          ) ??
-                                          PathPreparation.none,
-                                      onOpenModelPicker:
-                                          _openModelPickerFromPath,
-                                    )
-                            : ChatScreen(
-                                key: const ValueKey('chat'),
-                                designHeight: designHeight,
-                                onOpenStudySet: _openStudySet,
-                                onLookUp: _lookUpWords,
-                                onSuggestion: (text) =>
-                                    unawaited(_sendPrompt(text)),
-                                composerHeight: composerHeight,
-                                modelPreparing: _loadingModel,
-                                messages: List<ChatMessage>.unmodifiable(
-                                  _messages,
-                                ),
-                              ),
+                            : const SizedBox(),
+                        settingsButton: hasPanel
+                            ? _buildBottomMorph(isMenu: true)
+                            : const SizedBox(),
                       ),
-                      if (!_showOnboarding &&
-                          _activeTool == null &&
-                          (_homeMode == HomeMode.chat ||
-                              _homeMode == HomeMode.path))
-                        _HidingBottomBar(
-                          // The path has no chat, so nothing covers its nodes.
-                          // The menu uses the same bar for the settings.
-                          visible:
-                              !_showStreak &&
-                              (_showMenu || _homeMode == HomeMode.chat),
-                          child: BottomMorph(
-                            isMenu: _showMenu,
-                            settingsOpen: _showSettings,
-                            promptController: _promptController,
-                            hasMessages: _messages.isNotEmpty,
-                            onPromptChanged: (_) => _syncPromptExpanded(),
-                            promptExpanded: _promptExpanded,
-                            modelOpen: _modelOpen,
-                            selectedModel: _selectedModel,
-                            models: _modelOptions,
-                            onToggleFavorite: _toggleFavoriteModel,
-                            downloadStates: _downloadStates,
-                            attachments: _pendingAttachments,
-                            onOpenSettings: () =>
-                                setState(() => _showSettings = !_showSettings),
-                            onToggleModel: _toggleModelMenu,
-                            onSelectModel: _selectModel,
-                            onDownloadModel: _downloadModel,
-                            onSend: () => _sendPrompt(),
-                            isGenerating: _isGenerating,
-                            onStop: _stopGeneration,
-                            onAddAttachment: _pickAttachment,
-                            onRemoveAttachment: _removeAttachment,
-                          ),
-                        ),
-                      if (_showMenu)
-                        TweenAnimationBuilder<double>(
-                          tween: Tween<double>(end: _showSettings ? 1 : 0),
-                          duration: reduceMotion
-                              ? Duration.zero
-                              : const Duration(milliseconds: 380),
-                          curve: _showSettings
-                              ? Curves.easeOutCubic
-                              : Curves.easeInCubic,
-                          builder: (context, progress, child) => IgnorePointer(
-                            ignoring: progress < 0.01,
-                            child: Opacity(
-                              opacity: progress,
-                              child: ClipRect(
-                                child: Transform.translate(
-                                  offset: Offset(0, (1 - progress) * 24),
-                                  child: Transform.scale(
-                                    scale: 0.94 + (0.06 * progress),
-                                    alignment: Alignment.bottomCenter,
-                                    child: child,
+                      Expanded(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: ShellMetrics.maxPageWidth,
+                            ),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                PageMorph(
+                                  direction: _navDirection,
+                                  background: scheme.surface,
+                                  child:
+                                      _showOnboarding && _awaitedModel != null
+                                      ? ModelDownloadScreen(
+                                          key: const ValueKey('model-download'),
+                                          modelName: _modelName(_awaitedModel!),
+                                          event: _downloadStates[_awaitedModel],
+                                          wifiOnly: _wifiEnabled,
+                                          onWifiOnlyChanged: (value) {
+                                            setState(
+                                              () => _wifiEnabled = value,
+                                            );
+                                            unawaited(
+                                              _store?.setSetting(
+                                                'wifi_only_downloads',
+                                                '$value',
+                                              ),
+                                            );
+                                          },
+                                          onRetry: () => unawaited(
+                                            _downloadModel(
+                                              _awaitedModel!,
+                                              announce: false,
+                                            ),
+                                          ),
+                                          onChooseOther: () =>
+                                              unawaited(_chooseOtherModel()),
+                                        )
+                                      : _showOnboarding
+                                      ? OnboardingScreen(
+                                          key: const ValueKey('onboarding'),
+                                          onComplete: _finishOnboarding,
+                                          onLearningLanguage: (language) =>
+                                              unawaited(_restartInto(language)),
+                                          onSkip: _completeOnboarding,
+                                          runMiniBenchmark:
+                                              _runtime.runMiniBenchmark,
+                                          initialModelId: _selectedModel,
+                                          installedModelIds: _installedModelIds,
+                                          canSkipModel:
+                                              _availableModelIds.isNotEmpty,
+                                          startOnModelPage: _backToModelChoice,
+                                        )
+                                      : menuPage
+                                      ? MenuScreen(
+                                          key: const ValueKey('menu'),
+                                          onClose: _closeMenu,
+                                          pastChats: _pastChats,
+                                          dueCount: _dueFlashcards,
+                                          onOpenChat: _openPastChat,
+                                          onOpenChats: _openChatHistory,
+                                          onSelect: _onMenuAction,
+                                        )
+                                      : _activeTool != null
+                                      ? _buildActiveTool(context, scheme)
+                                      : _homeMode == HomeMode.path
+                                      ? _pathCurriculum == null ||
+                                                _pathSnapshot == null
+                                            ? Center(
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      color: scheme.primary,
+                                                    ),
+                                              )
+                                            : PathScreen(
+                                                key: const ValueKey('path'),
+                                                curriculum: _pathCurriculum!,
+                                                snapshot: _pathSnapshot!,
+                                                onStartKana: _startPathKana,
+                                                onStartLesson: _startPathLesson,
+                                                onStartReview:
+                                                    _startAdaptiveReview,
+                                                onSkipToUnit: _skipToUnit,
+                                                showPersonalizationOff:
+                                                    _availableModelIds.isEmpty,
+                                                preparingNext:
+                                                    _lessonRunner
+                                                        ?.isPreparing ??
+                                                    false,
+                                                preparationOf: (node) =>
+                                                    _lessonRunner
+                                                        ?.preparationOf(
+                                                          node,
+                                                          _pathSnapshot!
+                                                              .lessons[node.id],
+                                                        ) ??
+                                                    PathPreparation.none,
+                                                onOpenModelPicker:
+                                                    _openModelPickerFromPath,
+                                              )
+                                      : ChatScreen(
+                                          key: const ValueKey('chat'),
+                                          designHeight: designHeight,
+                                          onOpenStudySet: _openStudySet,
+                                          onLookUp: _lookUpWords,
+                                          onSuggestion: (text) =>
+                                              unawaited(_sendPrompt(text)),
+                                          composerHeight: composerHeight,
+                                          modelPreparing: _loadingModel,
+                                          messages:
+                                              List<ChatMessage>.unmodifiable(
+                                                _messages,
+                                              ),
+                                        ),
+                                ),
+                                if (!_showOnboarding &&
+                                    _activeTool == null &&
+                                    (_homeMode == HomeMode.chat ||
+                                        _homeMode == HomeMode.path))
+                                  _HidingBottomBar(
+                                    // The path has no chat, so nothing covers its nodes.
+                                    // The menu uses the same bar for the settings.
+                                    visible:
+                                        !_showStreak &&
+                                        (menuPage ||
+                                            _homeMode == HomeMode.chat),
+                                    child: _buildBottomMorph(isMenu: menuPage),
+                                  ),
+                                if (menuPage || wide)
+                                  TweenAnimationBuilder<double>(
+                                    tween: Tween<double>(
+                                      end: _showSettings ? 1 : 0,
+                                    ),
+                                    duration: reduceMotion
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 380),
+                                    curve: _showSettings
+                                        ? Curves.easeOutCubic
+                                        : Curves.easeInCubic,
+                                    builder: (context, progress, child) =>
+                                        progress == 0 && wide
+                                        // Nothing to hide the page with while closed.
+                                        ? const SizedBox.shrink()
+                                        : IgnorePointer(
+                                            ignoring: progress < 0.01,
+                                            child: Opacity(
+                                              opacity: progress,
+                                              child: ClipRect(
+                                                child: Transform.translate(
+                                                  offset: Offset(
+                                                    0,
+                                                    (1 - progress) * 24,
+                                                  ),
+                                                  child: Transform.scale(
+                                                    scale:
+                                                        0.94 +
+                                                        (0.06 * progress),
+                                                    alignment:
+                                                        Alignment.bottomCenter,
+                                                    child: child,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                    child: RepaintBoundary(
+                                      // Over the menu page it is see-through by design.
+                                      child: ColoredBox(
+                                        color: wide
+                                            ? scheme.surface
+                                            : Colors.transparent,
+                                        child: SettingsOverlay(
+                                          // The button is in the panel.
+                                          bottomInset: wide ? 8 : 79,
+                                          onModelTest: () =>
+                                              unawaited(_openModelTest()),
+                                          externalApiEnabled:
+                                              _externalApi.enabled,
+                                          externalApi: _externalApi,
+                                          pathModels: [
+                                            for (final model in _modelOptions)
+                                              if (model.available) model,
+                                          ],
+                                          streakEnabled: _streakEnabled,
+                                          wifiEnabled: _wifiEnabled,
+                                          hapticsEnabled: _hapticsEnabled,
+                                          systemPrompt: _systemPrompt,
+                                          systemPromptCustomized:
+                                              _systemPromptCustomized,
+                                          installedModels: ModelCatalog.all
+                                              .where(
+                                                (model) => _installedModelIds
+                                                    .contains(model.id),
+                                              )
+                                              .toList(),
+                                          onClose: () => setState(
+                                            () => _showSettings = false,
+                                          ),
+                                          onExternalApiChanged: (value) {
+                                            Haptics.select();
+                                            unawaited(
+                                              _externalApi.setEnabled(value),
+                                            );
+                                          },
+                                          onStreakChanged: (value) async {
+                                            Haptics.select();
+                                            setState(
+                                              () => _streakEnabled = value,
+                                            );
+                                            await _store?.setSetting(
+                                              'streak_enabled',
+                                              '$value',
+                                            );
+                                          },
+                                          onWifiChanged: (value) async {
+                                            Haptics.select();
+                                            setState(
+                                              () => _wifiEnabled = value,
+                                            );
+                                            await _store?.setSetting(
+                                              'wifi_only_downloads',
+                                              '$value',
+                                            );
+                                          },
+                                          checkAnswers: _checkAnswers,
+                                          onCheckAnswersChanged: (value) async {
+                                            Haptics.select();
+                                            setState(
+                                              () => _checkAnswers = value,
+                                            );
+                                            await _store?.setSetting(
+                                              'check_answers',
+                                              '$value',
+                                            );
+                                          },
+                                          onHapticsChanged: (value) async {
+                                            Haptics.select();
+                                            setState(
+                                              () => _hapticsEnabled = value,
+                                            );
+                                            Haptics.enabled = value;
+                                            await _store?.setSetting(
+                                              'haptics_enabled',
+                                              '$value',
+                                            );
+                                          },
+                                          onMessage: _showMessage,
+                                          learnerProfile: _learnerProfile,
+                                          onSaveLearnerProfile:
+                                              _saveLearnerProfile,
+                                          selectedTheme:
+                                              widget.themeController?.id ??
+                                              AppThemeId.sakura,
+                                          appearance:
+                                              widget
+                                                  .themeController
+                                                  ?.appearance ??
+                                              AppAppearance.system,
+                                          selectedLanguage:
+                                              widget
+                                                  .languageController
+                                                  ?.language ??
+                                              AppLanguage.system,
+                                          onThemeSelected: _selectTheme,
+                                          onAppearanceSelected:
+                                              _selectAppearance,
+                                          onLanguageSelected: _selectLanguage,
+                                          onSaveSystemPrompt: _saveSystemPrompt,
+                                          onResetSystemPrompt:
+                                              _resetSystemPrompt,
+                                          onDeleteModel: _deleteModel,
+                                          onRestartOnboarding:
+                                              _restartOnboarding,
+                                          onResetApp: _resetApp,
+                                          onBackup: () => unawaited(_backUp()),
+                                          onRestore: () =>
+                                              unawaited(_restore()),
+                                          onResetPath: _resetPathMode,
+                                          pathModelId: _pathModelId,
+                                          onChoosePathModel: _setPathModel,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                Positioned.fill(
+                                  child: BubbleReveal(
+                                    origin: AppTopBar.streakBubbleRect,
+                                    color: scheme.primary,
+                                    child: _showStreak && _store != null
+                                        ? StreakScreen(
+                                            key: const ValueKey('streak'),
+                                            store: _store!,
+                                            streakCount: _streakCount,
+                                            onClose: _closeStreak,
+                                          )
+                                        : null,
                                   ),
                                 ),
-                              ),
-                            ),
-                          ),
-                          child: RepaintBoundary(
-                            child: SettingsOverlay(
-                              onModelTest: () => unawaited(_openModelTest()),
-                              externalApiEnabled: _externalApi.enabled,
-                              externalApi: _externalApi,
-                              pathModels: [
-                                for (final model in _modelOptions)
-                                  if (model.available) model,
+                                _buildTopBar(
+                                  reduceMotion,
+                                  menuPage: menuPage,
+                                  wide: wide,
+                                ),
                               ],
-                              streakEnabled: _streakEnabled,
-                              wifiEnabled: _wifiEnabled,
-                              hapticsEnabled: _hapticsEnabled,
-                              systemPrompt: _systemPrompt,
-                              systemPromptCustomized: _systemPromptCustomized,
-                              installedModels: ModelCatalog.all
-                                  .where(
-                                    (model) =>
-                                        _installedModelIds.contains(model.id),
-                                  )
-                                  .toList(),
-                              onClose: () =>
-                                  setState(() => _showSettings = false),
-                              onExternalApiChanged: (value) {
-                                Haptics.select();
-                                unawaited(_externalApi.setEnabled(value));
-                              },
-                              onStreakChanged: (value) async {
-                                Haptics.select();
-                                setState(() => _streakEnabled = value);
-                                await _store?.setSetting(
-                                  'streak_enabled',
-                                  '$value',
-                                );
-                              },
-                              onWifiChanged: (value) async {
-                                Haptics.select();
-                                setState(() => _wifiEnabled = value);
-                                await _store?.setSetting(
-                                  'wifi_only_downloads',
-                                  '$value',
-                                );
-                              },
-                              checkAnswers: _checkAnswers,
-                              onCheckAnswersChanged: (value) async {
-                                Haptics.select();
-                                setState(() => _checkAnswers = value);
-                                await _store?.setSetting(
-                                  'check_answers',
-                                  '$value',
-                                );
-                              },
-                              onHapticsChanged: (value) async {
-                                Haptics.select();
-                                setState(() => _hapticsEnabled = value);
-                                Haptics.enabled = value;
-                                await _store?.setSetting(
-                                  'haptics_enabled',
-                                  '$value',
-                                );
-                              },
-                              onMessage: _showMessage,
-                              learnerProfile: _learnerProfile,
-                              onSaveLearnerProfile: _saveLearnerProfile,
-                              selectedTheme:
-                                  widget.themeController?.id ??
-                                  AppThemeId.sakura,
-                              appearance:
-                                  widget.themeController?.appearance ??
-                                  AppAppearance.system,
-                              selectedLanguage:
-                                  widget.languageController?.language ??
-                                  AppLanguage.system,
-                              onThemeSelected: _selectTheme,
-                              onAppearanceSelected: _selectAppearance,
-                              onLanguageSelected: _selectLanguage,
-                              onSaveSystemPrompt: _saveSystemPrompt,
-                              onResetSystemPrompt: _resetSystemPrompt,
-                              onDeleteModel: _deleteModel,
-                              onRestartOnboarding: _restartOnboarding,
-                              onResetApp: _resetApp,
-                              onBackup: () => unawaited(_backUp()),
-                              onRestore: () => unawaited(_restore()),
-                              onResetPath: _resetPathMode,
-                              pathModelId: _pathModelId,
-                              onChoosePathModel: _setPathModel,
                             ),
                           ),
-                        ),
-                      Positioned.fill(
-                        child: BubbleReveal(
-                          origin: AppTopBar.streakBubbleRect,
-                          color: scheme.primary,
-                          child: _showStreak && _store != null
-                              ? StreakScreen(
-                                  key: const ValueKey('streak'),
-                                  store: _store!,
-                                  streakCount: _streakCount,
-                                  onClose: _closeStreak,
-                                )
-                              : null,
                         ),
                       ),
-                      _buildTopBar(reduceMotion),
                     ],
                   ),
                 ),

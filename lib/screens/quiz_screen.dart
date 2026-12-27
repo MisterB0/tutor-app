@@ -861,44 +861,46 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget _emptyState() {
     final scheme = _scheme;
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.quiz_rounded, size: 54, color: scheme.primary),
             ),
-            child: Icon(Icons.quiz_rounded, size: 54, color: scheme.primary),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            context.l10n.t('No quizzes yet'),
-            textAlign: TextAlign.center,
-            style: expressiveHeadline(context, size: 28),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            context.l10n.t(
-              'Ask Tutor in the chat to create a quiz. It will show up here.',
+            const SizedBox(height: 22),
+            Text(
+              context.l10n.t('No quizzes yet'),
+              textAlign: TextAlign.center,
+              style: expressiveHeadline(context, size: 28),
             ),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: scheme.primary.withValues(alpha: 0.8),
-              fontSize: 16,
-              height: 1.35,
-              fontWeight: FontWeight.w600,
+            const SizedBox(height: 10),
+            Text(
+              context.l10n.t(
+                'Ask Tutor in the chat to create a quiz. It will show up here.',
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: scheme.primary.withValues(alpha: 0.8),
+                fontSize: 16,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-          const SizedBox(height: 22),
-          FilledButton(
-            onPressed: widget.onBack,
-            style: expressiveTonalButton(context, height: 52),
-            child: Text(context.l10n.t('Back to chat')),
-          ),
-        ],
+            const SizedBox(height: 22),
+            FilledButton(
+              onPressed: widget.onBack,
+              style: expressiveTonalButton(context, height: 52),
+              child: Text(context.l10n.t('Back to chat')),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -933,7 +933,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     final scheme = _scheme;
     final x = _x;
     return Center(
-      child: Padding(
+      // Scrolls where the screen is too short, as on a phone held sideways.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,

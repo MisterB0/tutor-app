@@ -306,43 +306,46 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
     }
     if (!_ready) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.menu_book_rounded, color: scheme.primary, size: 42),
-            const SizedBox(height: 12),
-            Text(
-              context.l10n.t('Install the offline Japanese dictionary'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: scheme.onSurface,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.l10n.t(
-                'Download JMdict once to search a large Japanese–English vocabulary list without an internet connection.',
-              ),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: scheme.onSurfaceVariant, height: 1.3),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _install,
-              child: Text(context.l10n.t('Download dictionary')),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: scheme.error, fontSize: 12),
+        // Scrolls where the screen is too short, as on a phone held sideways.
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.menu_book_rounded, color: scheme.primary, size: 42),
+              const SizedBox(height: 12),
+              Text(
+                context.l10n.t('Install the offline Japanese dictionary'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                context.l10n.t(
+                  'Download JMdict once to search a large Japanese–English vocabulary list without an internet connection.',
+                ),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: scheme.onSurfaceVariant, height: 1.3),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _install,
+                child: Text(context.l10n.t('Download dictionary')),
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: scheme.error, fontSize: 12),
+                  ),
+                ),
+            ],
+          ),
         ),
       );
     }
@@ -548,8 +551,9 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
         backgroundColor: isSpeaking
             ? scheme.primary
             : scheme.secondaryContainer.withValues(alpha: 0.6),
-        foregroundColor:
-            isSpeaking ? scheme.onPrimary : scheme.onSecondaryContainer,
+        foregroundColor: isSpeaking
+            ? scheme.onPrimary
+            : scheme.onSecondaryContainer,
         minimumSize: const Size(42, 42),
         padding: EdgeInsets.zero,
       ),
@@ -678,14 +682,10 @@ class _SensesState extends State<_Senses> {
                   foregroundColor: scheme.primary,
                 ),
                 icon: Icon(
-                  _open
-                      ? Icons.expand_less_rounded
-                      : Icons.expand_more_rounded,
+                  _open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
                   size: 20,
                 ),
-                label: Text(
-                  context.l10n.t(_open ? 'Show less' : 'Show more'),
-                ),
+                label: Text(context.l10n.t(_open ? 'Show less' : 'Show more')),
               ),
           ],
         );

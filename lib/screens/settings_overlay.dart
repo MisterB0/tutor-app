@@ -22,6 +22,7 @@ import '../widgets/language_picker.dart';
 
 class SettingsOverlay extends StatefulWidget {
   const SettingsOverlay({
+    this.bottomInset = 79,
     required this.externalApiEnabled,
     required this.streakEnabled,
     required this.wifiEnabled,
@@ -60,6 +61,10 @@ class SettingsOverlay extends StatefulWidget {
     this.onSaveLearnerProfile,
     super.key,
   });
+
+  /// Room for the settings button below the panel.
+  final double bottomInset;
+
   final LearnerProfileNotes learnerProfile;
   final ValueChanged<LearnerProfileNotes>? onSaveLearnerProfile;
   final Future<void> Function()? onResetPath;
@@ -381,7 +386,7 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
               AppTopBar.topInset +
               AppTopBar.height +
               ExpressiveMetrics.spacingS,
-          bottom: 79,
+          bottom: widget.bottomInset,
           child: _FrostedPanel(
             learnerProfile: widget.learnerProfile,
             onEditLearnerProfile: _editLearnerProfile,

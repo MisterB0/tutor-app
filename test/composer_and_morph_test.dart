@@ -29,11 +29,27 @@ void main() {
       expect(shellMetricsForSize(402, -1), isNull);
     });
 
-    test('maps the design width to the available width', () {
-      final metrics = shellMetricsForSize(804, 1600);
-      expect(metrics, isNotNull);
-      expect(metrics!.scale, 2);
-      expect(metrics.designHeight, 800);
+    test('a phone held upright is the design width', () {
+      final metrics = shellMetricsForSize(603, 1200, shortestSide: 603)!;
+      // Up to the largest scale, then there is simply more room.
+      expect(metrics.scale, ShellMetrics.maxScale);
+      expect(
+        shellMetricsForSize(412, 900, shortestSide: 412)!.width,
+        closeTo(ShellMetrics.pageWidth, 0.001),
+      );
+    });
+
+    test('sideways and on a tablet the menu gets its own panel', () {
+      expect(shellMetricsForSize(892, 412, shortestSide: 412)!.wide, isTrue);
+      expect(shellMetricsForSize(1280, 800, shortestSide: 800)!.wide, isTrue);
+      expect(shellMetricsForSize(800, 1280, shortestSide: 800)!.wide, isFalse);
+    });
+
+    test('the keyboard does not shrink the scale', () {
+      expect(
+        shellMetricsForSize(892, 150, shortestSide: 412)!.scale,
+        shellMetricsForSize(892, 412, shortestSide: 412)!.scale,
+      );
     });
   });
 
