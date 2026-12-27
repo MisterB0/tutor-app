@@ -1,5 +1,13 @@
 # Tutor
 
+## What's new in 2.1
+
+- **Home screen widgets:** today's streak and daily goal, the character of the day, shortcuts and your next lesson.
+- Each widget has its **own settings**: theme, light or dark, your own colours and transparency, independent of the app.
+- **Energy saver:** the model is loaded only when you send a message and freed soon after.
+- The model now stays loaded for two minutes after use, so follow-up answers start faster. One that was loaded but never used is freed after twenty seconds.
+- The English course explains in every app language.
+
 ## What's new in 2.0
 
 **Four languages, each with its own path**
@@ -20,10 +28,6 @@
 
 **Performance**
 - The model is loaded when you start typing and released when nothing needs it, so the app stays light while you read, practise or browse.
-
-## Coming next
-
-- **Home screen widgets:** today's streak and goal, the character of the day, shortcuts and your next lesson, each with its own colours and transparency.
 
 ## What's new in 1.8
 
@@ -109,6 +113,7 @@ No account and no cloud needed. Once the model is downloaded, you can learn offl
 - **Your own cards:** make sets and add, change or delete single cards. Every speaker button has a slow one next to it.
 - **Streaks and XP:** calendar, levels, badges, a daily goal and reminders that fit the time of day.
 - **Backup:** Settings saves your progress, cards, quizzes and chats to a file you place yourself, also in a cloud drive, and restores it. API keys and models are not in it.
+- **Home screen widgets:** Today, character of the day, shortcuts and next lesson. Long-press your home screen, choose Widgets, then Tutor.
 - **Themes:** Sakura, Olive, Sea, Rose, Sunset and Mocha in light and dark, plus OLED black and your own colours.
 - **Interface languages:** English, German, Spanish, French, Italian, Portuguese, Russian, Japanese, Korean, Simplified and Traditional Chinese, with every UI string translated.
 
