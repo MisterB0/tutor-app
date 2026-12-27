@@ -32,7 +32,32 @@ class ReminderChannel {
     }
   }
 
-  /// `flashcards` or `streak` when a notification was tapped, otherwise null.
+  /// What the study reminder says: two lines for the morning, midday,
+  /// afternoon, evening and night, in that order.
+  static const _dailyLines = [
+    'Good morning! Start the day with a lesson?',
+    'A few words with your coffee?',
+    'Time for a break with a quick lesson?',
+    'Five minutes over lunch?',
+    'Your words are waiting.',
+    'A quick round this afternoon?',
+    'End the day with a lesson?',
+    'Still time for a few cards tonight.',
+    'One more lesson before bed?',
+    'Five quiet minutes before you sleep?',
+  ];
+
+  /// Sets the alarms again and renews their texts. Android drops alarms when
+  /// it force stops an app, and the language may have changed.
+  static Future<void> refresh(BuildContext context) async {
+    for (final kind in ReminderKind.values) {
+      final value = await load(kind);
+      if (value == null || !value.enabled || !context.mounted) continue;
+      await save(context, enabled: true, time: value.time, kind: kind);
+    }
+  }
+
+  /// `flashcards`, `streak` or `path` when a notification was tapped, otherwise null.
   static Future<String?> takeOpened() async {
     try {
       return await _channel.invokeMethod<String>('takeOpened');
@@ -50,7 +75,7 @@ class ReminderChannel {
   }) async {
     final l10n = context.l10n;
     final (title, body) = switch (kind) {
-      ReminderKind.due => ('Time to review', 'Flashcards due: {count}'),
+      ReminderKind.due => ('Daily reminder', 'Flashcards due: {count}'),
       ReminderKind.streak => (
         'Your streak ends tonight',
         'Learn something today to keep your streak. Days so far: {count}',
@@ -65,6 +90,10 @@ class ReminderChannel {
           'title': l10n.t(title),
           // Filled in by Android when the notification is shown.
           'body': l10n.t(body, {'count': '{count}'}),
+          if (kind == ReminderKind.due) ...{
+            'idle': l10n.t('A short lesson is enough.'),
+            'lines': [for (final line in _dailyLines) l10n.t(line)],
+          },
         }) ??
         false;
   }

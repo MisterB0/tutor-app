@@ -1,5 +1,6 @@
 package com.misterb0.tutor
 
+import org.json.JSONArray
 import android.media.SoundPool
 import android.media.AudioAttributes
 import android.provider.Settings
@@ -427,8 +428,17 @@ class MainActivity : FlutterActivity() {
                             .putInt("${kind.prefix}minute", call.argument<Int>("minute") ?: 0)
                             .putString("${kind.prefix}title", call.argument<String>("title"))
                             .putString("${kind.prefix}body", call.argument<String>("body"))
+                            .apply {
+                                if (kind == ReminderReceiver.Kind.DUE) {
+                                    putString("idle", call.argument<String>("idle"))
+                                    putString("lines", JSONArray(call.argument<List<String>>("lines").orEmpty()).toString())
+                                }
+                            }
                             .apply()
                         ReminderReceiver.schedule(this, kind)
+                        if (kind == ReminderReceiver.Kind.DUE) {
+                            ReminderReceiver.schedule(this, ReminderReceiver.Kind.NIGHT)
+                        }
                         if (mayNotify() || call.argument<Boolean>("enabled") != true) {
                             result.success(true)
                         } else {

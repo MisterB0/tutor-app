@@ -461,6 +461,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       });
       StartupTrace.mark('storage ready');
       unawaited(_openFromNotification());
+      if (mounted) unawaited(ReminderChannel.refresh(context));
       // Before anything can load a model again.
       final killed = await _modelThatKilledTheApp();
       if (killed != null) await _setBlockedModel(killed);
@@ -1077,7 +1078,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   Future<void> _openFromNotification() async {
     if (_store == null || _showOnboarding) return;
     final target = await ReminderChannel.takeOpened();
-    if (target == null || !mounted) return;
+    // "path" is where the app opens anyway.
+    if (target == null || target == 'path' || !mounted) return;
     if (target == 'streak') return _openStreak();
     setState(() {
       _showSettings = false;

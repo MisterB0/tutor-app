@@ -11,19 +11,27 @@ import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.os.Build
 import java.util.Calendar
+import org.json.JSONArray
 import java.util.Locale
 
 /**
- * The daily notifications: cards that are due, a streak that ends tonight and a daily goal still
+ * The daily notifications: the study reminder, a streak that ends tonight and a daily goal still
  * open. Each has its own switch and time. They run without Flutter and count over every learning
- * language; the first two stay quiet on a day something was already learned.
+ * language. All but the goal stay quiet on a day something was already learned.
+ *
+ * The study reminder words itself after the time of day, and nudges once more before bed (NIGHT,
+ * which has no switch of its own).
  */
 class ReminderReceiver : BroadcastReceiver() {
     /** [prefix] keeps the due reminder on the keys it had before there were two. */
-    enum class Kind(val prefix: String, val hour: Int, val target: String) {
+    enum class Kind(val prefix: String, val hour: Int, val target: String, val minute: Int = 0) {
         DUE("", 18, "flashcards"),
         STREAK("streak_", 20, "streak"),
-        GOAL("goal_", 19, "streak");
+        GOAL("goal_", 19, "streak"),
+        NIGHT("night_", 21, "path", 30);
+
+        /** The setting that turns this kind on. */
+        val switch get() = if (this == NIGHT) "enabled" else "${prefix}enabled"
 
         companion object {
             fun of(name: String?) = entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: DUE
@@ -37,7 +45,7 @@ class ReminderReceiver : BroadcastReceiver() {
             return
         }
         val kind = Kind.of(intent.getStringExtra("kind"))
-        if (!preferences(context).getBoolean("${kind.prefix}enabled", false)) return
+        if (!preferences(context).getBoolean(kind.switch, false)) return
         notifyIfNeeded(context, kind)
         schedule(context, kind)
     }
@@ -46,18 +54,29 @@ class ReminderReceiver : BroadcastReceiver() {
         val days = learningDays(context)
         val today = dayKey(Calendar.getInstance())
         if (kind != Kind.GOAL && days.any { today in it }) return
+        val prefs = preferences(context)
+        val streak = days.maxOfOrNull { streakUntilYesterday(it) } ?: 0
+        // The streak reminder already asked tonight, and a late study reminder is itself the nudge.
+        if (kind == Kind.NIGHT &&
+            (prefs.getBoolean("streak_enabled", false) && streak > 0 || prefs.getInt("hour", Kind.DUE.hour) >= 21)
+        ) return
         val count = when (kind) {
             Kind.GOAL -> xpLeft(context, today)
-            Kind.DUE -> dueCards(context)
-            Kind.STREAK -> days.maxOfOrNull { streakUntilYesterday(it) } ?: 0
+            Kind.DUE, Kind.NIGHT -> dueCards(context)
+            Kind.STREAK -> streak
         }
-        if (count == 0) return
-        val prefs = preferences(context)
+        val daily = kind == Kind.DUE || kind == Kind.NIGHT
+        // The study reminder comes with or without due cards.
+        if (count == 0 && !daily) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val title = prefs.getString("${kind.prefix}title", "Tutor")
+        val channelName = prefs.getString("${if (daily) "" else kind.prefix}title", "Tutor")
+        val title = if (daily) dailyLine(prefs.getString("lines", null)) ?: channelName else channelName
+        val text = prefs.getString(
+            if (!daily) "${kind.prefix}body" else if (count > 0) "body" else "idle", ""
+        )!!.replace("{count}", count.toString())
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CHANNEL, channelName, NotificationManager.IMPORTANCE_DEFAULT)
             )
             Notification.Builder(context, CHANNEL)
         } else {
@@ -65,7 +84,8 @@ class ReminderReceiver : BroadcastReceiver() {
         }
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)!!
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            .putExtra(EXTRA_OPEN, kind.target)
+            // Without due cards there is nothing to review, so the path opens.
+            .putExtra(EXTRA_OPEN, if (daily && count == 0) "path" else kind.target)
         val open = PendingIntent.getActivity(
             context, kind.ordinal, launch,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -74,11 +94,25 @@ class ReminderReceiver : BroadcastReceiver() {
             NOTIFICATION_ID + kind.ordinal,
             builder.setSmallIcon(android.R.drawable.ic_popup_reminder)
                 .setContentTitle(title)
-                .setContentText(prefs.getString("${kind.prefix}body", "{count}")!!.replace("{count}", count.toString()))
+                .setContentText(text)
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build()
         )
+    }
+
+    /** Two lines for each time of day, taken in turns from one day to the next. */
+    private fun dailyLine(lines: String?): String? {
+        val list = runCatching { JSONArray(lines) }.getOrNull() ?: return null
+        val now = Calendar.getInstance()
+        val part = when (now.get(Calendar.HOUR_OF_DAY)) {
+            in 4..10 -> 0
+            in 11..13 -> 1
+            in 14..17 -> 2
+            in 18..20 -> 3
+            else -> 4
+        }
+        return list.optString(part * 2 + now.get(Calendar.DAY_OF_YEAR) % 2).ifEmpty { null }
     }
 
     /** One database per learning language; the first one keeps the old name. */
@@ -153,13 +187,13 @@ class ReminderReceiver : BroadcastReceiver() {
                 Intent(context, ReminderReceiver::class.java).putExtra("kind", kind.name.lowercase(Locale.ROOT)),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            if (!prefs.getBoolean("${kind.prefix}enabled", false)) {
+            if (!prefs.getBoolean(kind.switch, false)) {
                 alarms.cancel(pending)
                 return
             }
             val next = Calendar.getInstance().apply {
                 set(Calendar.HOUR_OF_DAY, prefs.getInt("${kind.prefix}hour", kind.hour))
-                set(Calendar.MINUTE, prefs.getInt("${kind.prefix}minute", 0))
+                set(Calendar.MINUTE, prefs.getInt("${kind.prefix}minute", kind.minute))
                 set(Calendar.SECOND, 0)
                 if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_MONTH, 1)
             }

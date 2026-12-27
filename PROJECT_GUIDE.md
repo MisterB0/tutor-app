@@ -259,7 +259,7 @@ flutter test
 
 Added in 1.6.0: dakuten and combination kana rows (no stroke data, so no writing for them), tappable Japanese in
 chat answers (`lib/chat/japanese_links.dart`, `lib/widgets/word_lookup_sheet.dart`,
-`LocalLearningStore.lookupWords`) and three daily reminders, due cards, streak and daily goal, over every learning language (`ReminderReceiver.kt`, `lib/widgets/reminder_rows.dart`).
+`LocalLearningStore.lookupWords`) and three daily reminders (study reminder worded after the time of day with a nudge before bed, streak, daily goal) over every learning language, re-armed at each app start (`ReminderReceiver.kt`, `lib/widgets/reminder_rows.dart`).
 
 ## Updates
 
