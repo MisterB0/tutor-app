@@ -14,6 +14,8 @@ import '../chat/japanese_links.dart';
 import '../chat/streaming_text_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../theme/expressive_metrics.dart';
+import '../widgets/expressive_components.dart';
 import '../widgets/streaming_markdown_text.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -570,33 +572,102 @@ class _MessageView extends StatelessWidget {
           ),
         if (message.actionSetId != null && message.toolName != null)
           Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            padding: const EdgeInsets.only(top: 10),
+            child: _SetPreview(
+              toolName: message.toolName!,
+              label: message.actionLabel,
               onTap: () =>
                   onOpenStudySet(message.toolName!, message.actionSetId!),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.open_in_new_rounded,
-                    size: 19,
-                    color: scheme.primary,
-                  ),
-                  const SizedBox(width: 7),
-                  Text(
-                    message.actionLabel ?? context.l10n.t('Open set'),
-                    style: TextStyle(
-                      color: scheme.primary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
       ],
+    );
+  }
+}
+
+/// A look into the quiz or flashcard set a reply made; a tap opens it.
+class _SetPreview extends StatelessWidget {
+  const _SetPreview({
+    required this.toolName,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String toolName;
+
+  /// The set's title and, on a second line, its size. Older chats saved only
+  /// the text of a button here.
+  final String? label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    final l10n = context.l10n;
+    final [name, ...size] = (label ?? l10n.t('Open set')).split('\n');
+    final quiz = toolName == 'Quizzes';
+    return ExpressiveTile(
+      // Greyish in every theme, so it reads as an attachment, not a reply.
+      color: Color.alphaBlend(
+        scheme.onSurface.withValues(alpha: 0.07),
+        scheme.surface,
+      ),
+      radius: ExpressiveMetrics.borderRadiusXL,
+      padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.t(quiz ? 'Quiz' : 'Flashcards'),
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 24,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (size.isNotEmpty)
+                  Text(
+                    size.first,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: ExpressiveMetrics.spacingM),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: scheme.primary,
+              borderRadius: ExpressiveMetrics.borderRadiusM,
+            ),
+            child: Icon(
+              quiz ? Icons.play_arrow_rounded : Icons.style_rounded,
+              color: scheme.onPrimary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

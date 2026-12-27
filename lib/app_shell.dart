@@ -2277,7 +2277,9 @@ ${profileLines.join('\n')}
               cards: cards,
             );
             completedTool = 'Flashcards';
-            actionLabel = l10n.t('Open flashcard set');
+            // Title and size, for the preview card under the message.
+            actionLabel =
+                '$title\n${l10n.count('{count} card', '{count} cards', cards.length)}';
             assistantText = l10n.t(
               'I created **{title}** with {cards}. You can review them in Flashcards.',
               {
@@ -2303,7 +2305,8 @@ ${profileLines.join('\n')}
               questions: questions,
             );
             completedTool = 'Quizzes';
-            actionLabel = l10n.t('Open quiz');
+            actionLabel =
+                '$title\n${l10n.count('{count} question', '{count} questions', questions.length)}';
             assistantText = l10n.t(
               'I created **{title}** with {questions}. You can take it in Quizzes.',
               {
