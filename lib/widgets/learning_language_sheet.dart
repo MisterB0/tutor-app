@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../study/learning_language.dart';
 import '../theme/app_theme.dart';
 import '../util/haptics.dart';
+import 'speech_pack_card.dart';
 
 /// The languages to learn as large tiles; the chosen one takes the primary
 /// colour and a squircle shape.
@@ -113,6 +114,7 @@ Future<LearningLanguage?> showLearningLanguageSheet(BuildContext context) =>
                 selected: LearningLanguage.current,
                 onSelected: (language) => Navigator.pop(context, language),
               ),
+              const SpeechPackCard(),
             ],
           ),
         ),

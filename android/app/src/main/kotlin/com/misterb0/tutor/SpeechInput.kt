@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import io.flutter.plugin.common.MethodChannel
@@ -30,6 +32,44 @@ class SpeechInput(private val activity: Activity) {
         } else {
             activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), PERMISSION)
         }
+    }
+
+    /**
+     * Whether the offline pack of [languageTag] is there: "installed", "pending", "missing",
+     * "unsupported", or "unknown" before Android 13 and on phones that do not say.
+     */
+    fun status(languageTag: String, result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)) {
+            return result.success("unknown")
+        }
+        // Its own recognizer, so asking does not stop one that is listening.
+        val probe = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
+        var answered = false
+        fun answer(status: String) {
+            if (answered) return
+            answered = true
+            probe.destroy()
+            result.success(status)
+        }
+        probe.checkRecognitionSupport(
+            request(languageTag),
+            activity.mainExecutor,
+            object : RecognitionSupportCallback {
+                override fun onSupportResult(support: RecognitionSupport) {
+                    fun List<String>.hasTag() = any { it.equals(languageTag, ignoreCase = true) }
+                    answer(
+                        when {
+                            support.installedOnDeviceLanguages.hasTag() -> "installed"
+                            support.pendingOnDeviceLanguages.hasTag() -> "pending"
+                            support.supportedOnDeviceLanguages.hasTag() -> "missing"
+                            else -> "unsupported"
+                        }
+                    )
+                }
+
+                override fun onError(error: Int) = answer("unknown")
+            },
+        )
     }
 
     /**

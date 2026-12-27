@@ -8,6 +8,7 @@ import '../ai/model_catalog.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../widgets/reminder_rows.dart';
+import '../widgets/speech_pack_card.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
@@ -164,6 +165,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               }
             },
           ),
+          const SpeechPackCard(),
         ],
       ),
     ),

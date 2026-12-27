@@ -14,6 +14,21 @@ abstract final class SpeechInput {
       }) ??
       const [];
 
+  /// `installed`, `pending`, `missing`, `unsupported`, or `unknown` where the
+  /// phone does not say.
+  static Future<String> status(String languageTag) async {
+    try {
+      return await _channel.invokeMethod<String>('speechStatus', {
+            'language': languageTag,
+          }) ??
+          'unknown';
+    } on PlatformException {
+      return 'unknown';
+    } on MissingPluginException {
+      return 'unknown';
+    }
+  }
+
   /// Asks Android to fetch the offline pack for [languageTag]. False when this
   /// phone cannot be asked.
   static Future<bool> download(String languageTag) async {

@@ -389,6 +389,7 @@ class MainActivity : FlutterActivity() {
                     )
                     "openFile" -> openFile(result)
                     "listen" -> speech.listen(call.argument<String>("language").orEmpty(), result)
+                    "speechStatus" -> speech.status(call.argument<String>("language").orEmpty(), result)
                     "downloadSpeech" -> result.success(speech.download(call.argument<String>("language").orEmpty()))
                     "restart" -> restartApp()
                     "reset" -> resetApp(keepModels = call.argument<Boolean>("keepModels") ?: true)
