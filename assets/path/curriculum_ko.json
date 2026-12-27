@@ -341,6 +341,798 @@
      ]
     }
    ]
+  },
+  {
+   "id": "ko3",
+   "order": 3,
+   "title": "Zahlen",
+   "subtitle": "Zählen und bezahlen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "ko3_l1",
+     "kind": "lesson",
+     "title": "Eins bis vier",
+     "words": [
+      {
+       "id": "w_ko3_l1_1",
+       "writing": "하나",
+       "reading": "hana",
+       "meaning": "eins"
+      },
+      {
+       "id": "w_ko3_l1_2",
+       "writing": "둘",
+       "reading": "dul",
+       "meaning": "zwei"
+      },
+      {
+       "id": "w_ko3_l1_3",
+       "writing": "셋",
+       "reading": "set",
+       "meaning": "drei"
+      },
+      {
+       "id": "w_ko3_l1_4",
+       "writing": "넷",
+       "reading": "net",
+       "meaning": "vier"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Zahlen vor Zählwörtern",
+       "explanation": "Vor einem Zählwort werden daraus 한, 두, 세, 네: 한 개, 두 개."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "하나, 둘, 셋!",
+       "reading": "hana, dul, set!",
+       "en": "Eins, zwei, drei!",
+       "word_ids": [
+        "w_ko3_l1_1",
+        "w_ko3_l1_2",
+        "w_ko3_l1_3"
+       ]
+      },
+      {
+       "ja": "둘, 셋, 넷.",
+       "reading": "dul, set, net.",
+       "en": "Zwei, drei, vier.",
+       "word_ids": [
+        "w_ko3_l1_2",
+        "w_ko3_l1_3",
+        "w_ko3_l1_4"
+       ]
+      },
+      {
+       "ja": "하나 주세요.",
+       "reading": "hana juseyo",
+       "en": "Eins bitte.",
+       "word_ids": [
+        "w_ko3_l1_1"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "하나, ＿, 셋.",
+       "options": [
+        "둘",
+        "넷",
+        "열"
+       ],
+       "en": "Eins, zwei, drei."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "하나 주세요.",
+       "reading": "hana juseyo",
+       "en": "Eins bitte."
+      },
+      {
+       "speaker": "B",
+       "ja": "네.",
+       "reading": "ne",
+       "en": "Ja."
+      }
+     ]
+    },
+    {
+     "id": "ko3_l2",
+     "kind": "lesson",
+     "title": "Was kostet das?",
+     "words": [
+      {
+       "id": "w_ko3_l2_1",
+       "writing": "이것",
+       "reading": "igeot",
+       "meaning": "das hier"
+      },
+      {
+       "id": "w_ko3_l2_2",
+       "writing": "얼마예요",
+       "reading": "eolmayeyo",
+       "meaning": "was kostet es"
+      },
+      {
+       "id": "w_ko3_l2_3",
+       "writing": "천",
+       "reading": "cheon",
+       "meaning": "tausend"
+      },
+      {
+       "id": "w_ko3_l2_4",
+       "writing": "원",
+       "reading": "won",
+       "meaning": "Won"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Zwei Zahlenreihen",
+       "explanation": "Geld zählt man mit den sinokoreanischen Zahlen: 일, 이, 삼 … 천."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "이것 얼마예요?",
+       "reading": "igeot eolmayeyo?",
+       "en": "Was kostet das?",
+       "word_ids": [
+        "w_ko3_l2_1",
+        "w_ko3_l2_2"
+       ]
+      },
+      {
+       "ja": "천 원이에요.",
+       "reading": "cheon wonieyo",
+       "en": "Das sind tausend Won.",
+       "word_ids": [
+        "w_ko3_l2_3",
+        "w_ko3_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "천 ＿이에요.",
+       "options": [
+        "원",
+        "개",
+        "명"
+       ],
+       "en": "Das sind tausend Won."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "이것 얼마예요?",
+       "reading": "igeot eolmayeyo?",
+       "en": "Was kostet das?"
+      },
+      {
+       "speaker": "B",
+       "ja": "천 원이에요.",
+       "reading": "cheon wonieyo",
+       "en": "Das sind tausend Won."
+      }
+     ]
+    },
+    {
+     "id": "ko3_r1",
+     "kind": "review",
+     "title": "Wiederholung: Zahlen",
+     "review_of": [
+      "ko3_l1",
+      "ko3_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ko4",
+   "order": 4,
+   "title": "Essen und Trinken",
+   "subtitle": "Bestellen und genießen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "ko4_l1",
+     "kind": "lesson",
+     "title": "Am Tisch",
+     "words": [
+      {
+       "id": "w_ko4_l1_1",
+       "writing": "물",
+       "reading": "mul",
+       "meaning": "Wasser"
+      },
+      {
+       "id": "w_ko4_l1_2",
+       "writing": "밥",
+       "reading": "bap",
+       "meaning": "Reis, Essen"
+      },
+      {
+       "id": "w_ko4_l1_3",
+       "writing": "김치",
+       "reading": "gimchi",
+       "meaning": "Kimchi"
+      },
+      {
+       "id": "w_ko4_l1_4",
+       "writing": "커피",
+       "reading": "keopi",
+       "meaning": "Kaffee"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "주세요: bitte geben",
+       "explanation": "Ding plus 주세요 ist die einfachste Bestellung."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "물 주세요.",
+       "reading": "mul juseyo",
+       "en": "Wasser bitte.",
+       "word_ids": [
+        "w_ko4_l1_1"
+       ]
+      },
+      {
+       "ja": "밥 주세요.",
+       "reading": "bap juseyo",
+       "en": "Reis bitte.",
+       "word_ids": [
+        "w_ko4_l1_2"
+       ]
+      },
+      {
+       "ja": "김치 주세요.",
+       "reading": "gimchi juseyo",
+       "en": "Kimchi bitte.",
+       "word_ids": [
+        "w_ko4_l1_3"
+       ]
+      },
+      {
+       "ja": "커피 주세요.",
+       "reading": "keopi juseyo",
+       "en": "Kaffee bitte.",
+       "word_ids": [
+        "w_ko4_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "물 ＿세요.",
+       "options": [
+        "주",
+        "가",
+        "오"
+       ],
+       "en": "Wasser bitte."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "물 주세요.",
+       "reading": "mul juseyo",
+       "en": "Wasser bitte."
+      },
+      {
+       "speaker": "B",
+       "ja": "네.",
+       "reading": "ne",
+       "en": "Ja."
+      }
+     ]
+    },
+    {
+     "id": "ko4_l2",
+     "kind": "lesson",
+     "title": "Schmeckt gut",
+     "words": [
+      {
+       "id": "w_ko4_l2_1",
+       "writing": "먹어요",
+       "reading": "meogeoyo",
+       "meaning": "essen"
+      },
+      {
+       "id": "w_ko4_l2_2",
+       "writing": "마셔요",
+       "reading": "masyeoyo",
+       "meaning": "trinken"
+      },
+      {
+       "id": "w_ko4_l2_3",
+       "writing": "좋아해요",
+       "reading": "joahaeyo",
+       "meaning": "mögen"
+      },
+      {
+       "id": "w_ko4_l2_4",
+       "writing": "맛있어요",
+       "reading": "masisseoyo",
+       "meaning": "lecker"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "을 oder 를",
+       "explanation": "Das Objekt bekommt 를 nach Vokal und 을 nach Konsonant."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "김치를 먹어요.",
+       "reading": "gimchireul meogeoyo",
+       "en": "Ich esse Kimchi.",
+       "word_ids": [
+        "w_ko4_l2_1"
+       ]
+      },
+      {
+       "ja": "커피를 마셔요.",
+       "reading": "keopireul masyeoyo",
+       "en": "Ich trinke Kaffee.",
+       "word_ids": [
+        "w_ko4_l2_2"
+       ]
+      },
+      {
+       "ja": "김치를 좋아해요.",
+       "reading": "gimchireul joahaeyo",
+       "en": "Ich mag Kimchi.",
+       "word_ids": [
+        "w_ko4_l2_3"
+       ]
+      },
+      {
+       "ja": "밥이 맛있어요.",
+       "reading": "babi masisseoyo",
+       "en": "Das Essen ist lecker.",
+       "word_ids": [
+        "w_ko4_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "커피＿ 마셔요.",
+       "options": [
+        "를",
+        "을",
+        "은"
+       ],
+       "en": "Ich trinke Kaffee."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "맛있어요?",
+       "reading": "masisseoyo?",
+       "en": "Schmeckt es?"
+      },
+      {
+       "speaker": "B",
+       "ja": "네, 맛있어요.",
+       "reading": "ne, masisseoyo",
+       "en": "Ja, lecker."
+      }
+     ]
+    },
+    {
+     "id": "ko4_r1",
+     "kind": "review",
+     "title": "Wiederholung: Essen und Trinken",
+     "review_of": [
+      "ko4_l1",
+      "ko4_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ko5",
+   "order": 5,
+   "title": "Familie und Freunde",
+   "subtitle": "Wer ist das?",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "ko5_l1",
+     "kind": "lesson",
+     "title": "Meine Familie",
+     "words": [
+      {
+       "id": "w_ko5_l1_1",
+       "writing": "가족",
+       "reading": "gajok",
+       "meaning": "Familie"
+      },
+      {
+       "id": "w_ko5_l1_2",
+       "writing": "어머니",
+       "reading": "eomeoni",
+       "meaning": "Mutter"
+      },
+      {
+       "id": "w_ko5_l1_3",
+       "writing": "아버지",
+       "reading": "abeoji",
+       "meaning": "Vater"
+      },
+      {
+       "id": "w_ko5_l1_4",
+       "writing": "우리",
+       "reading": "uri",
+       "meaning": "unser, mein"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "우리 statt „mein“",
+       "explanation": "Bei Familie sagt man meist 우리, also „unser“."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "우리 가족이에요.",
+       "reading": "uri gajogieyo",
+       "en": "Das ist meine Familie.",
+       "word_ids": [
+        "w_ko5_l1_1",
+        "w_ko5_l1_4"
+       ]
+      },
+      {
+       "ja": "우리 어머니예요.",
+       "reading": "uri eomeoniyeyo",
+       "en": "Das ist meine Mutter.",
+       "word_ids": [
+        "w_ko5_l1_2",
+        "w_ko5_l1_4"
+       ]
+      },
+      {
+       "ja": "우리 아버지예요.",
+       "reading": "uri abeojiyeyo",
+       "en": "Das ist mein Vater.",
+       "word_ids": [
+        "w_ko5_l1_3",
+        "w_ko5_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "우리 어머니＿.",
+       "options": [
+        "예요",
+        "이에요",
+        "에요"
+       ],
+       "en": "Das ist meine Mutter."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "가족이에요?",
+       "reading": "gajogieyo?",
+       "en": "Ist das Familie?"
+      },
+      {
+       "speaker": "B",
+       "ja": "네, 우리 어머니예요.",
+       "reading": "ne, uri eomeoniyeyo",
+       "en": "Ja, das ist meine Mutter."
+      }
+     ]
+    },
+    {
+     "id": "ko5_l2",
+     "kind": "lesson",
+     "title": "Freunde und Geschwister",
+     "words": [
+      {
+       "id": "w_ko5_l2_1",
+       "writing": "친구",
+       "reading": "chingu",
+       "meaning": "Freund"
+      },
+      {
+       "id": "w_ko5_l2_2",
+       "writing": "동생",
+       "reading": "dongsaeng",
+       "meaning": "jüngeres Geschwister"
+      },
+      {
+       "id": "w_ko5_l2_3",
+       "writing": "누구",
+       "reading": "nugu",
+       "meaning": "wer"
+      },
+      {
+       "id": "w_ko5_l2_4",
+       "writing": "있어요",
+       "reading": "isseoyo",
+       "meaning": "es gibt, haben"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "이 oder 가 mit 있어요",
+       "explanation": "Was man hat, bekommt 가 nach Vokal und 이 nach Konsonant."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "누구예요?",
+       "reading": "nuguyeyo?",
+       "en": "Wer ist das?",
+       "word_ids": [
+        "w_ko5_l2_3"
+       ]
+      },
+      {
+       "ja": "제 친구예요.",
+       "reading": "je chinguyeyo",
+       "en": "Das ist mein Freund.",
+       "word_ids": [
+        "w_ko5_l2_1"
+       ]
+      },
+      {
+       "ja": "동생이 있어요.",
+       "reading": "dongsaengi isseoyo",
+       "en": "Ich habe ein jüngeres Geschwister.",
+       "word_ids": [
+        "w_ko5_l2_2",
+        "w_ko5_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "친구＿ 있어요.",
+       "options": [
+        "가",
+        "이",
+        "를"
+       ],
+       "en": "Ich habe einen Freund."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "누구예요?",
+       "reading": "nuguyeyo?",
+       "en": "Wer ist das?"
+      },
+      {
+       "speaker": "B",
+       "ja": "제 동생이에요.",
+       "reading": "je dongsaengieyo",
+       "en": "Mein kleines Geschwister."
+      }
+     ]
+    },
+    {
+     "id": "ko5_r1",
+     "kind": "review",
+     "title": "Wiederholung: Familie und Freunde",
+     "review_of": [
+      "ko5_l1",
+      "ko5_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ko6",
+   "order": 6,
+   "title": "Alltag",
+   "subtitle": "Schule, Arbeit, Zuhause",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "ko6_l1",
+     "kind": "lesson",
+     "title": "Heute und morgen",
+     "words": [
+      {
+       "id": "w_ko6_l1_1",
+       "writing": "오늘",
+       "reading": "oneul",
+       "meaning": "heute"
+      },
+      {
+       "id": "w_ko6_l1_2",
+       "writing": "내일",
+       "reading": "naeil",
+       "meaning": "morgen"
+      },
+      {
+       "id": "w_ko6_l1_3",
+       "writing": "학교",
+       "reading": "hakgyo",
+       "meaning": "Schule"
+      },
+      {
+       "id": "w_ko6_l1_4",
+       "writing": "가요",
+       "reading": "gayo",
+       "meaning": "gehen"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "에 für das Ziel",
+       "explanation": "Wohin man geht, bekommt 에."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "오늘 학교에 가요.",
+       "reading": "oneul hakgyoe gayo",
+       "en": "Heute gehe ich zur Schule.",
+       "word_ids": [
+        "w_ko6_l1_1",
+        "w_ko6_l1_3",
+        "w_ko6_l1_4"
+       ]
+      },
+      {
+       "ja": "내일 학교에 가요.",
+       "reading": "naeil hakgyoe gayo",
+       "en": "Morgen gehe ich zur Schule.",
+       "word_ids": [
+        "w_ko6_l1_2",
+        "w_ko6_l1_3",
+        "w_ko6_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "학교＿ 가요.",
+       "options": [
+        "에",
+        "를",
+        "은"
+       ],
+       "en": "Ich gehe zur Schule."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "오늘 학교에 가요?",
+       "reading": "oneul hakgyoe gayo?",
+       "en": "Gehst du heute zur Schule?"
+      },
+      {
+       "speaker": "B",
+       "ja": "아니요, 내일 가요.",
+       "reading": "aniyo, naeil gayo",
+       "en": "Nein, morgen."
+      }
+     ]
+    },
+    {
+     "id": "ko6_l2",
+     "kind": "lesson",
+     "title": "Zuhause",
+     "words": [
+      {
+       "id": "w_ko6_l2_1",
+       "writing": "집",
+       "reading": "jip",
+       "meaning": "Haus, Zuhause"
+      },
+      {
+       "id": "w_ko6_l2_2",
+       "writing": "일해요",
+       "reading": "ilhaeyo",
+       "meaning": "arbeiten"
+      },
+      {
+       "id": "w_ko6_l2_3",
+       "writing": "공부해요",
+       "reading": "gongbuhaeyo",
+       "meaning": "lernen"
+      },
+      {
+       "id": "w_ko6_l2_4",
+       "writing": "자요",
+       "reading": "jayo",
+       "meaning": "schlafen"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "에서 für den Ort einer Handlung",
+       "explanation": "Wo man etwas tut, bekommt 에서."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "집에서 자요.",
+       "reading": "jibeseo jayo",
+       "en": "Ich schlafe zu Hause.",
+       "word_ids": [
+        "w_ko6_l2_1",
+        "w_ko6_l2_4"
+       ]
+      },
+      {
+       "ja": "오늘은 일해요.",
+       "reading": "oneureun ilhaeyo",
+       "en": "Heute arbeite ich.",
+       "word_ids": [
+        "w_ko6_l2_2"
+       ]
+      },
+      {
+       "ja": "집에서 공부해요.",
+       "reading": "jibeseo gongbuhaeyo",
+       "en": "Ich lerne zu Hause.",
+       "word_ids": [
+        "w_ko6_l2_1",
+        "w_ko6_l2_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "집＿ 공부해요.",
+       "options": [
+        "에서",
+        "를",
+        "은"
+       ],
+       "en": "Ich lerne zu Hause."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "오늘 일해요?",
+       "reading": "oneul ilhaeyo?",
+       "en": "Arbeitest du heute?"
+      },
+      {
+       "speaker": "B",
+       "ja": "아니요, 집에서 공부해요.",
+       "reading": "aniyo, jibeseo gongbuhaeyo",
+       "en": "Nein, ich lerne zu Hause."
+      }
+     ]
+    },
+    {
+     "id": "ko6_r1",
+     "kind": "review",
+     "title": "Wiederholung: Alltag",
+     "review_of": [
+      "ko6_l1",
+      "ko6_l2"
+     ]
+    }
+   ]
   }
  ]
 }

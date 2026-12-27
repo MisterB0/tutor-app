@@ -21,7 +21,7 @@ void main() {
       );
       final course = pacePath(written);
       final lessons = course.nodes.where((node) => node.isLesson).toList();
-      expect(lessons.length, greaterThanOrEqualTo(6));
+      expect(lessons.length, greaterThanOrEqualTo(20));
       final kinds = <PathExerciseKind>{};
       for (final node in lessons) {
         final lesson = node.lesson!;

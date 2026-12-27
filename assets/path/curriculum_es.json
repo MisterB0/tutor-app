@@ -46,32 +46,32 @@
      ],
      "sentences": [
       {
-       "ja": "hola, Ana.",
-       "reading": "hola, Ana.",
+       "ja": "Hola, Ana.",
+       "reading": "Hola, Ana.",
        "en": "Hallo, Ana.",
        "word_ids": [
         "w_es1_l1_1"
        ]
       },
       {
-       "ja": "muchas gracias.",
-       "reading": "muchas gracias.",
+       "ja": "Muchas gracias.",
+       "reading": "Muchas gracias.",
        "en": "Vielen Dank.",
        "word_ids": [
         "w_es1_l1_2"
        ]
       },
       {
-       "ja": "buenos días, Luis.",
-       "reading": "buenos días, Luis.",
+       "ja": "Buenos días, Luis.",
+       "reading": "Buenos días, Luis.",
        "en": "Guten Morgen, Luis.",
        "word_ids": [
         "w_es1_l1_3"
        ]
       },
       {
-       "ja": "un café, por favor.",
-       "reading": "un café, por favor.",
+       "ja": "Un café, por favor.",
+       "reading": "Un café, por favor.",
        "en": "Einen Kaffee, bitte.",
        "word_ids": [
         "w_es1_l1_4"
@@ -80,7 +80,7 @@
      ],
      "drills": [
       {
-       "prompt": "buen＿ días.",
+       "prompt": "Buen＿ días.",
        "options": [
         "os",
         "as",
@@ -92,14 +92,14 @@
      "dialogue": [
       {
        "speaker": "A",
-       "ja": "hola, buenos días.",
-       "reading": "hola, buenos días.",
+       "ja": "Hola, buenos días.",
+       "reading": "Hola, buenos días.",
        "en": "Hallo, guten Morgen."
       },
       {
        "speaker": "B",
-       "ja": "buenos días.",
-       "reading": "buenos días.",
+       "ja": "Buenos días.",
+       "reading": "Buenos días.",
        "en": "Guten Morgen."
       }
      ]
@@ -142,32 +142,32 @@
      ],
      "sentences": [
       {
-       "ja": "adiós, Ana.",
-       "reading": "adiós, Ana.",
+       "ja": "Adiós, Ana.",
+       "reading": "Adiós, Ana.",
        "en": "Tschüss, Ana.",
        "word_ids": [
         "w_es1_l2_1"
        ]
       },
       {
-       "ja": "hasta luego, Luis.",
-       "reading": "hasta luego, Luis.",
+       "ja": "Hasta luego, Luis.",
+       "reading": "Hasta luego, Luis.",
        "en": "Bis später, Luis.",
        "word_ids": [
         "w_es1_l2_2"
        ]
       },
       {
-       "ja": "perdón, señora.",
-       "reading": "perdón, señora.",
+       "ja": "Perdón, señora.",
+       "reading": "Perdón, señora.",
        "en": "Entschuldigen Sie.",
        "word_ids": [
         "w_es1_l2_3"
        ]
       },
       {
-       "ja": "de nada, Ana.",
-       "reading": "de nada, Ana.",
+       "ja": "De nada, Ana.",
+       "reading": "De nada, Ana.",
        "en": "Gern geschehen, Ana.",
        "word_ids": [
         "w_es1_l2_4"
@@ -176,7 +176,7 @@
      ],
      "drills": [
       {
-       "prompt": "hasta ＿.",
+       "prompt": "Hasta ＿.",
        "options": [
         "luego",
         "lugar",
@@ -188,14 +188,14 @@
      "dialogue": [
       {
        "speaker": "A",
-       "ja": "gracias.",
-       "reading": "gracias.",
+       "ja": "Gracias.",
+       "reading": "Gracias.",
        "en": "Danke."
       },
       {
        "speaker": "B",
-       "ja": "de nada.",
-       "reading": "de nada.",
+       "ja": "De nada.",
+       "reading": "De nada.",
        "en": "Gern geschehen."
       }
      ]
@@ -260,24 +260,24 @@
      ],
      "sentences": [
       {
-       "ja": "soy Ana.",
-       "reading": "soy Ana.",
+       "ja": "Soy Ana.",
+       "reading": "Soy Ana.",
        "en": "Ich bin Ana.",
        "word_ids": [
         "w_es2_l1_1"
        ]
       },
       {
-       "ja": "me llamo Luis.",
-       "reading": "me llamo Luis.",
+       "ja": "Me llamo Luis.",
+       "reading": "Me llamo Luis.",
        "en": "Ich heiße Luis.",
        "word_ids": [
         "w_es2_l1_2"
        ]
       },
       {
-       "ja": "soy estudiante.",
-       "reading": "soy estudiante.",
+       "ja": "Soy estudiante.",
+       "reading": "Soy estudiante.",
        "en": "Ich bin Student.",
        "word_ids": [
         "w_es2_l1_1",
@@ -285,8 +285,8 @@
        ]
       },
       {
-       "ja": "soy de Alemania.",
-       "reading": "soy de Alemania.",
+       "ja": "Soy de Alemania.",
+       "reading": "Soy de Alemania.",
        "en": "Ich bin aus Deutschland.",
        "word_ids": [
         "w_es2_l1_1",
@@ -296,7 +296,7 @@
      ],
      "drills": [
       {
-       "prompt": "yo ＿ estudiante.",
+       "prompt": "Yo ＿ estudiante.",
        "options": [
         "soy",
         "eres",
@@ -305,7 +305,7 @@
        "en": "Ich bin Student."
       },
       {
-       "prompt": "me ＿ Luis.",
+       "prompt": "Me ＿ Luis.",
        "options": [
         "llamo",
         "llama",
@@ -317,14 +317,14 @@
      "dialogue": [
       {
        "speaker": "A",
-       "ja": "hola, me llamo Ana.",
-       "reading": "hola, me llamo Ana.",
+       "ja": "Hola, me llamo Ana.",
+       "reading": "Hola, me llamo Ana.",
        "en": "Hallo, ich heiße Ana."
       },
       {
        "speaker": "B",
-       "ja": "soy Luis.",
-       "reading": "soy Luis.",
+       "ja": "Soy Luis.",
+       "reading": "Soy Luis.",
        "en": "Ich bin Luis."
       }
      ]
@@ -335,6 +335,809 @@
      "title": "Wiederholung: Sich vorstellen",
      "review_of": [
       "es2_l1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es3",
+   "order": 3,
+   "title": "Zahlen",
+   "subtitle": "Zählen und bezahlen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es3_l1",
+     "kind": "lesson",
+     "title": "Eins bis vier",
+     "words": [
+      {
+       "id": "w_es3_l1_1",
+       "writing": "uno",
+       "reading": "uno",
+       "meaning": "eins"
+      },
+      {
+       "id": "w_es3_l1_2",
+       "writing": "dos",
+       "reading": "dos",
+       "meaning": "zwei"
+      },
+      {
+       "id": "w_es3_l1_3",
+       "writing": "tres",
+       "reading": "tres",
+       "meaning": "drei"
+      },
+      {
+       "id": "w_es3_l1_4",
+       "writing": "cuatro",
+       "reading": "cuatro",
+       "meaning": "vier"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Uno wird un",
+       "explanation": "Vor einem männlichen Wort heißt es „un“, vor einem weiblichen „una“."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Uno, dos, tres.",
+       "reading": "Uno, dos, tres.",
+       "en": "Eins, zwei, drei.",
+       "word_ids": [
+        "w_es3_l1_1",
+        "w_es3_l1_2",
+        "w_es3_l1_3"
+       ]
+      },
+      {
+       "ja": "Dos cafés, por favor.",
+       "reading": "Dos cafés, por favor.",
+       "en": "Zwei Kaffee, bitte.",
+       "word_ids": [
+        "w_es3_l1_2"
+       ]
+      },
+      {
+       "ja": "Tres y cuatro.",
+       "reading": "Tres y cuatro.",
+       "en": "Drei und vier.",
+       "word_ids": [
+        "w_es3_l1_3",
+        "w_es3_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "＿ Café, por favor.",
+       "options": [
+        "un",
+        "uno",
+        "una"
+       ],
+       "en": "Einen Kaffee, bitte."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Uno o dos?",
+       "reading": "¿Uno o dos?",
+       "en": "Eins oder zwei?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Dos, gracias.",
+       "reading": "Dos, gracias.",
+       "en": "Zwei, danke."
+      }
+     ]
+    },
+    {
+     "id": "es3_l2",
+     "kind": "lesson",
+     "title": "Was kostet das?",
+     "words": [
+      {
+       "id": "w_es3_l2_1",
+       "writing": "cuánto cuesta",
+       "reading": "cuánto cuesta",
+       "meaning": "was kostet"
+      },
+      {
+       "id": "w_es3_l2_2",
+       "writing": "esto",
+       "reading": "esto",
+       "meaning": "das hier"
+      },
+      {
+       "id": "w_es3_l2_3",
+       "writing": "diez",
+       "reading": "diez",
+       "meaning": "zehn"
+      },
+      {
+       "id": "w_es3_l2_4",
+       "writing": "euros",
+       "reading": "euros",
+       "meaning": "Euro"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Fragen mit ¿",
+       "explanation": "Eine Frage beginnt mit ¿ und endet mit ?."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "¿Cuánto cuesta esto?",
+       "reading": "¿Cuánto cuesta esto?",
+       "en": "Was kostet das?",
+       "word_ids": [
+        "w_es3_l2_1",
+        "w_es3_l2_2"
+       ]
+      },
+      {
+       "ja": "Son diez euros.",
+       "reading": "Son diez euros.",
+       "en": "Das sind zehn Euro.",
+       "word_ids": [
+        "w_es3_l2_3",
+        "w_es3_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "¿Cuánto ＿ esto?",
+       "options": [
+        "cuesta",
+        "cuestan",
+        "cuesto"
+       ],
+       "en": "Was kostet das?"
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Cuánto cuesta esto?",
+       "reading": "¿Cuánto cuesta esto?",
+       "en": "Was kostet das?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Diez euros.",
+       "reading": "Diez euros.",
+       "en": "Zehn Euro."
+      }
+     ]
+    },
+    {
+     "id": "es3_r1",
+     "kind": "review",
+     "title": "Wiederholung: Zahlen",
+     "review_of": [
+      "es3_l1",
+      "es3_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es4",
+   "order": 4,
+   "title": "Essen und Trinken",
+   "subtitle": "Bestellen und genießen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es4_l1",
+     "kind": "lesson",
+     "title": "Am Tisch",
+     "words": [
+      {
+       "id": "w_es4_l1_1",
+       "writing": "agua",
+       "reading": "agua",
+       "meaning": "Wasser"
+      },
+      {
+       "id": "w_es4_l1_2",
+       "writing": "pan",
+       "reading": "pan",
+       "meaning": "Brot"
+      },
+      {
+       "id": "w_es4_l1_3",
+       "writing": "café",
+       "reading": "café",
+       "meaning": "Kaffee"
+      },
+      {
+       "id": "w_es4_l1_4",
+       "writing": "la cuenta",
+       "reading": "la cuenta",
+       "meaning": "die Rechnung"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "El agua",
+       "explanation": "„Agua“ ist weiblich, hat aber „el“: el agua fría."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Agua, por favor.",
+       "reading": "Agua, por favor.",
+       "en": "Wasser, bitte.",
+       "word_ids": [
+        "w_es4_l1_1"
+       ]
+      },
+      {
+       "ja": "Pan, por favor.",
+       "reading": "Pan, por favor.",
+       "en": "Brot, bitte.",
+       "word_ids": [
+        "w_es4_l1_2"
+       ]
+      },
+      {
+       "ja": "Un café con leche.",
+       "reading": "Un café con leche.",
+       "en": "Einen Milchkaffee.",
+       "word_ids": [
+        "w_es4_l1_3"
+       ]
+      },
+      {
+       "ja": "La cuenta, por favor.",
+       "reading": "La cuenta, por favor.",
+       "en": "Die Rechnung, bitte.",
+       "word_ids": [
+        "w_es4_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "La ＿, por favor.",
+       "options": [
+        "cuenta",
+        "cuento",
+        "cuentas"
+       ],
+       "en": "Die Rechnung, bitte."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Un café?",
+       "reading": "¿Un café?",
+       "en": "Einen Kaffee?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, agua, por favor.",
+       "reading": "No, agua, por favor.",
+       "en": "Nein, Wasser bitte."
+      }
+     ]
+    },
+    {
+     "id": "es4_l2",
+     "kind": "lesson",
+     "title": "Schmeckt gut",
+     "words": [
+      {
+       "id": "w_es4_l2_1",
+       "writing": "quiero",
+       "reading": "quiero",
+       "meaning": "ich möchte"
+      },
+      {
+       "id": "w_es4_l2_2",
+       "writing": "como",
+       "reading": "como",
+       "meaning": "ich esse"
+      },
+      {
+       "id": "w_es4_l2_3",
+       "writing": "bebo",
+       "reading": "bebo",
+       "meaning": "ich trinke"
+      },
+      {
+       "id": "w_es4_l2_4",
+       "writing": "me gusta",
+       "reading": "me gusta",
+       "meaning": "mir gefällt"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Gustar",
+       "explanation": "„Me gusta“ heißt wörtlich „mir gefällt“. Bei Mehrzahl: me gustan."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Quiero un café.",
+       "reading": "Quiero un café.",
+       "en": "Ich möchte einen Kaffee.",
+       "word_ids": [
+        "w_es4_l2_1"
+       ]
+      },
+      {
+       "ja": "Como pan.",
+       "reading": "Como pan.",
+       "en": "Ich esse Brot.",
+       "word_ids": [
+        "w_es4_l2_2"
+       ]
+      },
+      {
+       "ja": "Bebo agua.",
+       "reading": "Bebo agua.",
+       "en": "Ich trinke Wasser.",
+       "word_ids": [
+        "w_es4_l2_3"
+       ]
+      },
+      {
+       "ja": "Me gusta el café.",
+       "reading": "Me gusta el café.",
+       "en": "Ich mag Kaffee.",
+       "word_ids": [
+        "w_es4_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Me ＿ el café.",
+       "options": [
+        "gusta",
+        "gusto",
+        "gustan"
+       ],
+       "en": "Ich mag Kaffee."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Qué quieres?",
+       "reading": "¿Qué quieres?",
+       "en": "Was möchtest du?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Quiero agua.",
+       "reading": "Quiero agua.",
+       "en": "Ich möchte Wasser."
+      }
+     ]
+    },
+    {
+     "id": "es4_r1",
+     "kind": "review",
+     "title": "Wiederholung: Essen und Trinken",
+     "review_of": [
+      "es4_l1",
+      "es4_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es5",
+   "order": 5,
+   "title": "Familie und Freunde",
+   "subtitle": "Wer ist das?",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es5_l1",
+     "kind": "lesson",
+     "title": "Meine Familie",
+     "words": [
+      {
+       "id": "w_es5_l1_1",
+       "writing": "familia",
+       "reading": "familia",
+       "meaning": "Familie"
+      },
+      {
+       "id": "w_es5_l1_2",
+       "writing": "madre",
+       "reading": "madre",
+       "meaning": "Mutter"
+      },
+      {
+       "id": "w_es5_l1_3",
+       "writing": "padre",
+       "reading": "padre",
+       "meaning": "Vater"
+      },
+      {
+       "id": "w_es5_l1_4",
+       "writing": "tengo",
+       "reading": "tengo",
+       "meaning": "ich habe"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Mi und mis",
+       "explanation": "„Mi“ bei einem, „mis“ bei mehreren: mi padre, mis padres."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Es mi familia.",
+       "reading": "Es mi familia.",
+       "en": "Das ist meine Familie.",
+       "word_ids": [
+        "w_es5_l1_1"
+       ]
+      },
+      {
+       "ja": "Mi madre es profesora.",
+       "reading": "Mi madre es profesora.",
+       "en": "Meine Mutter ist Lehrerin.",
+       "word_ids": [
+        "w_es5_l1_2"
+       ]
+      },
+      {
+       "ja": "Mi padre es de Alemania.",
+       "reading": "Mi padre es de Alemania.",
+       "en": "Mein Vater ist aus Deutschland.",
+       "word_ids": [
+        "w_es5_l1_3"
+       ]
+      },
+      {
+       "ja": "Tengo una hermana.",
+       "reading": "Tengo una hermana.",
+       "en": "Ich habe eine Schwester.",
+       "word_ids": [
+        "w_es5_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Tengo una ＿.",
+       "options": [
+        "hermana",
+        "hermano",
+        "padre"
+       ],
+       "en": "Ich habe eine Schwester."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Es tu madre?",
+       "reading": "¿Es tu madre?",
+       "en": "Ist das deine Mutter?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Sí, es mi madre.",
+       "reading": "Sí, es mi madre.",
+       "en": "Ja, das ist meine Mutter."
+      }
+     ]
+    },
+    {
+     "id": "es5_l2",
+     "kind": "lesson",
+     "title": "Freunde und Geschwister",
+     "words": [
+      {
+       "id": "w_es5_l2_1",
+       "writing": "amigo",
+       "reading": "amigo",
+       "meaning": "Freund"
+      },
+      {
+       "id": "w_es5_l2_2",
+       "writing": "hermano",
+       "reading": "hermano",
+       "meaning": "Bruder"
+      },
+      {
+       "id": "w_es5_l2_3",
+       "writing": "quién",
+       "reading": "quién",
+       "meaning": "wer"
+      },
+      {
+       "id": "w_es5_l2_4",
+       "writing": "alto",
+       "reading": "alto",
+       "meaning": "groß"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Adjektive passen sich an",
+       "explanation": "Er ist „alto“, sie ist „alta“."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "¿Quién es?",
+       "reading": "¿Quién es?",
+       "en": "Wer ist das?",
+       "word_ids": [
+        "w_es5_l2_3"
+       ]
+      },
+      {
+       "ja": "Es mi amigo.",
+       "reading": "Es mi amigo.",
+       "en": "Das ist mein Freund.",
+       "word_ids": [
+        "w_es5_l2_1"
+       ]
+      },
+      {
+       "ja": "Mi hermano es alto.",
+       "reading": "Mi hermano es alto.",
+       "en": "Mein Bruder ist groß.",
+       "word_ids": [
+        "w_es5_l2_2",
+        "w_es5_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "¿＿ Es?",
+       "options": [
+        "Quién",
+        "Cuándo",
+        "Dónde"
+       ],
+       "en": "Wer ist das?"
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Quién es?",
+       "reading": "¿Quién es?",
+       "en": "Wer ist das?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Es mi hermano.",
+       "reading": "Es mi hermano.",
+       "en": "Das ist mein Bruder."
+      }
+     ]
+    },
+    {
+     "id": "es5_r1",
+     "kind": "review",
+     "title": "Wiederholung: Familie und Freunde",
+     "review_of": [
+      "es5_l1",
+      "es5_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es6",
+   "order": 6,
+   "title": "Alltag",
+   "subtitle": "Schule, Arbeit, Zuhause",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es6_l1",
+     "kind": "lesson",
+     "title": "Heute und morgen",
+     "words": [
+      {
+       "id": "w_es6_l1_1",
+       "writing": "hoy",
+       "reading": "hoy",
+       "meaning": "heute"
+      },
+      {
+       "id": "w_es6_l1_2",
+       "writing": "mañana",
+       "reading": "mañana",
+       "meaning": "morgen"
+      },
+      {
+       "id": "w_es6_l1_3",
+       "writing": "escuela",
+       "reading": "escuela",
+       "meaning": "Schule"
+      },
+      {
+       "id": "w_es6_l1_4",
+       "writing": "voy",
+       "reading": "voy",
+       "meaning": "ich gehe"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Voy a",
+       "explanation": "„Voy a“ plus Ort: ich gehe dorthin."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Hoy voy a la escuela.",
+       "reading": "Hoy voy a la escuela.",
+       "en": "Heute gehe ich zur Schule.",
+       "word_ids": [
+        "w_es6_l1_1",
+        "w_es6_l1_3",
+        "w_es6_l1_4"
+       ]
+      },
+      {
+       "ja": "Mañana voy a la escuela.",
+       "reading": "Mañana voy a la escuela.",
+       "en": "Morgen gehe ich zur Schule.",
+       "word_ids": [
+        "w_es6_l1_2",
+        "w_es6_l1_3",
+        "w_es6_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Voy ＿ la escuela.",
+       "options": [
+        "a",
+        "en",
+        "de"
+       ],
+       "en": "Ich gehe zur Schule."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Vas hoy?",
+       "reading": "¿Vas hoy?",
+       "en": "Gehst du heute?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, voy mañana.",
+       "reading": "No, voy mañana.",
+       "en": "Nein, ich gehe morgen."
+      }
+     ]
+    },
+    {
+     "id": "es6_l2",
+     "kind": "lesson",
+     "title": "Zuhause",
+     "words": [
+      {
+       "id": "w_es6_l2_1",
+       "writing": "casa",
+       "reading": "casa",
+       "meaning": "Haus, Zuhause"
+      },
+      {
+       "id": "w_es6_l2_2",
+       "writing": "trabajo",
+       "reading": "trabajo",
+       "meaning": "ich arbeite"
+      },
+      {
+       "id": "w_es6_l2_3",
+       "writing": "estudio",
+       "reading": "estudio",
+       "meaning": "ich lerne"
+      },
+      {
+       "id": "w_es6_l2_4",
+       "writing": "duermo",
+       "reading": "duermo",
+       "meaning": "ich schlafe"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Estar für den Ort",
+       "explanation": "Wo man ist, steht mit „estar“: estoy en casa."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Estoy en casa.",
+       "reading": "Estoy en casa.",
+       "en": "Ich bin zu Hause.",
+       "word_ids": [
+        "w_es6_l2_1"
+       ]
+      },
+      {
+       "ja": "Hoy trabajo.",
+       "reading": "Hoy trabajo.",
+       "en": "Heute arbeite ich.",
+       "word_ids": [
+        "w_es6_l2_2"
+       ]
+      },
+      {
+       "ja": "Estudio en casa.",
+       "reading": "Estudio en casa.",
+       "en": "Ich lerne zu Hause.",
+       "word_ids": [
+        "w_es6_l2_1",
+        "w_es6_l2_3"
+       ]
+      },
+      {
+       "ja": "Duermo mucho.",
+       "reading": "Duermo mucho.",
+       "en": "Ich schlafe viel.",
+       "word_ids": [
+        "w_es6_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "＿ En casa.",
+       "options": [
+        "Estoy",
+        "Soy",
+        "Es"
+       ],
+       "en": "Ich bin zu Hause."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Trabajas hoy?",
+       "reading": "¿Trabajas hoy?",
+       "en": "Arbeitest du heute?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, estudio en casa.",
+       "reading": "No, estudio en casa.",
+       "en": "Nein, ich lerne zu Hause."
+      }
+     ]
+    },
+    {
+     "id": "es6_r1",
+     "kind": "review",
+     "title": "Wiederholung: Alltag",
+     "review_of": [
+      "es6_l1",
+      "es6_l2"
      ]
     }
    ]

@@ -46,32 +46,32 @@
      ],
      "sentences": [
       {
-       "ja": "hello, Ben.",
-       "reading": "hello, Ben.",
+       "ja": "Hello, Ben.",
+       "reading": "Hello, Ben.",
        "en": "Hallo, Ben.",
        "word_ids": [
         "w_en1_l1_1"
        ]
       },
       {
-       "ja": "thank you very much.",
-       "reading": "thank you very much.",
+       "ja": "Thank you very much.",
+       "reading": "Thank you very much.",
        "en": "Vielen Dank.",
        "word_ids": [
         "w_en1_l1_2"
        ]
       },
       {
-       "ja": "good morning, Mia.",
-       "reading": "good morning, Mia.",
+       "ja": "Good morning, Mia.",
+       "reading": "Good morning, Mia.",
        "en": "Guten Morgen, Mia.",
        "word_ids": [
         "w_en1_l1_3"
        ]
       },
       {
-       "ja": "a tea, please.",
-       "reading": "a tea, please.",
+       "ja": "A tea, please.",
+       "reading": "A tea, please.",
        "en": "Einen Tee, bitte.",
        "word_ids": [
         "w_en1_l1_4"
@@ -80,7 +80,7 @@
      ],
      "drills": [
       {
-       "prompt": "good ＿.",
+       "prompt": "Good ＿.",
        "options": [
         "morning",
         "tomorrow",
@@ -92,14 +92,14 @@
      "dialogue": [
       {
        "speaker": "A",
-       "ja": "hello, how are you?",
-       "reading": "hello, how are you?",
+       "ja": "Hello, how are you?",
+       "reading": "Hello, how are you?",
        "en": "Hallo, wie geht es dir?"
       },
       {
        "speaker": "B",
-       "ja": "fine, thank you.",
-       "reading": "fine, thank you.",
+       "ja": "Fine, thank you.",
+       "reading": "Fine, thank you.",
        "en": "Gut, danke."
       }
      ]
@@ -142,32 +142,32 @@
      ],
      "sentences": [
       {
-       "ja": "goodbye, Mia.",
-       "reading": "goodbye, Mia.",
+       "ja": "Goodbye, Mia.",
+       "reading": "Goodbye, Mia.",
        "en": "Tschüss, Mia.",
        "word_ids": [
         "w_en1_l2_1"
        ]
       },
       {
-       "ja": "see you later, Ben.",
-       "reading": "see you later, Ben.",
+       "ja": "See you later, Ben.",
+       "reading": "See you later, Ben.",
        "en": "Bis später, Ben.",
        "word_ids": [
         "w_en1_l2_2"
        ]
       },
       {
-       "ja": "sorry, my mistake.",
-       "reading": "sorry, my mistake.",
+       "ja": "Sorry, my mistake.",
+       "reading": "Sorry, my mistake.",
        "en": "Entschuldigung, mein Fehler.",
        "word_ids": [
         "w_en1_l2_3"
        ]
       },
       {
-       "ja": "you are welcome, Ben.",
-       "reading": "you are welcome, Ben.",
+       "ja": "You are welcome, Ben.",
+       "reading": "You are welcome, Ben.",
        "en": "Gern geschehen, Ben.",
        "word_ids": [
         "w_en1_l2_4"
@@ -176,7 +176,7 @@
      ],
      "drills": [
       {
-       "prompt": "see you ＿.",
+       "prompt": "See you ＿.",
        "options": [
         "later",
         "late",
@@ -188,14 +188,14 @@
      "dialogue": [
       {
        "speaker": "A",
-       "ja": "thank you.",
-       "reading": "thank you.",
+       "ja": "Thank you.",
+       "reading": "Thank you.",
        "en": "Danke."
       },
       {
        "speaker": "B",
-       "ja": "you are welcome.",
-       "reading": "you are welcome.",
+       "ja": "You are welcome.",
+       "reading": "You are welcome.",
        "en": "Gern geschehen."
       }
      ]
@@ -264,8 +264,8 @@
        ]
       },
       {
-       "ja": "my name is Mia.",
-       "reading": "my name is Mia.",
+       "ja": "My name is Mia.",
+       "reading": "My name is Mia.",
        "en": "Ich heiße Mia.",
        "word_ids": [
         "w_en2_l1_2"
@@ -313,8 +313,8 @@
      "dialogue": [
       {
        "speaker": "A",
-       "ja": "hello, my name is Mia.",
-       "reading": "hello, my name is Mia.",
+       "ja": "Hello, my name is Mia.",
+       "reading": "Hello, my name is Mia.",
        "en": "Hallo, ich heiße Mia."
       },
       {
@@ -331,6 +331,809 @@
      "title": "Wiederholung: Sich vorstellen",
      "review_of": [
       "en2_l1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "en3",
+   "order": 3,
+   "title": "Zahlen",
+   "subtitle": "Zählen und bezahlen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en3_l1",
+     "kind": "lesson",
+     "title": "Eins bis vier",
+     "words": [
+      {
+       "id": "w_en3_l1_1",
+       "writing": "one",
+       "reading": "one",
+       "meaning": "eins"
+      },
+      {
+       "id": "w_en3_l1_2",
+       "writing": "two",
+       "reading": "two",
+       "meaning": "zwei"
+      },
+      {
+       "id": "w_en3_l1_3",
+       "writing": "three",
+       "reading": "three",
+       "meaning": "drei"
+      },
+      {
+       "id": "w_en3_l1_4",
+       "writing": "four",
+       "reading": "four",
+       "meaning": "vier"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Die Mehrzahl",
+       "explanation": "Ab zwei bekommt das Wort meist ein s: one tea, two teas."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "One, two, three.",
+       "reading": "One, two, three.",
+       "en": "Eins, zwei, drei.",
+       "word_ids": [
+        "w_en3_l1_1",
+        "w_en3_l1_2",
+        "w_en3_l1_3"
+       ]
+      },
+      {
+       "ja": "Two teas, please.",
+       "reading": "Two teas, please.",
+       "en": "Zwei Tee, bitte.",
+       "word_ids": [
+        "w_en3_l1_2"
+       ]
+      },
+      {
+       "ja": "Three and four.",
+       "reading": "Three and four.",
+       "en": "Drei und vier.",
+       "word_ids": [
+        "w_en3_l1_3",
+        "w_en3_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Two ＿, please.",
+       "options": [
+        "teas",
+        "tea",
+        "teaes"
+       ],
+       "en": "Zwei Tee, bitte."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "One or two?",
+       "reading": "One or two?",
+       "en": "Eins oder zwei?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Two, thank you.",
+       "reading": "Two, thank you.",
+       "en": "Zwei, danke."
+      }
+     ]
+    },
+    {
+     "id": "en3_l2",
+     "kind": "lesson",
+     "title": "Was kostet das?",
+     "words": [
+      {
+       "id": "w_en3_l2_1",
+       "writing": "how much",
+       "reading": "how much",
+       "meaning": "wie viel"
+      },
+      {
+       "id": "w_en3_l2_2",
+       "writing": "this",
+       "reading": "this",
+       "meaning": "das hier"
+      },
+      {
+       "id": "w_en3_l2_3",
+       "writing": "ten",
+       "reading": "ten",
+       "meaning": "zehn"
+      },
+      {
+       "id": "w_en3_l2_4",
+       "writing": "euros",
+       "reading": "euros",
+       "meaning": "Euro"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "How much oder how many",
+       "explanation": "Preise fragt man mit „how much“, Zählbares mit „how many“."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "How much is this?",
+       "reading": "How much is this?",
+       "en": "Was kostet das?",
+       "word_ids": [
+        "w_en3_l2_1",
+        "w_en3_l2_2"
+       ]
+      },
+      {
+       "ja": "It is ten euros.",
+       "reading": "It is ten euros.",
+       "en": "Das sind zehn Euro.",
+       "word_ids": [
+        "w_en3_l2_3",
+        "w_en3_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "How ＿ is this?",
+       "options": [
+        "much",
+        "many",
+        "more"
+       ],
+       "en": "Was kostet das?"
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "How much is this?",
+       "reading": "How much is this?",
+       "en": "Was kostet das?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Ten euros.",
+       "reading": "Ten euros.",
+       "en": "Zehn Euro."
+      }
+     ]
+    },
+    {
+     "id": "en3_r1",
+     "kind": "review",
+     "title": "Wiederholung: Zahlen",
+     "review_of": [
+      "en3_l1",
+      "en3_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "en4",
+   "order": 4,
+   "title": "Essen und Trinken",
+   "subtitle": "Bestellen und genießen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en4_l1",
+     "kind": "lesson",
+     "title": "Am Tisch",
+     "words": [
+      {
+       "id": "w_en4_l1_1",
+       "writing": "water",
+       "reading": "water",
+       "meaning": "Wasser"
+      },
+      {
+       "id": "w_en4_l1_2",
+       "writing": "bread",
+       "reading": "bread",
+       "meaning": "Brot"
+      },
+      {
+       "id": "w_en4_l1_3",
+       "writing": "coffee",
+       "reading": "coffee",
+       "meaning": "Kaffee"
+      },
+      {
+       "id": "w_en4_l1_4",
+       "writing": "the bill",
+       "reading": "the bill",
+       "meaning": "die Rechnung"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Some statt a",
+       "explanation": "Was man nicht zählen kann, bekommt „some“: some bread."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Water, please.",
+       "reading": "Water, please.",
+       "en": "Wasser, bitte.",
+       "word_ids": [
+        "w_en4_l1_1"
+       ]
+      },
+      {
+       "ja": "Some bread, please.",
+       "reading": "Some bread, please.",
+       "en": "Etwas Brot, bitte.",
+       "word_ids": [
+        "w_en4_l1_2"
+       ]
+      },
+      {
+       "ja": "Coffee with milk.",
+       "reading": "Coffee with milk.",
+       "en": "Kaffee mit Milch.",
+       "word_ids": [
+        "w_en4_l1_3"
+       ]
+      },
+      {
+       "ja": "The bill, please.",
+       "reading": "The bill, please.",
+       "en": "Die Rechnung, bitte.",
+       "word_ids": [
+        "w_en4_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "＿ Bread, please.",
+       "options": [
+        "some",
+        "a",
+        "an"
+       ],
+       "en": "Etwas Brot, bitte."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Coffee?",
+       "reading": "Coffee?",
+       "en": "Kaffee?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, water, please.",
+       "reading": "No, water, please.",
+       "en": "Nein, Wasser bitte."
+      }
+     ]
+    },
+    {
+     "id": "en4_l2",
+     "kind": "lesson",
+     "title": "Schmeckt gut",
+     "words": [
+      {
+       "id": "w_en4_l2_1",
+       "writing": "I want",
+       "reading": "I want",
+       "meaning": "ich möchte"
+      },
+      {
+       "id": "w_en4_l2_2",
+       "writing": "I eat",
+       "reading": "I eat",
+       "meaning": "ich esse"
+      },
+      {
+       "id": "w_en4_l2_3",
+       "writing": "I drink",
+       "reading": "I drink",
+       "meaning": "ich trinke"
+      },
+      {
+       "id": "w_en4_l2_4",
+       "writing": "I like",
+       "reading": "I like",
+       "meaning": "ich mag"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Höflich bestellen",
+       "explanation": "„I would like“ klingt höflicher als „I want“."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "I want a coffee.",
+       "reading": "I want a coffee.",
+       "en": "Ich möchte einen Kaffee.",
+       "word_ids": [
+        "w_en4_l2_1"
+       ]
+      },
+      {
+       "ja": "I eat bread.",
+       "reading": "I eat bread.",
+       "en": "Ich esse Brot.",
+       "word_ids": [
+        "w_en4_l2_2"
+       ]
+      },
+      {
+       "ja": "I drink water.",
+       "reading": "I drink water.",
+       "en": "Ich trinke Wasser.",
+       "word_ids": [
+        "w_en4_l2_3"
+       ]
+      },
+      {
+       "ja": "I like coffee.",
+       "reading": "I like coffee.",
+       "en": "Ich mag Kaffee.",
+       "word_ids": [
+        "w_en4_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "She ＿ coffee.",
+       "options": [
+        "likes",
+        "like",
+        "liking"
+       ],
+       "en": "Sie mag Kaffee."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Do you like tea?",
+       "reading": "Do you like tea?",
+       "en": "Magst du Tee?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Yes, I like tea.",
+       "reading": "Yes, I like tea.",
+       "en": "Ja, ich mag Tee."
+      }
+     ]
+    },
+    {
+     "id": "en4_r1",
+     "kind": "review",
+     "title": "Wiederholung: Essen und Trinken",
+     "review_of": [
+      "en4_l1",
+      "en4_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "en5",
+   "order": 5,
+   "title": "Familie und Freunde",
+   "subtitle": "Wer ist das?",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en5_l1",
+     "kind": "lesson",
+     "title": "Meine Familie",
+     "words": [
+      {
+       "id": "w_en5_l1_1",
+       "writing": "family",
+       "reading": "family",
+       "meaning": "Familie"
+      },
+      {
+       "id": "w_en5_l1_2",
+       "writing": "mother",
+       "reading": "mother",
+       "meaning": "Mutter"
+      },
+      {
+       "id": "w_en5_l1_3",
+       "writing": "father",
+       "reading": "father",
+       "meaning": "Vater"
+      },
+      {
+       "id": "w_en5_l1_4",
+       "writing": "I have",
+       "reading": "I have",
+       "meaning": "ich habe"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Have und has",
+       "explanation": "I have, aber he has und she has."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "This is my family.",
+       "reading": "This is my family.",
+       "en": "Das ist meine Familie.",
+       "word_ids": [
+        "w_en5_l1_1"
+       ]
+      },
+      {
+       "ja": "My mother is a teacher.",
+       "reading": "My mother is a teacher.",
+       "en": "Meine Mutter ist Lehrerin.",
+       "word_ids": [
+        "w_en5_l1_2"
+       ]
+      },
+      {
+       "ja": "My father is from Spain.",
+       "reading": "My father is from Spain.",
+       "en": "Mein Vater ist aus Spanien.",
+       "word_ids": [
+        "w_en5_l1_3"
+       ]
+      },
+      {
+       "ja": "I have a sister.",
+       "reading": "I have a sister.",
+       "en": "Ich habe eine Schwester.",
+       "word_ids": [
+        "w_en5_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "My mother ＿ a teacher.",
+       "options": [
+        "is",
+        "are",
+        "am"
+       ],
+       "en": "Meine Mutter ist Lehrerin."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Is this your mother?",
+       "reading": "Is this your mother?",
+       "en": "Ist das deine Mutter?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Yes, it is.",
+       "reading": "Yes, it is.",
+       "en": "Ja."
+      }
+     ]
+    },
+    {
+     "id": "en5_l2",
+     "kind": "lesson",
+     "title": "Freunde und Geschwister",
+     "words": [
+      {
+       "id": "w_en5_l2_1",
+       "writing": "friend",
+       "reading": "friend",
+       "meaning": "Freund"
+      },
+      {
+       "id": "w_en5_l2_2",
+       "writing": "brother",
+       "reading": "brother",
+       "meaning": "Bruder"
+      },
+      {
+       "id": "w_en5_l2_3",
+       "writing": "who",
+       "reading": "who",
+       "meaning": "wer"
+      },
+      {
+       "id": "w_en5_l2_4",
+       "writing": "tall",
+       "reading": "tall",
+       "meaning": "groß"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "He und she",
+       "explanation": "„He“ für Männer, „she“ für Frauen, „it“ für Dinge."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Who is that?",
+       "reading": "Who is that?",
+       "en": "Wer ist das?",
+       "word_ids": [
+        "w_en5_l2_3"
+       ]
+      },
+      {
+       "ja": "He is my friend.",
+       "reading": "He is my friend.",
+       "en": "Er ist mein Freund.",
+       "word_ids": [
+        "w_en5_l2_1"
+       ]
+      },
+      {
+       "ja": "My brother is tall.",
+       "reading": "My brother is tall.",
+       "en": "Mein Bruder ist groß.",
+       "word_ids": [
+        "w_en5_l2_2",
+        "w_en5_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "＿ Is that?",
+       "options": [
+        "Who",
+        "What",
+        "Where"
+       ],
+       "en": "Wer ist das?"
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Who is that?",
+       "reading": "Who is that?",
+       "en": "Wer ist das?"
+      },
+      {
+       "speaker": "B",
+       "ja": "My brother.",
+       "reading": "My brother.",
+       "en": "Mein Bruder."
+      }
+     ]
+    },
+    {
+     "id": "en5_r1",
+     "kind": "review",
+     "title": "Wiederholung: Familie und Freunde",
+     "review_of": [
+      "en5_l1",
+      "en5_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "en6",
+   "order": 6,
+   "title": "Alltag",
+   "subtitle": "Schule, Arbeit, Zuhause",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en6_l1",
+     "kind": "lesson",
+     "title": "Heute und morgen",
+     "words": [
+      {
+       "id": "w_en6_l1_1",
+       "writing": "today",
+       "reading": "today",
+       "meaning": "heute"
+      },
+      {
+       "id": "w_en6_l1_2",
+       "writing": "tomorrow",
+       "reading": "tomorrow",
+       "meaning": "morgen"
+      },
+      {
+       "id": "w_en6_l1_3",
+       "writing": "school",
+       "reading": "school",
+       "meaning": "Schule"
+      },
+      {
+       "id": "w_en6_l1_4",
+       "writing": "I go",
+       "reading": "I go",
+       "meaning": "ich gehe"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "To für die Richtung",
+       "explanation": "Wohin man geht, steht mit „to“, aber: I go home."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Today I go to school.",
+       "reading": "Today I go to school.",
+       "en": "Heute gehe ich zur Schule.",
+       "word_ids": [
+        "w_en6_l1_1",
+        "w_en6_l1_3",
+        "w_en6_l1_4"
+       ]
+      },
+      {
+       "ja": "Tomorrow I go to school.",
+       "reading": "Tomorrow I go to school.",
+       "en": "Morgen gehe ich zur Schule.",
+       "word_ids": [
+        "w_en6_l1_2",
+        "w_en6_l1_3",
+        "w_en6_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "I go ＿ school.",
+       "options": [
+        "to",
+        "at",
+        "in"
+       ],
+       "en": "Ich gehe zur Schule."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Do you go today?",
+       "reading": "Do you go today?",
+       "en": "Gehst du heute?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, tomorrow.",
+       "reading": "No, tomorrow.",
+       "en": "Nein, morgen."
+      }
+     ]
+    },
+    {
+     "id": "en6_l2",
+     "kind": "lesson",
+     "title": "Zuhause",
+     "words": [
+      {
+       "id": "w_en6_l2_1",
+       "writing": "home",
+       "reading": "home",
+       "meaning": "Zuhause"
+      },
+      {
+       "id": "w_en6_l2_2",
+       "writing": "I work",
+       "reading": "I work",
+       "meaning": "ich arbeite"
+      },
+      {
+       "id": "w_en6_l2_3",
+       "writing": "I study",
+       "reading": "I study",
+       "meaning": "ich lerne"
+      },
+      {
+       "id": "w_en6_l2_4",
+       "writing": "I sleep",
+       "reading": "I sleep",
+       "meaning": "ich schlafe"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "At home",
+       "explanation": "„Zu Hause“ heißt „at home“, „nach Hause“ nur „home“."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "I am at home.",
+       "reading": "I am at home.",
+       "en": "Ich bin zu Hause.",
+       "word_ids": [
+        "w_en6_l2_1"
+       ]
+      },
+      {
+       "ja": "Today I work.",
+       "reading": "Today I work.",
+       "en": "Heute arbeite ich.",
+       "word_ids": [
+        "w_en6_l2_2"
+       ]
+      },
+      {
+       "ja": "I study at home.",
+       "reading": "I study at home.",
+       "en": "Ich lerne zu Hause.",
+       "word_ids": [
+        "w_en6_l2_1",
+        "w_en6_l2_3"
+       ]
+      },
+      {
+       "ja": "I sleep a lot.",
+       "reading": "I sleep a lot.",
+       "en": "Ich schlafe viel.",
+       "word_ids": [
+        "w_en6_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "I am ＿ home.",
+       "options": [
+        "at",
+        "to",
+        "on"
+       ],
+       "en": "Ich bin zu Hause."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Do you work today?",
+       "reading": "Do you work today?",
+       "en": "Arbeitest du heute?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, I study at home.",
+       "reading": "No, I study at home.",
+       "en": "Nein, ich lerne zu Hause."
+      }
+     ]
+    },
+    {
+     "id": "en6_r1",
+     "kind": "review",
+     "title": "Wiederholung: Alltag",
+     "review_of": [
+      "en6_l1",
+      "en6_l2"
      ]
     }
    ]

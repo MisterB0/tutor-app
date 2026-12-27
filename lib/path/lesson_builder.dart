@@ -661,9 +661,19 @@ abstract final class LessonBuilder {
     return exercises;
   }
 
-  /// Words are listed lower case, but may start a sentence.
-  static RegExp _find(String word) =>
-      RegExp(RegExp.escape(word), caseSensitive: false);
+  /// Words are listed lower case, but may start a sentence. Latin words have
+  /// to stand alone: `he` is not part of `the`. Korean and Japanese attach
+  /// particles, so they match inside a longer one.
+  static RegExp _find(String word) {
+    const letter = 'A-Za-zÀ-ÿ';
+    final pattern = RegExp.escape(word);
+    return RegExp(
+      RegExp('^[$letter]').hasMatch(word)
+          ? '(?<![$letter])$pattern(?![$letter])'
+          : pattern,
+      caseSensitive: false,
+    );
+  }
 
   static List<PathWord> _pool(List<PathWord> words, List<PathWord> knownWords) {
     final seen = <String>{};
