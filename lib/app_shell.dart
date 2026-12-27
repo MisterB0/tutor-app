@@ -2919,6 +2919,25 @@ ${profileLines.join('\n')}
                                           onAbout: (goal, level) => unawaited(
                                             _saveAbout(goal, level),
                                           ),
+                                          themeController:
+                                              widget.themeController,
+                                          onPractice: (goal, points) {
+                                            setState(
+                                              () => _gamification = points,
+                                            );
+                                            unawaited(
+                                              _store?.setSetting(
+                                                'daily_goal',
+                                                '$goal',
+                                              ),
+                                            );
+                                            unawaited(
+                                              _store?.setSetting(
+                                                'gamification',
+                                                '$points',
+                                              ),
+                                            );
+                                          },
                                           runMiniBenchmark:
                                               _runtime.runMiniBenchmark,
                                           initialModelId: _selectedModel,

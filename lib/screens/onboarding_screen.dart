@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'dart:async';
 
 // ignore: deprecated_member_use
 import '../study/learning_language.dart';
@@ -13,6 +13,8 @@ import '../widgets/reminder_rows.dart';
 import '../widgets/speech_pack_card.dart';
 import '../path/placement.dart';
 import '../util/haptics.dart';
+import '../study/progress.dart';
+import '../widgets/language_shapes.dart';
 import '../widgets/expressive_components.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -20,6 +22,8 @@ class OnboardingScreen extends StatefulWidget {
     required this.onComplete,
     required this.onLearningLanguage,
     this.onAbout,
+    this.onPractice,
+    this.themeController,
     required this.onSkip,
     required this.runMiniBenchmark,
     required this.initialModelId,
@@ -37,6 +41,12 @@ class OnboardingScreen extends StatefulWidget {
   /// What the learner wants and already knows, as they pick it. Empty parts
   /// were not chosen.
   final void Function(String goal, String level)? onAbout;
+
+  /// Daily goal in XP and whether points and badges are shown.
+  final void Function(int goal, bool points)? onPractice;
+
+  /// Without one the colour page is left out.
+  final ThemeController? themeController;
   final VoidCallback onSkip;
   final Future<DeviceBenchmark> Function() runMiniBenchmark;
   final String initialModelId;
@@ -59,6 +69,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _manuallySelected = false;
   final _interests = <String>{};
   String _level = '';
+  int _goal = defaultDailyGoal;
+  bool _points = true;
 
   @override
   void initState() {
@@ -71,9 +83,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _controller = PageController(initialPage: _page);
   }
 
-  /// Language, the learner, the slides, practice setup and then the model.
-  static int get _setupPage => _slides.length + 2;
-  static int get _modelPage => _setupPage + 1;
+  /// Language, the learner, colours, habit, what is inside and then the model.
+  List<Widget Function()> get _pages => [
+    _buildLanguageChoice,
+    _buildAbout,
+    if (widget.themeController case final controller?)
+      () => _buildTheme(controller),
+    _buildRhythm,
+    _buildInside,
+    _buildModelRecommendation,
+  ];
+  int get _modelPage => _pages.length - 1;
 
   /// The levels as the model reads them, with their UI text.
   static const _levels = {
@@ -159,73 +179,222 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
   ]);
 
-  Widget _buildSetup() => _scrolling([
-    _title('Set up your practice'),
+  /// The colours, with a small preview that changes as they are picked.
+  Widget _buildTheme(ThemeController controller) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final brightness = Theme.of(context).brightness;
+      final still = MediaQuery.disableAnimationsOf(context);
+      return _scrolling([
+        _title('Make it yours'),
+        const SizedBox(height: 20),
+        const _ThemePreview(),
+        const SizedBox(height: 24),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 14,
+          runSpacing: 14,
+          children: [
+            // Own colours need a dialog; they stay in the settings.
+            for (final id in AppThemeId.values)
+              if (id != AppThemeId.custom)
+                Semantics(
+                  button: true,
+                  selected: controller.id == id,
+                  label: context.l10n.t('{name} theme', {'name': id.label}),
+                  child: GestureDetector(
+                    onTap: () {
+                      Haptics.select();
+                      unawaited(controller.select(id));
+                    },
+                    child: AnimatedContainer(
+                      duration: still
+                          ? Duration.zero
+                          : const Duration(milliseconds: 400),
+                      curve: Curves.easeOutBack,
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            AppThemes.palette(id, brightness).primary,
+                            AppThemes.palette(id, brightness).accent,
+                          ],
+                        ),
+                        // The chosen one morphs into a squircle and glows.
+                        borderRadius: BorderRadius.circular(
+                          controller.id == id ? 20 : 32,
+                        ),
+                        border: Border.all(
+                          color: controller.id == id
+                              ? context.scheme.onSurface
+                              : Colors.transparent,
+                          width: 3,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppThemes.palette(id, brightness).accent
+                                .withValues(
+                                  alpha: controller.id == id ? 0.8 : 0,
+                                ),
+                            blurRadius: 18,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        SegmentedButton<AppAppearance>(
+          showSelectedIcon: false,
+          segments: [
+            for (final appearance in AppAppearance.values)
+              ButtonSegment(
+                value: appearance,
+                icon: Icon(appearance.icon),
+                label: Text(context.l10n.t(appearance.label)),
+              ),
+          ],
+          selected: {controller.appearance},
+          onSelectionChanged: (chosen) {
+            Haptics.select();
+            unawaited(controller.selectAppearance(chosen.first));
+          },
+        ),
+      ]);
+    },
+  );
+
+  /// Reminder, daily goal and points: what shapes a learning habit.
+  Widget _buildRhythm() => _scrolling([
+    _title('Your rhythm'),
     const ReminderCard(),
+    const SizedBox(height: 24),
+    Material(
+      color: context.scheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(28),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          children: [
+            SwitchListTile(
+              title: Text(context.l10n.t('Points and badges')),
+              value: _points,
+              onChanged: (value) {
+                Haptics.select();
+                setState(() => _points = value);
+                widget.onPractice?.call(_goal, _points);
+              },
+            ),
+            if (_points) ...[
+              Text(
+                context.l10n.t('Daily goal'),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final goal in dailyGoals)
+                    ChoiceChip(
+                      label: Text('$goal XP'),
+                      selected: goal == _goal,
+                      onSelected: (_) {
+                        Haptics.select();
+                        setState(() => _goal = goal);
+                        widget.onPractice?.call(_goal, _points);
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
     const SpeechPackCard(),
   ]);
 
-  /// The shape behind a slide's icon. It morphs into the next one and turns
-  /// while the pages are swiped; the icon stays upright.
-  Widget _hero(IconData icon) => AnimatedBuilder(
-    animation: _controller,
-    builder: (context, child) {
-      const radii = [54.0, 89.0, 28.0, 64.0];
-      final still = MediaQuery.disableAnimationsOf(context);
-      final page = _controller.hasClients && _controller.page != null
-          ? _controller.page!
-          : _page.toDouble();
-      final at = (page - 2).clamp(0.0, radii.length - 1.0);
-      final from = at.floor();
-      final radius = lerpDouble(
-        radii[from],
-        radii[at.ceil()],
-        still ? 0 : at - from,
-      )!;
-      final turn = still ? 0.0 : (page - page.round()) * 1.2;
-      return Transform.rotate(
-        angle: turn,
-        child: Container(
-          width: 178,
-          height: 178,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: context.scheme.primaryContainer,
-            borderRadius: BorderRadius.circular(radius),
-          ),
-          child: Transform.rotate(angle: -turn, child: child),
-        ),
-      );
-    },
-    child: Icon(icon, size: 82, color: context.scheme.primary),
-  );
-
-  static const _slides = <({IconData icon, String title, String body})>[
+  static const _features = [
     (
-      icon: Icons.auto_awesome_rounded,
-      title: 'Welcome to Tutor',
-      body:
-          'Your personal space to learn a language, one useful step at a time.',
+      Icons.chat_bubble_outline_rounded,
+      'Learn by asking',
+      'Ask questions in your own language. Tutor explains words, grammar, and everyday expressions.',
     ),
     (
-      icon: Icons.chat_bubble_outline_rounded,
-      title: 'Learn by asking',
-      body:
-          'Ask questions in your own language. Tutor explains words, grammar, and everyday expressions.',
+      Icons.style_rounded,
+      'Practice your way',
+      'Turn lessons into flashcards and quizzes, then build a learning streak at your own pace.',
     ),
     (
-      icon: Icons.style_rounded,
-      title: 'Practice your way',
-      body:
-          'Turn lessons into flashcards and quizzes, then build a learning streak at your own pace.',
-    ),
-    (
-      icon: Icons.phonelink_lock_rounded,
-      title: 'Your learning stays yours',
-      body:
-          'Run downloaded AI models on your device and keep learning even when you are offline.',
+      Icons.phonelink_lock_rounded,
+      'Your learning stays yours',
+      'Run downloaded AI models on your device and keep learning even when you are offline.',
     ),
   ];
+
+  /// Three cards that slide in one after the other, each with its own corner.
+  Widget _buildInside() {
+    final scheme = context.scheme;
+    final still = MediaQuery.disableAnimationsOf(context);
+    final cards = [
+      (scheme.primary, scheme.onPrimary),
+      (scheme.primaryContainer, scheme.onPrimaryContainer),
+      (scheme.secondaryContainer, scheme.onSecondaryContainer),
+    ];
+    return _scrolling([
+      _title('Welcome to Tutor'),
+      const SizedBox(height: 20),
+      for (final (i, (icon, title, body)) in _features.indexed)
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: still ? 0 : 1, end: 0),
+          duration: Duration(milliseconds: 450 + i * 180),
+          curve: Curves.easeOutCubic,
+          builder: (context, away, child) => Transform.translate(
+            offset: Offset(away * (i.isEven ? -240 : 240), 0),
+            child: child,
+          ),
+          child: Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: cards[i].$1,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(i == 0 ? 56 : 24),
+                topRight: Radius.circular(i == 1 ? 56 : 24),
+                bottomLeft: Radius.circular(i == 2 ? 56 : 24),
+                bottomRight: const Radius.circular(24),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, size: 30, color: cards[i].$2),
+                const SizedBox(height: 10),
+                Text(
+                  context.l10n.t(title),
+                  style: TextStyle(
+                    color: cards[i].$2,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  context.l10n.t(body),
+                  style: TextStyle(color: cards[i].$2, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ]);
+  }
 
   @override
   void dispose() {
@@ -285,6 +454,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const LanguageShapes(),
+          const SizedBox(height: 28),
           Text(
             context.l10n.t('What do you want to learn?'),
             textAlign: TextAlign.center,
@@ -487,49 +658,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   setState(() => _page = index);
                   if (index == _modelPage) _runBenchmark();
                 },
-                itemBuilder: (context, index) {
-                  if (index == _modelPage) {
-                    return _buildModelRecommendation();
-                  }
-                  if (index == 0) return _buildLanguageChoice();
-                  if (index == 1) return _buildAbout();
-                  if (index == _setupPage) return _buildSetup();
-                  final slide = _slides[index - 2];
-                  // Scrolls on small screens, centred otherwise.
-                  return Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 34),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _hero(slide.icon),
-                          const SizedBox(height: 42),
-                          Text(
-                            context.l10n.t(slide.title),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: scheme.primary,
-                              fontSize: 28,
-                              height: 1.15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            context.l10n.t(slide.body),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: scheme.onSurfaceVariant,
-                              fontSize: 17,
-                              height: 1.45,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
+                itemBuilder: (context, index) => _pages[index](),
               ),
             ),
             Row(
@@ -582,6 +711,78 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                 ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A small piece of the app in the colours that are chosen right now.
+class _ThemePreview extends StatelessWidget {
+  const _ThemePreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    final accent = context.x.accent;
+    Widget pill(double width, Color color, {double height = 30}) =>
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(height / 2),
+          ),
+        );
+    return ExcludeSemantics(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: context.x.tile,
+          borderRadius: BorderRadius.circular(32),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            pill(double.infinity, scheme.secondary),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                // A path node with its light.
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(color: accent, blurRadius: 20, spreadRadius: 2),
+                    ],
+                  ),
+                  child: Icon(Icons.menu_book_rounded, color: scheme.onPrimary),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      pill(150, scheme.primaryContainer, height: 18),
+                      const SizedBox(height: 8),
+                      pill(100, accent, height: 18),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.centerRight,
+              child: pill(120, scheme.primary),
             ),
           ],
         ),

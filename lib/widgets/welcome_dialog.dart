@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import 'language_shapes.dart';
 
 /// Shown once to learners who update to 2.0: what is new, with a few shapes in
 /// the theme's colours.
@@ -38,7 +39,7 @@ class WelcomePage extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
                   children: [
-                    const _Shapes(),
+                    const LanguageShapes(),
                     const SizedBox(height: 20),
                     Text(
                       l10n.t('Welcome to 2.0'),
@@ -85,84 +86,6 @@ class WelcomePage extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// One glyph for each language in its own shape; they grow in one after
-/// the other.
-class _Shapes extends StatelessWidget {
-  const _Shapes();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.scheme;
-    final shapes = <(String, Color, Color, ShapeBorder)>[
-      (
-        'あ',
-        scheme.primary,
-        scheme.onPrimary,
-        const StarBorder(
-          points: 8,
-          innerRadiusRatio: 0.86,
-          pointRounding: 0.6,
-          valleyRounding: 0.4,
-        ),
-      ),
-      (
-        '한',
-        scheme.secondaryContainer,
-        scheme.onSecondaryContainer,
-        const CircleBorder(),
-      ),
-      (
-        'ñ',
-        context.x.accent,
-        Colors.black87,
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      ),
-      (
-        'A',
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
-        const StarBorder(
-          points: 4,
-          innerRadiusRatio: 0.78,
-          pointRounding: 0.6,
-          valleyRounding: 0.4,
-        ),
-      ),
-    ];
-    final still = MediaQuery.disableAnimationsOf(context);
-    return ExcludeSemantics(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (final (i, (glyph, color, ink, shape)) in shapes.indexed)
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: still ? 1 : 0, end: 1),
-              duration: Duration(milliseconds: 500 + i * 160),
-              curve: Curves.easeOutBack,
-              builder: (context, value, child) =>
-                  Transform.scale(scale: value, child: child),
-              child: Container(
-                width: 72,
-                height: 72,
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                alignment: Alignment.center,
-                decoration: ShapeDecoration(color: color, shape: shape),
-                child: Text(
-                  glyph,
-                  style: TextStyle(
-                    color: ink,
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }
