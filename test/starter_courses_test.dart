@@ -44,6 +44,27 @@ void main() {
     });
   }
 
+  test('the Korean and Spanish courses are fully translated to English', () {
+    final english = (texts['en'] as Map).keys.toSet();
+    const shown = {'title', 'subtitle', 'explanation', 'meaning', 'en'};
+    for (final language in [
+      LearningLanguage.korean,
+      LearningLanguage.spanish,
+    ]) {
+      final missing = <String>{};
+      jsonDecode(
+        File(Curriculum.assetFor(language)).readAsStringSync(),
+        reviver: (key, value) {
+          if (shown.contains(key) && !english.contains(value)) {
+            missing.add('$value');
+          }
+          return value;
+        },
+      );
+      expect(missing, isEmpty, reason: language.englishName);
+    }
+  });
+
   test('typing accepts Spanish without accents', () {
     final exercise = PathTypeExercise(
       id: 't',
