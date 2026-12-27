@@ -98,7 +98,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
-| Model lifetime (`lib/app_shell.dart`) | A model on the phone is loaded when the learner taps the chat input, sends, or the path has a lesson to prepare, and released after two minutes with no keyboard, answer or screen that needs it (after 20 s in the background, at once when Android reports low memory). | `_releaseModelWhenIdle` |
+| Model lifetime (`lib/app_shell.dart`) | A model on the phone is loaded when the learner taps the chat input, sends, or the path has a lesson to prepare, and released after two minutes with no keyboard, answer or screen that needs it once it has answered in the chat, otherwise after 20 s (also in the background and with the energy saver on; at once when Android reports low memory). The energy saver (Settings) also stops loading on input tap and for lesson preparation. | `_releaseModelWhenIdle` |
 | `lib/chat/chat_language.dart` | Rule and per-message reminder that keep the tutor in the learner's language. | Pure Dart. |
 | `lib/chat/chat_message.dart` | Data model for a chat message: role (`user`/`assistant`), text, assistant activity, tool name, action set id, action label and compaction marker. | Plain Dart + JSON serialisation. |
 | `lib/chat/chat_attachment.dart` | Model for an attached image: local file path and display name. | Plain Dart. |

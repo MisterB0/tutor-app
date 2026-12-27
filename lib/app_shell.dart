@@ -200,6 +200,12 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   int _pendingLoads = 0;
   Timer? _idleModel;
   int _quietTicks = 0;
+
+  /// Settings switch: no loading ahead of a message, and none kept waiting.
+  bool _energySaver = false;
+
+  /// An answer came from the model that is loaded; only then is it kept.
+  bool _modelAnswered = false;
   bool _modelTestOpen = false;
   String? _loadedModelId;
   Future<void>? _titleTask;
@@ -285,6 +291,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     // The path may load the model to prepare its lessons; other pages only use
     // one that is already there.
     if (loaded == null &&
+        !_energySaver &&
         _homeMode == HomeMode.path &&
         _activeTool == null &&
         _availableModelIds.contains(_selectedModel) &&
@@ -344,6 +351,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'blocked_model',
         'streak_enabled',
         'gamification',
+        'energy_saver',
         'wifi_only_downloads',
         'haptics_enabled',
         'learner_goal',
@@ -479,6 +487,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
             !_defaultSystemPrompt.startsWith(savedPrompt);
         _streakEnabled = streakEnabled;
         _gamification = settings['gamification'] != 'false';
+        _energySaver = settings['energy_saver'] == 'true';
         _wifiEnabled = wifiEnabled;
         _hapticsEnabled = hapticsEnabled;
         _checkAnswers = settings['check_answers'] == 'true';
@@ -1876,6 +1885,7 @@ ${profileLines.join('\n')}
         _loadedModelId = null;
         await _runtime.loadModel(id);
         _loadedModelId = id;
+        _modelAnswered = false;
         StartupTrace.mark(
           'model $id loaded in ${stopwatch.elapsedMilliseconds} ms',
         );
@@ -1907,7 +1917,11 @@ ${profileLines.join('\n')}
 
   /// The learner tapped into the chat input: have the model ready for them.
   Future<void> _preloadChatModel() async {
-    if (_isGenerating || !_availableModelIds.contains(_selectedModel)) return;
+    if (_energySaver ||
+        _isGenerating ||
+        !_availableModelIds.contains(_selectedModel)) {
+      return;
+    }
     try {
       await _coordinator.runForChat(_waitForModelReady);
     } catch (error) {
@@ -1929,16 +1943,18 @@ ${profileLines.join('\n')}
       _activeTool != 'Placement' &&
       _activeTool != 'Lesson';
 
-  /// Called every ten seconds; frees the model's memory after two quiet
-  /// minutes, so a follow-up question does not wait for another load. In the
-  /// background the memory goes back after twenty seconds.
+  /// Called every ten seconds. A model that has answered stays for two quiet
+  /// minutes, so a follow-up question does not wait for another load. Loaded
+  /// but unused, in the background or with the energy saver on, it goes after
+  /// twenty seconds.
   void _releaseModelWhenIdle() {
     final id = _loadedModelId;
     if (id == null || isExternalModel(id) || !_modelIdle) {
       _quietTicks = 0;
       return;
     }
-    if (++_quietTicks < (_inForeground ? 12 : 2)) return;
+    final keep = _modelAnswered && _inForeground && !_energySaver;
+    if (++_quietTicks < (keep ? 12 : 2)) return;
     _quietTicks = 0;
     _loadChain = _loadChain.catchError((Object _) {}).then((_) async {
       if (_loadedModelId != id || !_modelIdle) return;
@@ -2315,6 +2331,7 @@ ${profileLines.join('\n')}
       await _startupLoad.future;
       await _coordinator.yieldToChat();
       await _waitForModelReady();
+      _modelAnswered = true;
       final pendingTitle = _titleTask;
       if (pendingTitle != null) await pendingTitle;
       StartupTrace.mark('generation started');
@@ -3162,6 +3179,17 @@ ${profileLines.join('\n')}
                                             );
                                             await _store?.setSetting(
                                               'check_answers',
+                                              '$value',
+                                            );
+                                          },
+                                          energySaver: _energySaver,
+                                          onEnergySaverChanged: (value) async {
+                                            Haptics.select();
+                                            setState(
+                                              () => _energySaver = value,
+                                            );
+                                            await _store?.setSetting(
+                                              'energy_saver',
                                               '$value',
                                             );
                                           },

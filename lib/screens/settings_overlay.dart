@@ -48,6 +48,8 @@ class SettingsOverlay extends StatefulWidget {
     this.hapticsEnabled = true,
     this.checkAnswers = false,
     this.onCheckAnswersChanged,
+    this.energySaver = false,
+    this.onEnergySaverChanged,
     this.selectedLanguage = AppLanguage.system,
     this.onHapticsChanged,
     this.onLanguageSelected,
@@ -87,6 +89,8 @@ class SettingsOverlay extends StatefulWidget {
   final bool hapticsEnabled;
   final bool checkAnswers;
   final ValueChanged<bool>? onCheckAnswersChanged;
+  final bool energySaver;
+  final ValueChanged<bool>? onEnergySaverChanged;
   final String systemPrompt;
   final bool systemPromptCustomized;
   final AppThemeId selectedTheme;
@@ -404,6 +408,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             hapticsEnabled: widget.hapticsEnabled,
             checkAnswers: widget.checkAnswers,
             onCheckAnswersChanged: widget.onCheckAnswersChanged,
+            energySaver: widget.energySaver,
+            onEnergySaverChanged: widget.onEnergySaverChanged,
             systemPromptCustomized: widget.systemPromptCustomized,
             resetProgress: _resetProgress,
             onExternalApiChanged: widget.onExternalApiChanged,
@@ -515,6 +521,8 @@ class _FrostedPanel extends StatelessWidget {
     required this.hapticsEnabled,
     required this.checkAnswers,
     required this.onCheckAnswersChanged,
+    required this.energySaver,
+    required this.onEnergySaverChanged,
     required this.systemPromptCustomized,
     required this.resetProgress,
     required this.onExternalApiChanged,
@@ -553,6 +561,8 @@ class _FrostedPanel extends StatelessWidget {
   final bool hapticsEnabled;
   final bool checkAnswers;
   final ValueChanged<bool>? onCheckAnswersChanged;
+  final bool energySaver;
+  final ValueChanged<bool>? onEnergySaverChanged;
   final bool systemPromptCustomized;
   final int installedModelCount;
   final double resetProgress;
@@ -635,6 +645,16 @@ class _FrostedPanel extends StatelessWidget {
                 trailing: AnimatedToggle(
                   value: checkAnswers,
                   onChanged: onCheckAnswersChanged ?? (_) {},
+                ),
+              ),
+              _SettingsRow(
+                label: l10n.t('Energy saver'),
+                description: l10n.t(
+                  'The model is loaded only when you send a message and freed soon after. Saves battery, but answers often start later while the model loads.',
+                ),
+                trailing: AnimatedToggle(
+                  value: energySaver,
+                  onChanged: onEnergySaverChanged ?? (_) {},
                 ),
               ),
               _SettingsRow(
@@ -836,9 +856,14 @@ class _SettingsLabel extends StatelessWidget {
 /// space so long text never runs underneath the control. All rows share one
 /// height, whatever the control is.
 class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({required this.label, required this.trailing});
+  const _SettingsRow({
+    required this.label,
+    required this.trailing,
+    this.description,
+  });
 
   final String label;
+  final String? description;
   final Widget trailing;
 
   @override
@@ -846,7 +871,27 @@ class _SettingsRow extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 56),
     child: Row(
       children: [
-        Expanded(child: _SettingsLabel(label)),
+        Expanded(
+          child: description == null
+              ? _SettingsLabel(label)
+              : Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: ExpressiveMetrics.spacingS,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SettingsLabel(label),
+                      Text(
+                        description!,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: context.scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
         const SizedBox(width: ExpressiveMetrics.spacingM),
         trailing,
       ],
