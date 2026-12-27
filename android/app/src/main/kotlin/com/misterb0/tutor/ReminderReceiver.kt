@@ -14,18 +14,19 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * The daily notifications: cards that are due, and a streak that ends tonight. Each has its own
- * switch and time. They run without Flutter, count over every learning language and stay quiet on
- * a day something was already learned.
+ * The daily notifications: cards that are due, a streak that ends tonight and a daily goal still
+ * open. Each has its own switch and time. They run without Flutter and count over every learning
+ * language; the first two stay quiet on a day something was already learned.
  */
 class ReminderReceiver : BroadcastReceiver() {
     /** [prefix] keeps the due reminder on the keys it had before there were two. */
     enum class Kind(val prefix: String, val hour: Int, val target: String) {
         DUE("", 18, "flashcards"),
-        STREAK("streak_", 20, "streak");
+        STREAK("streak_", 20, "streak"),
+        GOAL("goal_", 19, "streak");
 
         companion object {
-            fun of(name: String?) = if (name == "streak") STREAK else DUE
+            fun of(name: String?) = entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: DUE
         }
     }
 
@@ -44,8 +45,9 @@ class ReminderReceiver : BroadcastReceiver() {
     private fun notifyIfNeeded(context: Context, kind: Kind) {
         val days = learningDays(context)
         val today = dayKey(Calendar.getInstance())
-        if (days.any { today in it }) return
+        if (kind != Kind.GOAL && days.any { today in it }) return
         val count = when (kind) {
+            Kind.GOAL -> xpLeft(context, today)
             Kind.DUE -> dueCards(context)
             Kind.STREAK -> days.maxOfOrNull { streakUntilYesterday(it) } ?: 0
         }
@@ -102,6 +104,20 @@ class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
+    /** Zero once one of the languages reached the goal. */
+    private fun xpLeft(context: Context, today: String): Int {
+        // The goal is a setting of the app, so only the first database has it.
+        val goal = fromEachDatabase(context) { db ->
+            db.rawQuery("SELECT value FROM app_settings WHERE key = 'daily_goal'", null)
+                .use { if (it.moveToFirst()) it.getString(0).toIntOrNull() else null }
+        }.firstNotNullOfOrNull { it } ?: DEFAULT_GOAL
+        val earned = fromEachDatabase(context) { db ->
+            db.rawQuery("SELECT xp FROM xp_days WHERE day = ?", arrayOf(today))
+                .use { if (it.moveToFirst()) it.getInt(0) else 0 }
+        }.maxOrNull() ?: 0
+        return (goal - earned).coerceAtLeast(0)
+    }
+
     private fun streakUntilYesterday(days: Set<String>): Int {
         val day = Calendar.getInstance()
         var length = 0
@@ -121,6 +137,7 @@ class ReminderReceiver : BroadcastReceiver() {
     companion object {
         private const val CHANNEL = "study_reminder"
         private const val NOTIFICATION_ID = 7301
+        private const val DEFAULT_GOAL = 30
         private const val DATABASE = "tutor_learning.db"
         private val DATABASE_NAME = Regex("tutor_learning(_[a-z]+)?\\.db")
         const val EXTRA_OPEN = "open"

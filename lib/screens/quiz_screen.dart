@@ -4,6 +4,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../study/progress.dart';
 import '../data/local_learning_store.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
@@ -208,6 +209,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
   Future<void> _finish() async {
     unawaited(widget.store.recordLearningActivity());
+    unawaited(widget.store.addXp(Xp.quiz + _correct * Xp.quizAnswer));
     final total = _queue.length;
     final ratio = total == 0 ? 0.0 : _correct / total;
     final previous = _previousBest;

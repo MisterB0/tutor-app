@@ -163,7 +163,7 @@ class LearnerProfileNotes {
 class LocalLearningStore {
   LocalLearningStore._(this._db, this._main);
 
-  static const int _schemaVersion = 11;
+  static const int _schemaVersion = 12;
   int get schemaVersion => _schemaVersion;
 
   /// Chats, cards and progress of the language being learned.
@@ -300,6 +300,7 @@ class LocalLearningStore {
         ''');
         await _createDictionaryTables(db);
         await _createAppSettings(db);
+        await _createXp(db);
         await _createQuizAttempts(db);
         await _createKanaProgress(db);
         await _createPathTables(db);
@@ -357,6 +358,7 @@ class LocalLearningStore {
         if (oldVersion < 10) {
           await _upgradePathTablesV10(db, pathTablesFresh: oldVersion < 9);
         }
+        if (oldVersion < 12) await _createXp(db);
         if (oldVersion < 11) {
           // The path word a card belongs to; both then share one schedule.
           await db.execute('ALTER TABLE flashcards ADD COLUMN word_id TEXT');
@@ -400,6 +402,10 @@ class LocalLearningStore {
     );
     await db.execute('CREATE TABLE learning_days (day TEXT PRIMARY KEY)');
   }
+
+  static Future<void> _createXp(DatabaseExecutor db) => db.execute(
+    'CREATE TABLE xp_days (day TEXT PRIMARY KEY, xp INTEGER NOT NULL)',
+  );
 
   Future<String?> getSetting(String key) async {
     final rows = await _settingsFor(key).query(
@@ -565,6 +571,18 @@ class LocalLearningStore {
     final rows = await _db.query('learning_days', columns: ['day']);
     return rows.map((row) => '${row['day']}').toSet();
   }
+
+  Future<void> addXp(int xp, [DateTime? at]) => _db.rawInsert(
+    'INSERT INTO xp_days (day, xp) VALUES (?, ?) '
+    'ON CONFLICT(day) DO UPDATE SET xp = xp + excluded.xp',
+    [streakDayKey(at ?? DateTime.now()), xp],
+  );
+
+  /// XP by `yyyy-MM-dd` key.
+  Future<Map<String, int>> xpDays() async => {
+    for (final row in await _db.query('xp_days'))
+      '${row['day']}': row['xp'] as int,
+  };
 
   Future<int> currentStreak([DateTime? at]) async {
     final keys = await learningDayKeys();

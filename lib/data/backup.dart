@@ -34,6 +34,7 @@ class Backup {
   static const List<String> tableNames = [
     'app_settings',
     'learning_days',
+    'xp_days',
     'conversations',
     'messages',
     'flashcard_sets',

@@ -25,6 +25,8 @@ class SettingsOverlay extends StatefulWidget {
     this.bottomInset = 79,
     required this.externalApiEnabled,
     required this.streakEnabled,
+    this.gamification = true,
+    this.onGamificationChanged,
     required this.wifiEnabled,
     required this.systemPromptCustomized,
     required this.systemPrompt,
@@ -78,6 +80,8 @@ class SettingsOverlay extends StatefulWidget {
   final ValueChanged<String?>? onChoosePathModel;
   final bool externalApiEnabled;
   final bool streakEnabled;
+  final bool gamification;
+  final ValueChanged<bool>? onGamificationChanged;
   final bool wifiEnabled;
   final bool hapticsEnabled;
   final bool checkAnswers;
@@ -393,6 +397,8 @@ class _SettingsOverlayState extends State<SettingsOverlay> {
             externalApiEnabled: widget.externalApiEnabled,
             externalApi: widget.externalApi,
             streakEnabled: widget.streakEnabled,
+            gamification: widget.gamification,
+            onGamificationChanged: widget.onGamificationChanged,
             wifiEnabled: widget.wifiEnabled,
             hapticsEnabled: widget.hapticsEnabled,
             checkAnswers: widget.checkAnswers,
@@ -502,6 +508,8 @@ class _FrostedPanel extends StatelessWidget {
     required this.externalApiEnabled,
     required this.externalApi,
     required this.streakEnabled,
+    this.gamification = true,
+    this.onGamificationChanged,
     required this.wifiEnabled,
     required this.hapticsEnabled,
     required this.checkAnswers,
@@ -538,6 +546,8 @@ class _FrostedPanel extends StatelessWidget {
   final bool externalApiEnabled;
   final ExternalApiSettings? externalApi;
   final bool streakEnabled;
+  final bool gamification;
+  final ValueChanged<bool>? onGamificationChanged;
   final bool wifiEnabled;
   final bool hapticsEnabled;
   final bool checkAnswers;
@@ -638,6 +648,18 @@ class _FrostedPanel extends StatelessWidget {
                 ReminderKind.streak,
                 label: 'Streak reminder',
                 allowed: streakEnabled,
+              ),
+              _SettingsRow(
+                label: l10n.t('Points and badges'),
+                trailing: AnimatedToggle(
+                  value: gamification,
+                  onChanged: onGamificationChanged ?? (_) {},
+                ),
+              ),
+              _ReminderRows(
+                ReminderKind.goal,
+                label: 'Goal reminder',
+                allowed: gamification,
               ),
               _SettingsRow(
                 label: l10n.t('Enable Streak Tracking'),

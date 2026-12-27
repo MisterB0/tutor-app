@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 
 /// The daily notifications, each with its own switch and time.
-enum ReminderKind { due, streak }
+enum ReminderKind { due, streak, goal }
 
 /// The reminders as Android stores them.
 class ReminderChannel {
@@ -49,20 +49,22 @@ class ReminderChannel {
     ReminderKind kind = ReminderKind.due,
   }) async {
     final l10n = context.l10n;
-    final due = kind == ReminderKind.due;
+    final (title, body) = switch (kind) {
+      ReminderKind.due => ('Time to review', 'Flashcards due: {count}'),
+      ReminderKind.streak => (
+        'Your streak ends tonight',
+        'Learn something today to keep your streak. Days so far: {count}',
+      ),
+      ReminderKind.goal => ('Daily goal', 'XP still to go today: {count}'),
+    };
     return await _channel.invokeMethod<bool>('set', {
           'kind': kind.name,
           'enabled': enabled,
           'hour': time.hour,
           'minute': time.minute,
-          'title': l10n.t(due ? 'Time to review' : 'Your streak ends tonight'),
+          'title': l10n.t(title),
           // Filled in by Android when the notification is shown.
-          'body': l10n.t(
-            due
-                ? 'Flashcards due: {count}'
-                : 'Learn something today to keep your streak. Days so far: {count}',
-            {'count': '{count}'},
-          ),
+          'body': l10n.t(body, {'count': '{count}'}),
         }) ??
         false;
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import '../study/progress.dart';
 import '../study/learning_language.dart';
 
 // ignore: deprecated_member_use
@@ -240,7 +241,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
       context,
       title: l10n.t(card == null ? 'Add card' : 'Edit card'),
       labels: [l10n.t('Front side'), l10n.t('Back side')],
-      initial: [if (card != null) ...['${card['front']}', '${card['back']}']],
+      initial: [
+        if (card != null) ...['${card['front']}', '${card['back']}'],
+      ],
     );
     if (values == null) return;
     final [front, back] = values;
@@ -495,6 +498,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     if (!finished) _playEntrance();
     final write = widget.store.reviewFlashcard(id, rating);
     unawaited(widget.store.recordLearningActivity());
+    unawaited(widget.store.addXp(Xp.card));
     if (finished) {
       // Wait for the write so the refreshed due count cannot race the summary.
       await write;

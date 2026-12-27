@@ -77,6 +77,8 @@ import 'widgets/model_setup_dialog.dart';
 import 'widgets/model_too_big_dialog.dart';
 import 'widgets/page_morph.dart';
 import 'widgets/problem_details.dart';
+import 'study/progress.dart';
+import 'widgets/progress_card.dart';
 import 'widgets/reminder_rows.dart';
 
 class TutorShell extends StatefulWidget {
@@ -138,6 +140,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   String? _pathModelId;
   bool _returnToPathAfterTool = false;
   bool _streakEnabled = true;
+  bool _gamification = true;
   bool _wifiEnabled = true;
   bool _hapticsEnabled = true;
   bool _checkAnswers = false;
@@ -317,6 +320,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'awaited_model',
         'blocked_model',
         'streak_enabled',
+        'gamification',
         'wifi_only_downloads',
         'haptics_enabled',
         'learner_goal',
@@ -449,6 +453,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
             savedPrompt != null &&
             !_defaultSystemPrompt.startsWith(savedPrompt);
         _streakEnabled = streakEnabled;
+        _gamification = settings['gamification'] != 'false';
         _wifiEnabled = wifiEnabled;
         _hapticsEnabled = hapticsEnabled;
         _checkAnswers = settings['check_answers'] == 'true';
@@ -1654,9 +1659,10 @@ ${profileLines.join('\n')}
     }
   }
 
-  Future<void> _recordLearningActivity() async {
+  Future<void> _recordLearningActivity(int xp) async {
     final store = _store;
     if (store == null) return;
+    await store.addXp(xp);
     await store.recordLearningActivity();
     final count = await store.currentStreak();
     if (mounted) setState(() => _streakCount = count);
@@ -2140,7 +2146,7 @@ ${profileLines.join('\n')}
       content: typed,
       attachments: attachments,
     );
-    unawaited(_recordLearningActivity());
+    unawaited(_recordLearningActivity(Xp.message));
     final assistantMessageIndex = _messages.length + 1;
     final viewRevision = _chatViewRevision;
     if (_restoreContext || needsSoftReset) {
@@ -2532,6 +2538,7 @@ ${profileLines.join('\n')}
         curriculum: _pathCurriculum,
         snapshot: _pathSnapshot,
         onClose: _closeStudyTool,
+        progress: _store == null ? null : ProgressCard(store: _store!),
       );
     }
     if (_activeTool == 'Kana') {
@@ -2539,7 +2546,7 @@ ${profileLines.join('\n')}
         key: ValueKey('kana-screen-$_pathKanaRowId-$_pathKanaScript'),
         store: _store!,
         onBack: _closeStudyTool,
-        onRecordActivity: _recordLearningActivity,
+        onRecordActivity: () => unawaited(_recordLearningActivity(Xp.kana)),
         initialRowId: _pathKanaRowId,
         initialScript: _pathKanaScript,
         onNextLesson:
@@ -2564,7 +2571,7 @@ ${profileLines.join('\n')}
         onRecordActivity: () {
           // The path itself is refreshed on return, so the finished node can
           // change in front of the learner.
-          unawaited(_recordLearningActivity());
+          unawaited(_recordLearningActivity(Xp.lesson));
           unawaited(_lessonRunner?.plan());
         },
         attemptCount: attemptCount,
@@ -2935,6 +2942,17 @@ ${profileLines.join('\n')}
                                               if (model.available) model,
                                           ],
                                           streakEnabled: _streakEnabled,
+                                          gamification: _gamification,
+                                          onGamificationChanged: (value) async {
+                                            Haptics.select();
+                                            setState(
+                                              () => _gamification = value,
+                                            );
+                                            await _store?.setSetting(
+                                              'gamification',
+                                              '$value',
+                                            );
+                                          },
                                           wifiEnabled: _wifiEnabled,
                                           hapticsEnabled: _hapticsEnabled,
                                           systemPrompt: _systemPrompt,

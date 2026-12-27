@@ -14,8 +14,12 @@ class StatisticsScreen extends StatelessWidget {
     required this.curriculum,
     required this.snapshot,
     required this.onClose,
+    this.progress,
     super.key,
   });
+
+  /// Level and badges, shown first.
+  final Widget? progress;
 
   /// Both null until the path has been loaded.
   final PathCurriculum? curriculum;
@@ -39,6 +43,10 @@ class StatisticsScreen extends StatelessWidget {
               ExpressiveMetrics.spacingXL,
             ),
             children: [
+              if (progress case final progress?) ...[
+                progress,
+                const SizedBox(height: ExpressiveMetrics.spacingM),
+              ],
               _WeeklyStatsCard(snapshot: snapshot),
               if (snapshot.attempts.isNotEmpty) ...[
                 const SizedBox(height: ExpressiveMetrics.spacingM),
@@ -171,10 +179,7 @@ class _WeeklyStatsCard extends StatelessWidget {
 }
 
 class _AttemptHistoryCard extends StatelessWidget {
-  const _AttemptHistoryCard({
-    required this.curriculum,
-    required this.attempts,
-  });
+  const _AttemptHistoryCard({required this.curriculum, required this.attempts});
 
   final PathCurriculum curriculum;
   final List<PathLessonAttempt> attempts;
@@ -205,7 +210,9 @@ class _AttemptHistoryCard extends StatelessWidget {
           const SizedBox(height: ExpressiveMetrics.spacingS),
           for (final attempt in recent)
             Padding(
-              padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingS),
+              padding: const EdgeInsets.only(
+                bottom: ExpressiveMetrics.spacingS,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

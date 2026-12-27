@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/local_learning_store.dart';
+import '../widgets/progress_card.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../util/streak_stats.dart';
@@ -78,6 +79,7 @@ class _StreakScreenState extends State<StreakScreen> {
   @override
   Widget build(BuildContext context) {
     return StreakView(
+      progress: ProgressCard(store: widget.store),
       stats: _stats,
       goal: _goal,
       loading: _loading,
@@ -100,6 +102,7 @@ class StreakView extends StatefulWidget {
     this.streakFallback = 0,
     this.initialMonth,
     this.now,
+    this.progress,
     super.key,
   });
 
@@ -117,6 +120,9 @@ class StreakView extends StatefulWidget {
 
   /// Overrides "today" so tests do not depend on the machine's clock.
   final DateTime? now;
+
+  /// Level and badges, shown under the streak.
+  final Widget? progress;
 
   @override
   State<StreakView> createState() => _StreakViewState();
@@ -204,6 +210,10 @@ class _StreakViewState extends State<StreakView> {
                 children: [
                   _buildHero(context),
                   const SizedBox(height: 12),
+                  if (widget.progress case final progress?) ...[
+                    progress,
+                    const SizedBox(height: 12),
+                  ],
                   _buildMessage(context),
                   const SizedBox(height: 18),
                   _buildCalendar(context),
