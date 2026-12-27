@@ -12,7 +12,7 @@ import '../util/speech_input.dart';
 
 /// Says [text] back: listens once and tells the learner what was understood.
 /// Practice only, so nothing is scored.
-class SpeakBackButton extends StatefulWidget {
+class SpeakBackButton extends StatelessWidget {
   const SpeakBackButton(this.text, {this.language, super.key});
 
   final String text;
@@ -21,26 +21,74 @@ class SpeakBackButton extends StatefulWidget {
   final String? language;
 
   @override
-  State<SpeakBackButton> createState() => _SpeakBackButtonState();
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return IconButton(
+      onPressed: () {
+        Haptics.tap();
+        unawaited(
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => _SpeakBackSheet(
+              text,
+              language ?? LearningLanguage.current.speechTag,
+            ),
+          ),
+        );
+      },
+      tooltip: context.l10n.t('Repeat it'),
+      style: IconButton.styleFrom(
+        fixedSize: const Size(40, 40),
+        backgroundColor: scheme.secondaryContainer,
+      ),
+      icon: const Icon(Icons.mic_rounded, size: 20),
+    );
+  }
 }
 
-class _SpeakBackButtonState extends State<SpeakBackButton> {
-  bool _listening = false;
+/// The word large, a microphone with light around it and what was understood.
+/// It listens as soon as it opens.
+class _SpeakBackSheet extends StatefulWidget {
+  const _SpeakBackSheet(this.text, this.language);
 
-  String get _language => widget.language ?? LearningLanguage.current.speechTag;
+  final String text;
+  final String language;
+
+  @override
+  State<_SpeakBackSheet> createState() => _SpeakBackSheetState();
+}
+
+class _SpeakBackSheetState extends State<_SpeakBackSheet> {
+  bool _listening = false;
+  bool _right = false;
+  bool _missingPack = false;
+  String? _message;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_listen()));
+  }
 
   Future<void> _listen() async {
+    if (_listening || !mounted) return;
     final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    Haptics.tap();
-    setState(() => _listening = true);
-    String message;
+    setState(() {
+      _listening = true;
+      _right = false;
+      _missingPack = false;
+      _message = null;
+    });
+    var right = false;
     var missingPack = false;
+    String message;
     try {
-      final heard = await SpeechInput.listen(_language);
+      final heard = await SpeechInput.listen(widget.language);
+      right = heard.isNotEmpty && SpeechInput.matches(widget.text, heard);
       message = heard.isEmpty
           ? l10n.t('I did not hear anything. Try again.')
-          : SpeechInput.matches(widget.text, heard)
+          : right
           ? l10n.t('Sounds right!')
           : l10n.t('I heard: {text}', {'text': heard.first});
     } on PlatformException catch (error) {
@@ -56,72 +104,113 @@ class _SpeakBackButtonState extends State<SpeakBackButton> {
       message = l10n.t('Speech recognition does not work on this phone.');
     }
     if (!mounted) return;
-    setState(() => _listening = false);
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: Duration(seconds: missingPack ? 10 : 4),
-          persist: false,
-          action: missingPack
-              ? SnackBarAction(
-                  label: l10n.t('Download'),
-                  onPressed: () => unawaited(_download(messenger, l10n)),
-                )
-              : null,
-        ),
-      );
+    if (right) Haptics.select();
+    setState(() {
+      _listening = false;
+      _right = right;
+      _missingPack = missingPack;
+      _message = message;
+    });
   }
 
-  Future<void> _download(
-    ScaffoldMessengerState messenger,
-    AppLocalizations l10n,
-  ) async {
-    final started = await SpeechInput.download(_language);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          l10n.t(
-            started
-                ? 'Android is downloading the speech pack. Try again in a moment.'
-                : 'Add the language in the voice input settings of your phone.',
-          ),
-        ),
-      ),
-    );
+  Future<void> _download() async {
+    final l10n = context.l10n;
+    final started = await SpeechInput.download(widget.language);
+    if (!mounted) return;
+    setState(() {
+      _missingPack = false;
+      _message = l10n.t(
+        started
+            ? 'Android is downloading the speech pack. Try again in a moment.'
+            : 'Add the language in the voice input settings of your phone.',
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      // A light around the button says the phone is listening.
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: context.x.accent.withValues(alpha: _listening ? 0.9 : 0),
-            blurRadius: 18,
-            spreadRadius: 3,
-          ),
-        ],
-      ),
-      child: IconButton(
-        onPressed: _listening ? null : () => unawaited(_listen()),
-        tooltip: context.l10n.t('Repeat it'),
-        // The shape morphs to a filled squircle while the phone listens.
-        style: IconButton.styleFrom(
-          fixedSize: const Size(40, 40),
-          backgroundColor: scheme.secondaryContainer,
-          disabledBackgroundColor: scheme.primary,
-          disabledForegroundColor: scheme.onPrimary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_listening ? 12 : 20),
-          ),
+    final scheme = context.scheme;
+    final l10n = context.l10n;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 500);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // The card turns green and round when the word was understood.
+            AnimatedContainer(
+              duration: duration,
+              curve: Curves.easeOutBack,
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+              decoration: BoxDecoration(
+                color: _right ? context.x.knowContainer : scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(_right ? 90 : 36),
+              ),
+              child: Text(
+                widget.text,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 56,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _message ?? (_listening ? l10n.t('I am listening') : ''),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            if (_missingPack)
+              TextButton(
+                onPressed: () => unawaited(_download()),
+                child: Text(l10n.t('Download')),
+              ),
+            const SizedBox(height: 28),
+            AnimatedContainer(
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: scheme.primary,
+                // A circle at rest, a squircle while the phone listens.
+                borderRadius: BorderRadius.circular(_listening ? 28 : 44),
+                boxShadow: [
+                  for (final (color, offset) in [
+                    (scheme.secondary, const Offset(-28, 0)),
+                    (context.x.accent, const Offset(28, 0)),
+                  ])
+                    BoxShadow(
+                      color: color.withValues(alpha: _listening ? 0.9 : 0),
+                      offset: offset,
+                      blurRadius: 36,
+                      spreadRadius: 8,
+                    ),
+                ],
+              ),
+              child: IconButton(
+                onPressed: _listening ? null : () => unawaited(_listen()),
+                tooltip: l10n.t('Repeat it'),
+                color: scheme.onPrimary,
+                disabledColor: scheme.onPrimary,
+                iconSize: 36,
+                icon: const Icon(Icons.mic_rounded),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
         ),
-        icon: const Icon(Icons.mic_rounded, size: 20),
       ),
     );
   }
