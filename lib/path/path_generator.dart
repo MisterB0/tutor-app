@@ -1,5 +1,6 @@
 import '../ai/ai_json.dart';
 import '../ai/generation_coordinator.dart';
+import '../l10n/app_localizations.dart';
 import 'curriculum.dart';
 import 'lesson_validator.dart';
 import 'path_mastery.dart';
@@ -62,8 +63,7 @@ class PathLessonRequest {
     final review = [
       for (final word in curriculum.knownWordsBefore(node))
         if (!newIds.contains(word.id))
-          if (wordStats[word.id] case final stat?
-              when stat.needsReviewAt(now))
+          if (wordStats[word.id] case final stat? when stat.needsReviewAt(now))
             (word: word, stat: stat),
     ];
     review.sort((a, b) {
@@ -87,9 +87,7 @@ class PathLessonRequest {
       level: _short(level),
       notes: _short(notes, 220),
       // Short sentences for the first units of the written path.
-      maxSentenceLength: node.id.startsWith(RegExp(r'u[1-4]_'))
-          ? 25
-          : 40,
+      maxSentenceLength: node.id.startsWith(RegExp(r'u[1-4]_')) ? 25 : 40,
       allowKanji: upToNode.any(
         (candidate) =>
             curriculum
@@ -102,7 +100,9 @@ class PathLessonRequest {
       allowKatakana: upToNode.any(
         (candidate) => candidate.kanaScript == 'katakana',
       ),
-      translationLanguage: curriculum.language == 'de' ? 'German' : 'English',
+      translationLanguage: AppLanguage.fromCode(
+        curriculum.language,
+      ).englishName,
     );
   }
 

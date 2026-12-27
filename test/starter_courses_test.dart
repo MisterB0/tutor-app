@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tutor_app/l10n/app_localizations.dart';
 import 'package:tutor_app/path/curriculum.dart';
 import 'package:tutor_app/path/lesson_builder.dart';
 import 'package:tutor_app/path/path_models.dart';
@@ -62,6 +63,25 @@ void main() {
         },
       );
       expect(missing, isEmpty, reason: language.englishName);
+    }
+  });
+
+  test('the English course explains in every app language but English', () {
+    const shown = {'title', 'subtitle', 'explanation', 'meaning', 'en'};
+    final strings = <String>{};
+    jsonDecode(
+      File(Curriculum.assetFor(LearningLanguage.english)).readAsStringSync(),
+      reviver: (key, value) {
+        if (shown.contains(key)) strings.add('$value');
+        return value;
+      },
+    );
+    for (final language in AppLanguage.values) {
+      final code = language.code;
+      // German is what the course is written in.
+      if (code == null || code == 'de' || code == 'en') continue;
+      final translated = (texts[code] as Map).keys.toSet();
+      expect(strings.difference(translated), isEmpty, reason: code);
     }
   });
 

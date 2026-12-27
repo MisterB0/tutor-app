@@ -23,13 +23,16 @@ abstract final class Curriculum {
       ? assetPath
       : 'assets/path/curriculum_${learning.code}.json';
 
-  /// [language] is `de` or `en`.
+  /// [language] is `de` or `en`; the English course also takes the app's
+  /// other language codes.
   static Future<PathCurriculum> load(
     String language, {
     LearningLanguage learning = LearningLanguage.japanese,
   }) async {
-    // The English course explains in German only.
-    if (learning == LearningLanguage.english) language = 'de';
+    // English cannot explain the English course; German is what it is in.
+    if (learning == LearningLanguage.english && language == 'en') {
+      language = 'de';
+    }
     final raw = await rootBundle.loadString(assetFor(learning));
     final texts = jsonDecode(await rootBundle.loadString(textsPath)) as Map;
     return parse(
@@ -77,7 +80,8 @@ abstract final class Curriculum {
         var order = 0;
         for (final rawNode in rawNodes.whereType<Map<String, dynamic>>()) {
           final id = '${rawNode['id'] ?? ''}'.trim();
-          final kindName = '${rawNode['kind'] ?? (rawUnit['kind'] == 'kana' ? 'kana' : 'lesson')}';
+          final kindName =
+              '${rawNode['kind'] ?? (rawUnit['kind'] == 'kana' ? 'kana' : 'lesson')}';
           final kind = switch (kindName) {
             'kana' => PathNodeKind.kana,
             'review' => PathNodeKind.review,
@@ -87,10 +91,7 @@ abstract final class Curriculum {
           if (id.isEmpty || title.isEmpty) continue;
           PathLesson? lesson;
           if (kind != PathNodeKind.kana) {
-            final withUnit = <String, dynamic>{
-              ...rawNode,
-              'unit_id': unitId,
-            };
+            final withUnit = <String, dynamic>{...rawNode, 'unit_id': unitId};
             lesson = PathLesson.fromJson(withUnit);
           }
           nodes.add(
@@ -209,7 +210,8 @@ extension PathCurriculumContent on PathCurriculum {
     final sentences = [...ai.sentences];
     final used = {for (final s in sentences) LessonValidator.compact(s.ja)};
     final covered = {for (final s in sentences) ...s.wordIds};
-    bool addsWord(PathSentence s) => s.wordIds.any((id) => !covered.contains(id));
+    bool addsWord(PathSentence s) =>
+        s.wordIds.any((id) => !covered.contains(id));
     final fill = [
       ...fixed.sentences.where(addsWord),
       ...fixed.sentences.where((sentence) => !addsWord(sentence)),
@@ -231,9 +233,7 @@ extension PathCurriculumContent on PathCurriculum {
     final lesson = node.lesson;
     if (lesson == null) return const [];
     if (!lesson.isReview) return lesson.drills;
-    return [
-      for (final id in lesson.reviewOf) ...?lessonById(id)?.drills,
-    ];
+    return [for (final id in lesson.reviewOf) ...?lessonById(id)?.drills];
   }
 
   List<PathGrammarPoint> grammarFor(PathNode node) {

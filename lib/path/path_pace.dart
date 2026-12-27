@@ -9,6 +9,19 @@ const int wordsPerLesson = 2;
 /// Kana rows in one unit, between the word units.
 const int _kanaRows = 3;
 
+const Map<String, String> _review = {
+  'de': 'Wiederholung',
+  'es': 'Repaso',
+  'fr': 'Révision',
+  'it': 'Ripasso',
+  'pt': 'Revisão',
+  'ru': 'Повторение',
+  'ja': '復習',
+  'ko': '복습',
+  'zh': '复习',
+  'zh-Hant': '複習',
+};
+
 /// [written] cut into small steps: every written lesson becomes a unit of its
 /// own with [wordsPerLesson] new words per lesson and a review, and the long
 /// kana units are split up and spread between those.
@@ -16,7 +29,7 @@ const int _kanaRows = 3;
 /// A written lesson keeps its id for its first part, so stored progress still
 /// fits. The written reviews of whole units are left out.
 PathCurriculum pacePath(PathCurriculum written) {
-  final review = written.language == 'de' ? 'Wiederholung' : 'Review';
+  final review = _review[written.language] ?? 'Review';
   final units = <PathUnit>[];
   var kana = <PathUnit>[];
   var words = <PathUnit>[];
@@ -215,7 +228,8 @@ extension PathDistractors on PathCurriculum {
     final own = {for (final word in wordsFor(node)) word.id};
     for (final word in allWords) {
       if (words.length >= 4) break;
-      if (!own.contains(word.id) && !words.any((known) => known.id == word.id)) {
+      if (!own.contains(word.id) &&
+          !words.any((known) => known.id == word.id)) {
         words.add(word);
       }
     }

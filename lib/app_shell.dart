@@ -247,6 +247,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     });
   }
 
+  /// Android is short of memory: an idle model goes at the next chance.
+  @override
+  void didHaveMemoryPressure() {
+    _quietTicks = 12;
+    _releaseModelWhenIdle();
+  }
+
   /// Lessons are only prepared while the app is visible.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -529,11 +536,15 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     }
   }
 
-  /// The path's texts exist in German and English.
+  /// The path's texts exist in German and English; the English course has
+  /// them in every app language.
   static String _contentLanguage(AppLanguage language) {
     final shown = language == AppLanguage.system
         ? AppLanguage.resolve(WidgetsBinding.instance.platformDispatcher.locale)
         : language;
+    if (LearningLanguage.current == LearningLanguage.english) {
+      return shown == AppLanguage.english ? 'de' : shown.code!;
+    }
     return shown == AppLanguage.german ? 'de' : 'en';
   }
 
@@ -1918,14 +1929,16 @@ ${profileLines.join('\n')}
       _activeTool != 'Placement' &&
       _activeTool != 'Lesson';
 
-  /// Called every few seconds; frees the model's memory after two quiet ones.
+  /// Called every ten seconds; frees the model's memory after two quiet
+  /// minutes, so a follow-up question does not wait for another load. In the
+  /// background the memory goes back after twenty seconds.
   void _releaseModelWhenIdle() {
     final id = _loadedModelId;
     if (id == null || isExternalModel(id) || !_modelIdle) {
       _quietTicks = 0;
       return;
     }
-    if (++_quietTicks < 2) return;
+    if (++_quietTicks < (_inForeground ? 12 : 2)) return;
     _quietTicks = 0;
     _loadChain = _loadChain.catchError((Object _) {}).then((_) async {
       if (_loadedModelId != id || !_modelIdle) return;

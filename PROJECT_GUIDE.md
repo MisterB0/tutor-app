@@ -98,7 +98,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
-| Model lifetime (`lib/app_shell.dart`) | A model on the phone is loaded when the learner taps the chat input, sends, or the path has a lesson to prepare, and released after about 20 s with no keyboard, answer or screen that needs it. | `_releaseModelWhenIdle` |
+| Model lifetime (`lib/app_shell.dart`) | A model on the phone is loaded when the learner taps the chat input, sends, or the path has a lesson to prepare, and released after two minutes with no keyboard, answer or screen that needs it (after 20 s in the background, at once when Android reports low memory). | `_releaseModelWhenIdle` |
 | `lib/chat/chat_language.dart` | Rule and per-message reminder that keep the tutor in the learner's language. | Pure Dart. |
 | `lib/chat/chat_message.dart` | Data model for a chat message: role (`user`/`assistant`), text, assistant activity, tool name, action set id, action label and compaction marker. | Plain Dart + JSON serialisation. |
 | `lib/chat/chat_attachment.dart` | Model for an attached image: local file path and display name. | Plain Dart. |
@@ -137,7 +137,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | --- | --- | --- |
 | `lib/path/path_models.dart` | Data models for the guided learning path: `PathUnit`, `PathNode`, `PathNodeKind` (kana, lesson, review), `PathLesson`, `PathWord`, `PathGrammarPoint`, `PathSentence`, `PathDialogueLine`, `PathLessonContent`, `PathWordStat`, `PathJob`. | Pure Dart. |
 | `lib/path/furigana.dart` | Kana word to kanji form, used by `widgets/japanese_text.dart` to show readings above. Display only. | Pure Dart, unit-tested. |
-| `assets/path/curriculum_{ko,es,en}.json` | Starter courses for Korean, Spanish and English (12 units, 23 lessons and 92 words each), same shape as `curriculum.json`; `ja` holds the target language and `en` the translation. Not yet checked by a native speaker. The English course explains in German only. | `test/starter_courses_test.dart` |
+| `assets/path/curriculum_{ko,es,en}.json` | Starter courses for Korean, Spanish and English (12 units, 23 lessons and 92 words each), same shape as `curriculum.json`; `ja` holds the target language and `en` the translation. Not yet checked by a native speaker. The English course explains in every app language except English (then in German). | `test/starter_courses_test.dart` |
 | `lib/path/curriculum.dart` | Parser for `assets/path/curriculum.json` (14 units, 36 written lessons). `contentFor` returns the text a lesson is built from: checked AI sentences first, fixed ones for the remaining places. | Pure Dart, unit-tested. |
 | `lib/path/lesson_builder.dart` | Deterministic exercise builder generating 8 exercise types (`wordCards`, `match`, `choice`, `listen`, `sentence`, `cloze`, `dialogue`, `type`; a word answered right twice in a row is typed instead of chosen). Supports single-word and multi-word tokenization. | Pure Dart, unit-tested. |
 | `lib/path/lesson_validator.dart` | Checks AI lesson content sentence by sentence (allowed word ids, word really occurs, scripts, length, duplicates, four-line dialogue) and returns the cleaned content, or null when fewer than five sentences survive. | Pure Dart, tested in `test/path_content_test.dart`. |

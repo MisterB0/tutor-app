@@ -4,7 +4,7 @@
 
 **Four languages, each with its own path**
 - Learn **Japanese, Korean, Spanish or English**. Every language has its own chats, cards, progress, learning path, dictionary and tutor instructions.
-- Korean, Spanish and English start with 12 units each. These courses are a **first version and have not been checked by native speakers**. The English course explains in German only.
+- Korean, Spanish and English start with 12 units each. These courses are a **first version and have not been checked by native speakers**. The English course explains in your app language (in German if the app is in English).
 - **Hangul trainer** with all 40 letters, and a reading toggle for Romaji or Korean romanization that works during a lesson.
 - **Say it back** in every language. The speech packs are requested during setup.
 
