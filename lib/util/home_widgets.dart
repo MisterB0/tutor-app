@@ -30,7 +30,6 @@ abstract final class HomeWidgets {
     'Like the app',
     'Own colours',
     'Brightness',
-    'System',
     'Light',
     'Dark',
     'Transparency',

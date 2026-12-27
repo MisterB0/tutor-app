@@ -14,6 +14,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -266,28 +267,53 @@ class WidgetArt(
         this.color = color
     }
 
-    private fun background(color: Int) {
-        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), 28f, 28f, fill(alpha(color, solid)))
+    /** The surface of a widget, with the same corners everywhere. */
+    private fun card(rect: RectF, color: Int) {
+        canvas.drawRoundRect(rect, CORNER, CORNER, fill(alpha(color, solid)))
+    }
+
+    /** Square widgets use the largest square of their cell, so two of them match. */
+    private fun square(): RectF {
+        val side = min(width, height).toFloat()
+        return RectF((width - side) / 2, (height - side) / 2, (width + side) / 2, (height + side) / 2)
+    }
+
+    /** Rows keep one height, however tall the launcher makes its cells. */
+    private fun row(tallest: Int): RectF {
+        val tall = min(height, tallest).toFloat()
+        return RectF(0f, (height - tall) / 2, width.toFloat(), (height + tall) / 2)
     }
 
     private fun pill(rect: RectF, radius: Float, color: Int) {
         canvas.drawRoundRect(rect, radius, radius, fill(alpha(color, shapeSolid)))
     }
 
-    /** One line, made smaller until it fits. */
-    private fun write(
-        value: String, x: Float, baseline: Float, size: Float, color: Int,
-        weight: Int, room: Float, align: Paint.Align = Paint.Align.LEFT,
-    ) {
-        fill(color)
-        paint.textAlign = align
+    /** Sets the paint for one line, made smaller until it fits. */
+    private fun font(value: String, size: Float, weight: Int, room: Float) {
+        paint.shader = null
+        paint.style = Paint.Style.FILL
         paint.typeface = if (Build.VERSION.SDK_INT >= 28) {
             Typeface.create(Typeface.DEFAULT, weight, false)
         } else if (weight >= 600) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         paint.textSize = size
         val measured = paint.measureText(value)
         if (measured > room) paint.textSize = size * room / measured
+    }
+
+    private fun write(
+        value: String, x: Float, baseline: Float, size: Float, color: Int,
+        weight: Int, room: Float, align: Paint.Align = Paint.Align.LEFT,
+    ) {
+        font(value, size, weight, room)
+        paint.color = color
+        paint.textAlign = align
         canvas.drawText(value, x, baseline, paint)
+    }
+
+    /** Height of the glyphs themselves, which is what looks centred, not the line box. */
+    private fun inkOf(value: String, size: Float, weight: Int, room: Float): Rect {
+        font(value, size, weight, room)
+        return Rect().also { paint.getTextBounds(value, 0, value.length, it) }
     }
 
     private fun icon(path: String, x: Float, y: Float, size: Float, color: Int, stroke: Boolean = true) {
@@ -354,37 +380,43 @@ class WidgetArt(
         val xpLine = text("{xp} of {goal} XP").replace("{xp}", "${today.xp}").replace("{goal}", "${today.goal}")
         description = "${today.streak} · $xpLine"
 
-        val surface = if (colors.own || wide) colors.tile else if (met) colors.primary else colors.secondary
-        background(surface)
+        val surface = if (wide) row(184) else square()
+        val color = if (colors.own || wide) colors.tile else if (met) colors.primary else colors.secondary
+        card(surface, color)
 
-        val box = min(height.toFloat(), if (wide) width * 0.45f else width.toFloat())
-        val x = if (wide) box / 2 + 4 else width / 2f
-        val y = height / 2f
-        val radius = box * 0.37f
-        val number = if (wide) {
-            if (met) colors.onSecondary else colors.ink
-        } else colors.onSecondary
+        val y = surface.centerY()
+        val box = if (wide) min(surface.height() - 2 * PAD, width * 0.4f) else surface.width() - 2 * PAD
+        val x = if (wide) surface.left + PAD + box / 2 else surface.centerX()
+        val radius = box / 2 * 0.94f
 
         if (met) {
             // The only light there is: the goal is reached.
+            val glow = box / 2 + PAD
             paint.style = Paint.Style.FILL
             paint.shader = RadialGradient(
-                x, y, box / 2, intArrayOf(colors.accent, alpha(colors.accent, 0.6f), alpha(colors.accent, 0f)),
-                floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP,
+                x, y, glow, intArrayOf(colors.accent, alpha(colors.accent, 0.5f), alpha(colors.accent, 0f)),
+                floatArrayOf(0f, 0.75f, 1f), Shader.TileMode.CLAMP,
             )
             paint.color = Color.BLACK
-            canvas.drawCircle(x, y, box / 2, paint)
+            canvas.drawCircle(x, y, glow, paint)
             cookie(x, y, radius, 12, 0.06f, colors.accent)
         } else {
             ring(x, y, radius, progress, colors.primary, colors.track)
         }
-        val ink = if (met) darkOrLight(colors.accent) else number
-        icon(FLAME, x, y - radius * 0.34f, radius * 0.45f, ink, stroke = false)
-        write("${today.streak}", x, y + radius * 0.46f, radius * 0.78f, ink, 900, radius * 1.4f, Paint.Align.CENTER)
+
+        // Flame and number, centred together.
+        val ink = if (met) darkOrLight(colors.accent) else if (wide || colors.own) colors.ink else colors.onSecondary
+        val number = "${today.streak}"
+        val digits = inkOf(number, radius * 0.72f, 900, radius * 1.3f)
+        val flame = radius * 0.4f
+        val gap = radius * 0.1f
+        val top = y - (flame + gap + digits.height()) / 2
+        icon(FLAME, x, top + flame / 2, flame, ink, stroke = false)
+        write(number, x, top + flame + gap - digits.top, radius * 0.72f, ink, 900, radius * 1.3f, Paint.Align.CENTER)
 
         if (!wide) return
-        val left = box + 14
-        val room = width - left - 16
+        val left = surface.left + PAD + box + PAD
+        val room = surface.right - PAD - left
         val headline = text(
             when {
                 met -> "Daily goal reached"
@@ -392,18 +424,23 @@ class WidgetArt(
                 else -> "Daily goal"
             }
         )
-        val lines = wrap(headline, room, 19f)
-        var top = y - (lines.size * 22 + 68) / 2f
+        val lines = wrap(headline, room, 17f)
+        val button = min(40f, surface.height() * 0.28f)
+        var line = y - (lines.size * 21 + 19 + 10 + button) / 2
         lines.forEach {
-            top += 22
-            write(it, left, top - 4, 19f, colors.ink, 800, room)
+            write(it, left, line + 16, 17f, colors.ink, 800, room)
+            line += 21
         }
-        write(xpLine, left, top + 17, 14f, colors.ink, 400, room)
-        val button = RectF(left, top + 28, left + min(room, 150f), top + 68)
-        pill(button, 20f, colors.primary)
+        write(xpLine, left, line + 14, 13f, colors.ink, 400, room)
+        val rect = RectF(left, line + 29, left + room, line + 29 + button)
+        pill(rect, button / 2, colors.primary)
         val cards = text("{count} cards").replace("{count}", "${today.due}")
-        write(cards, button.centerX(), button.centerY() + 5.5f, 15f, colors.onPrimary, 700,
-            button.width() - 16, Paint.Align.CENTER)
+        centred(cards, rect.centerX(), rect.centerY(), 14f, colors.onPrimary, 700, rect.width() - 24)
+    }
+
+    private fun centred(value: String, x: Float, y: Float, size: Float, color: Int, weight: Int, room: Float) {
+        val ink = inkOf(value, size, weight, room)
+        write(value, x, y - ink.exactCenterY(), size, color, weight, room, Paint.Align.CENTER)
     }
 
     private fun darkOrLight(on: Int) = if (Color.luminance(on) > 0.4f) 0xFF21005D.toInt() else Color.WHITE
@@ -429,41 +466,56 @@ class WidgetArt(
         val meaning = entry.substringAfter('\t', "")
         description = "$char $meaning"
 
-        val x = width / 2f
-        val y = height / 2f
-        val radius = min(width, height) / 2f
+        val surface = square()
+        val x = surface.centerX()
+        val y = surface.centerY()
+        val radius = surface.width() / 2
         // Another shape every day.
         val (lobes, depth) = SHAPES[index % SHAPES.size]
         cookie(x, y, radius, lobes, depth, colors.primary)
-        val room = radius * 1.4f
-        val size = radius * 0.86f
-        val below = if (meaning.isEmpty()) 0f else radius * 0.14f
-        write(char, x, y + size * 0.36f - below, size, colors.onPrimary, 700, room, Paint.Align.CENTER)
-        if (meaning.isNotEmpty()) {
-            write(meaning, x, y + radius * 0.55f, radius * 0.18f, colors.onPrimary, 700, room, Paint.Align.CENTER)
+
+        // Character and meaning, centred together inside the shape.
+        val room = radius * 1.25f
+        val glyph = inkOf(char, radius * 0.76f, 700, room)
+        if (meaning.isEmpty()) {
+            centred(char, x, y, radius * 0.76f, colors.onPrimary, 700, room)
+            return
         }
+        val size = radius * 0.17f
+        val below = inkOf(meaning, size, 700, room)
+        val gap = radius * 0.12f
+        val top = y - (glyph.height() + gap + below.height()) / 2
+        write(char, x, top - glyph.top, radius * 0.76f, colors.onPrimary, 700, room, Paint.Align.CENTER)
+        write(meaning, x, top + glyph.height() + gap - below.top, size, colors.onPrimary, 700, room, Paint.Align.CENTER)
     }
 
     private fun shortcuts() {
         description = "Tutor"
-        background(colors.tile)
-        val top = height / 2f - min(height - 16, 60) / 2f
-        val bottom = height - top
-        val unit = (width - 24 - 3 * 8) / 312f
-        var left = 12f
+        val surface = row(ROW)
+        card(surface, colors.tile)
+        val inner = RectF(surface).apply { inset(PAD, PAD) }
+        val unit = (inner.width() - 3 * GAP) / 312f
+        var left = inner.left
         listOf(CHAT, PATH, CARDS, BOOK).forEachIndexed { index, shape ->
-            val w = unit * if (index == 0) 120 else 64
-            val rect = RectF(left, top, left + w, bottom)
-            val color = if (index == 0) colors.primary else colors.secondary
-            val ink = if (index == 0) colors.onPrimary else colors.onSecondary
-            pill(rect, if (index == 0) rect.height() / 2 else 18f, color)
-            if (index == 0) {
-                icon(shape, left + w * 0.28f, rect.centerY(), 24f, ink)
-                write(text("Chat"), left + w * 0.64f, rect.centerY() + 6, 16f, ink, 700, w * 0.48f, Paint.Align.CENTER)
+            val first = index == 0
+            val w = unit * if (first) 120 else 64
+            val rect = RectF(left, inner.top, left + w, inner.bottom)
+            val ink = if (first) colors.onPrimary else colors.onSecondary
+            // Nested corners: the card's radius less the padding.
+            pill(rect, if (first) rect.height() / 2 else CORNER - PAD, if (first) colors.primary else colors.secondary)
+            if (first) {
+                val label = text("Chat")
+                val room = w - 22 - 6 - 20
+                font(label, 15f, 700, room)
+                val size = paint.textSize
+                val start = rect.centerX() - (22 + 6 + paint.measureText(label)) / 2
+                icon(shape, start + 11, rect.centerY(), 22f, ink)
+                val bounds = inkOf(label, size, 700, room)
+                write(label, start + 28, rect.centerY() - bounds.exactCenterY(), size, ink, 700, room)
             } else {
-                icon(shape, rect.centerX(), rect.centerY(), 26f, ink)
+                icon(shape, rect.centerX(), rect.centerY(), 24f, ink)
             }
-            left += w + 8
+            left += w + GAP
         }
     }
 
@@ -475,25 +527,24 @@ class WidgetArt(
                 .replace("{index}", "${it.optInt("index")}").replace("{total}", "${it.optInt("total")}")
         }
         description = listOfNotNull(title, line).joinToString(", ")
-        val surface = if (colors.own) colors.tile else colors.secondary
+        val surface = row(ROW)
+        card(surface, if (colors.own) colors.tile else colors.secondary)
         val ink = if (colors.own) colors.ink else colors.onSecondary
-        background(surface)
+        val inner = RectF(surface).apply { inset(PAD, PAD) }
 
-        val y = height / 2f
-        val radius = min(height - 20, 60) / 2f
-        cookie(12 + radius, y, radius, 9, 0.06f, if (colors.own) colors.secondary else colors.tile)
-        write(lesson?.optString("glyph") ?: "学", 12 + radius, y + radius * 0.34f, radius * 0.9f,
-            colors.ink, 800, radius * 1.4f, Paint.Align.CENTER)
+        val y = inner.centerY()
+        val radius = inner.height() / 2
+        cookie(inner.left + radius, y, radius, 9, 0.06f, if (colors.own) colors.secondary else colors.tile)
+        centred(lesson?.optString("glyph") ?: "学", inner.left + radius, y, radius * 0.95f, colors.ink, 800, radius * 1.3f)
 
-        val buttonWidth = min(88f, width * 0.24f)
-        val button = RectF(width - 12 - buttonWidth, y - radius, width - 12f, y + radius)
+        val button = RectF(inner.right - inner.height() * 1.15f, inner.top, inner.right, inner.bottom)
         pill(button, radius, colors.primary)
-        icon(PLAY, button.centerX(), button.centerY(), 26f, colors.onPrimary, stroke = false)
+        icon(PLAY, button.centerX() + 1, y, 24f, colors.onPrimary, stroke = false)
 
-        val left = 26 + 2 * radius
-        val room = button.left - left - 10
-        write(title, left, if (line == null) y + 7 else y - 2, 19f, ink, 800, room)
-        if (line != null) write(line, left, y + 18, 14f, ink, 400, room)
+        val left = inner.left + 2 * radius + PAD
+        val room = button.left - PAD - left
+        write(title, left, if (line == null) y + 6 else y - 3, 17f, ink, 800, room)
+        if (line != null) write(line, left, y + 16, 13f, ink, 400, room)
     }
 
     private class Today(val streak: Int, val xp: Int, val goal: Int, val due: Int)
@@ -541,6 +592,11 @@ class WidgetArt(
     }
 
     private companion object {
+        /** One spacing system for all widgets, in dp. */
+        const val CORNER = 28f
+        const val PAD = 12f
+        const val GAP = 8f
+        const val ROW = 84
         val SHAPES = listOf(12 to 0.05f, 9 to 0.07f, 4 to 0.08f, 7 to 0.06f, 16 to 0.035f)
         const val FLAME = "M10.37 4.06C9.67 4.57 5 8.16 5 14a7 7 0 0 0 6.92 7A4 4 0 0 1 8 17c0-2.6 2.3-4.6 3.46-5.59a.87.87 0 0 1 1.08 0C13.7 12.4 16 14.4 16 17a4 4 0 0 1-3.92 4A7 7 0 0 0 19 14c0-4.24-2.9-6.56-3.42-6.94a.14.14 0 0 0-.16 0c-.21.16-.79.62-1.42 1.39a.16.16 0 0 1-.26-.03C12.56 5.92 10.92 4.41 10.54 4.07a.14.14 0 0 0-.17-.01Z"
         const val CHAT = "M12 20H6a2 2 0 0 1-2-2v-6a8 8 0 1 1 8 8Z"
