@@ -23,14 +23,16 @@ class Hangul extends Kana {
   String get spoken => syllable;
 }
 
-// shortcut: the 24 basic letters; double consonants and combined vowels are
-// still to come.
+/// The 24 basic letters, then the double consonants and combined vowels.
 const List<KanaRow> _hangulRows = [
   KanaRow(id: 'v1', name: 'Vowels 1', order: 1),
   KanaRow(id: 'v2', name: 'Vowels 2', order: 2),
   KanaRow(id: 'c1', name: 'Consonants 1', order: 3),
   KanaRow(id: 'c2', name: 'Consonants 2', order: 4),
   KanaRow(id: 'c3', name: 'Consonants 3', order: 5),
+  KanaRow(id: 'd1', name: 'Double consonants', order: 6),
+  KanaRow(id: 'x1', name: 'Combined vowels 1', order: 7),
+  KanaRow(id: 'x2', name: 'Combined vowels 2', order: 8),
 ];
 
 const List<Kana> _hangul = [
@@ -58,4 +60,20 @@ const List<Kana> _hangul = [
   Hangul('ㅌ', 't', 'c3', 22, '타'),
   Hangul('ㅍ', 'p', 'c3', 23, '파'),
   Hangul('ㅎ', 'h', 'c3', 24, '하'),
+  Hangul('ㄲ', 'kk', 'd1', 25, '까'),
+  Hangul('ㄸ', 'tt', 'd1', 26, '따'),
+  Hangul('ㅃ', 'pp', 'd1', 27, '빠'),
+  Hangul('ㅆ', 'ss', 'd1', 28, '싸'),
+  Hangul('ㅉ', 'jj', 'd1', 29, '짜'),
+  Hangul('ㅐ', 'ae', 'x1', 30, '애'),
+  Hangul('ㅒ', 'yae', 'x1', 31, '얘'),
+  Hangul('ㅔ', 'e', 'x1', 32, '에'),
+  Hangul('ㅖ', 'ye', 'x1', 33, '예'),
+  Hangul('ㅘ', 'wa', 'x1', 34, '와'),
+  Hangul('ㅙ', 'wae', 'x2', 35, '왜'),
+  Hangul('ㅚ', 'oe', 'x2', 36, '외'),
+  Hangul('ㅝ', 'wo', 'x2', 37, '워'),
+  Hangul('ㅞ', 'we', 'x2', 38, '웨'),
+  Hangul('ㅟ', 'wi', 'x2', 39, '위'),
+  Hangul('ㅢ', 'ui', 'x2', 40, '의'),
 ];

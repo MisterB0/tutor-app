@@ -1137,6 +1137,1188 @@
      ]
     }
    ]
+  },
+  {
+   "id": "en7",
+   "order": 7,
+   "title": "Orte und Wege",
+   "subtitle": "Wo ist was?",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en7_l1",
+     "kind": "lesson",
+     "title": "Orte in der Stadt",
+     "words": [
+      {
+       "id": "w_en7_l1_1",
+       "writing": "toilet",
+       "reading": "toilet",
+       "meaning": "Toilette"
+      },
+      {
+       "id": "w_en7_l1_2",
+       "writing": "station",
+       "reading": "station",
+       "meaning": "Bahnhof"
+      },
+      {
+       "id": "w_en7_l1_3",
+       "writing": "hospital",
+       "reading": "hospital",
+       "meaning": "Krankenhaus"
+      },
+      {
+       "id": "w_en7_l1_4",
+       "writing": "where",
+       "reading": "where",
+       "meaning": "wo"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Where is",
+       "explanation": "Mit where is fragst du nach einem Ort: Where is the station?"
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Where is the toilet?",
+       "reading": "Where is the toilet?",
+       "en": "Wo ist die Toilette?",
+       "word_ids": [
+        "w_en7_l1_4",
+        "w_en7_l1_1"
+       ]
+      },
+      {
+       "ja": "Where is the station?",
+       "reading": "Where is the station?",
+       "en": "Wo ist der Bahnhof?",
+       "word_ids": [
+        "w_en7_l1_4",
+        "w_en7_l1_2"
+       ]
+      },
+      {
+       "ja": "The hospital is over there.",
+       "reading": "The hospital is over there.",
+       "en": "Das Krankenhaus ist dort drüben.",
+       "word_ids": [
+        "w_en7_l1_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Where ＿ the station?",
+       "options": [
+        "is",
+        "are",
+        "am"
+       ],
+       "en": "Wo ist der Bahnhof?"
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Where is the toilet?",
+       "reading": "Where is the toilet?",
+       "en": "Wo ist die Toilette?"
+      },
+      {
+       "speaker": "B",
+       "ja": "It is over there.",
+       "reading": "It is over there.",
+       "en": "Sie ist dort drüben."
+      }
+     ]
+    },
+    {
+     "id": "en7_l2",
+     "kind": "lesson",
+     "title": "Wege beschreiben",
+     "words": [
+      {
+       "id": "w_en7_l2_1",
+       "writing": "left",
+       "reading": "left",
+       "meaning": "links"
+      },
+      {
+       "id": "w_en7_l2_2",
+       "writing": "right",
+       "reading": "right",
+       "meaning": "rechts"
+      },
+      {
+       "id": "w_en7_l2_3",
+       "writing": "straight",
+       "reading": "straight",
+       "meaning": "geradeaus"
+      },
+      {
+       "id": "w_en7_l2_4",
+       "writing": "near",
+       "reading": "near",
+       "meaning": "in der Nähe"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Aufforderungen",
+       "explanation": "Die Grundform genügt: turn left, go straight."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Turn left here.",
+       "reading": "Turn left here.",
+       "en": "Bieg hier links ab.",
+       "word_ids": [
+        "w_en7_l2_1"
+       ]
+      },
+      {
+       "ja": "It is on the right.",
+       "reading": "It is on the right.",
+       "en": "Es ist auf der rechten Seite.",
+       "word_ids": [
+        "w_en7_l2_2"
+       ]
+      },
+      {
+       "ja": "Go straight, it is near.",
+       "reading": "Go straight, it is near.",
+       "en": "Geh geradeaus, es ist nah.",
+       "word_ids": [
+        "w_en7_l2_3",
+        "w_en7_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "It is ＿ the right.",
+       "options": [
+        "on",
+        "in",
+        "at"
+       ],
+       "en": "Es ist rechts."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Is it far?",
+       "reading": "Is it far?",
+       "en": "Ist es weit?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, it is near.",
+       "reading": "No, it is near.",
+       "en": "Nein, es ist nah."
+      }
+     ]
+    },
+    {
+     "id": "en7_r1",
+     "kind": "review",
+     "title": "Wiederholung: Orte und Wege",
+     "review_of": [
+      "en7_l1",
+      "en7_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "en8",
+   "order": 8,
+   "title": "Zeit und Datum",
+   "subtitle": "Wie spät ist es?",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en8_l1",
+     "kind": "lesson",
+     "title": "Die Uhrzeit",
+     "words": [
+      {
+       "id": "w_en8_l1_1",
+       "writing": "now",
+       "reading": "now",
+       "meaning": "jetzt"
+      },
+      {
+       "id": "w_en8_l1_2",
+       "writing": "time",
+       "reading": "time",
+       "meaning": "Uhrzeit"
+      },
+      {
+       "id": "w_en8_l1_3",
+       "writing": "o'clock",
+       "reading": "o'clock",
+       "meaning": "Uhr"
+      },
+      {
+       "id": "w_en8_l1_4",
+       "writing": "minute",
+       "reading": "minute",
+       "meaning": "Minute"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Die volle Stunde",
+       "explanation": "It is three o'clock: die Zahl und o'clock."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "What time is it now?",
+       "reading": "What time is it now?",
+       "en": "Wie spät ist es jetzt?",
+       "word_ids": [
+        "w_en8_l1_2",
+        "w_en8_l1_1"
+       ]
+      },
+      {
+       "ja": "It is three o'clock.",
+       "reading": "It is three o'clock.",
+       "en": "Es ist drei Uhr.",
+       "word_ids": [
+        "w_en8_l1_3"
+       ]
+      },
+      {
+       "ja": "Wait a minute, please.",
+       "reading": "Wait a minute, please.",
+       "en": "Warte eine Minute, bitte.",
+       "word_ids": [
+        "w_en8_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "It ＿ two o'clock.",
+       "options": [
+        "is",
+        "are",
+        "has"
+       ],
+       "en": "Es ist zwei Uhr."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "What time is it?",
+       "reading": "What time is it?",
+       "en": "Wie spät ist es?"
+      },
+      {
+       "speaker": "B",
+       "ja": "It is two o'clock.",
+       "reading": "It is two o'clock.",
+       "en": "Es ist zwei Uhr."
+      }
+     ]
+    },
+    {
+     "id": "en8_l2",
+     "kind": "lesson",
+     "title": "Tage",
+     "words": [
+      {
+       "id": "w_en8_l2_1",
+       "writing": "Monday",
+       "reading": "Monday",
+       "meaning": "Montag"
+      },
+      {
+       "id": "w_en8_l2_2",
+       "writing": "weekend",
+       "reading": "weekend",
+       "meaning": "Wochenende"
+      },
+      {
+       "id": "w_en8_l2_3",
+       "writing": "yesterday",
+       "reading": "yesterday",
+       "meaning": "gestern"
+      },
+      {
+       "id": "w_en8_l2_4",
+       "writing": "when",
+       "reading": "when",
+       "meaning": "wann"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "on vor Tagen",
+       "explanation": "Vor Wochentagen steht on: on Monday."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "See you on Monday.",
+       "reading": "See you on Monday.",
+       "en": "Bis Montag.",
+       "word_ids": [
+        "w_en8_l2_1"
+       ]
+      },
+      {
+       "ja": "What do you do at the weekend?",
+       "reading": "What do you do at the weekend?",
+       "en": "Was machst du am Wochenende?",
+       "word_ids": [
+        "w_en8_l2_2"
+       ]
+      },
+      {
+       "ja": "When did you come yesterday?",
+       "reading": "When did you come yesterday?",
+       "en": "Wann bist du gestern gekommen?",
+       "word_ids": [
+        "w_en8_l2_4",
+        "w_en8_l2_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "See you ＿ Monday.",
+       "options": [
+        "on",
+        "in",
+        "at"
+       ],
+       "en": "Bis Montag."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "When do we meet?",
+       "reading": "When do we meet?",
+       "en": "Wann treffen wir uns?"
+      },
+      {
+       "speaker": "B",
+       "ja": "At the weekend.",
+       "reading": "At the weekend.",
+       "en": "Am Wochenende."
+      }
+     ]
+    },
+    {
+     "id": "en8_r1",
+     "kind": "review",
+     "title": "Wiederholung: Zeit und Datum",
+     "review_of": [
+      "en8_l1",
+      "en8_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "en9",
+   "order": 9,
+   "title": "Wetter",
+   "subtitle": "Sonne, Regen, Schnee",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en9_l1",
+     "kind": "lesson",
+     "title": "Wie ist das Wetter?",
+     "words": [
+      {
+       "id": "w_en9_l1_1",
+       "writing": "weather",
+       "reading": "weather",
+       "meaning": "Wetter"
+      },
+      {
+       "id": "w_en9_l1_2",
+       "writing": "sunny",
+       "reading": "sunny",
+       "meaning": "sonnig"
+      },
+      {
+       "id": "w_en9_l1_3",
+       "writing": "rain",
+       "reading": "rain",
+       "meaning": "Regen"
+      },
+      {
+       "id": "w_en9_l1_4",
+       "writing": "snow",
+       "reading": "snow",
+       "meaning": "Schnee"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "It is",
+       "explanation": "Beim Wetter steht immer it: it is sunny, it rains."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "How is the weather today?",
+       "reading": "How is the weather today?",
+       "en": "Wie ist das Wetter heute?",
+       "word_ids": [
+        "w_en9_l1_1"
+       ]
+      },
+      {
+       "ja": "It is sunny today.",
+       "reading": "It is sunny today.",
+       "en": "Heute ist es sonnig.",
+       "word_ids": [
+        "w_en9_l1_2"
+       ]
+      },
+      {
+       "ja": "I like rain and snow.",
+       "reading": "I like rain and snow.",
+       "en": "Ich mag Regen und Schnee.",
+       "word_ids": [
+        "w_en9_l1_3",
+        "w_en9_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "It ＿ sunny today.",
+       "options": [
+        "is",
+        "has",
+        "does"
+       ],
+       "en": "Heute ist es sonnig."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Is it sunny?",
+       "reading": "Is it sunny?",
+       "en": "Ist es sonnig?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, it is raining.",
+       "reading": "No, it is raining.",
+       "en": "Nein, es regnet."
+      }
+     ]
+    },
+    {
+     "id": "en9_l2",
+     "kind": "lesson",
+     "title": "Heiß und kalt",
+     "words": [
+      {
+       "id": "w_en9_l2_1",
+       "writing": "hot",
+       "reading": "hot",
+       "meaning": "heiß"
+      },
+      {
+       "id": "w_en9_l2_2",
+       "writing": "cold",
+       "reading": "cold",
+       "meaning": "kalt"
+      },
+      {
+       "id": "w_en9_l2_3",
+       "writing": "a bit",
+       "reading": "a bit",
+       "meaning": "ein bisschen"
+      },
+      {
+       "id": "w_en9_l2_4",
+       "writing": "very",
+       "reading": "very",
+       "meaning": "sehr"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "very und a bit",
+       "explanation": "very verstärkt, a bit schwächt ab."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Summer is very hot.",
+       "reading": "Summer is very hot.",
+       "en": "Der Sommer ist sehr heiß.",
+       "word_ids": [
+        "w_en9_l2_4",
+        "w_en9_l2_1"
+       ]
+      },
+      {
+       "ja": "I am a bit cold.",
+       "reading": "I am a bit cold.",
+       "en": "Mir ist ein bisschen kalt.",
+       "word_ids": [
+        "w_en9_l2_3",
+        "w_en9_l2_2"
+       ]
+      },
+      {
+       "ja": "The water is very cold.",
+       "reading": "The water is very cold.",
+       "en": "Das Wasser ist sehr kalt.",
+       "word_ids": [
+        "w_en9_l2_4",
+        "w_en9_l2_2"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "I ＿ cold.",
+       "options": [
+        "am",
+        "have",
+        "is"
+       ],
+       "en": "Mir ist kalt."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Are you cold?",
+       "reading": "Are you cold?",
+       "en": "Ist dir kalt?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Yes, a bit.",
+       "reading": "Yes, a bit.",
+       "en": "Ja, ein bisschen."
+      }
+     ]
+    },
+    {
+     "id": "en9_r1",
+     "kind": "review",
+     "title": "Wiederholung: Wetter",
+     "review_of": [
+      "en9_l1",
+      "en9_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "en10",
+   "order": 10,
+   "title": "Kleidung und Farben",
+   "subtitle": "Anziehen und aussuchen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en10_l1",
+     "kind": "lesson",
+     "title": "Kleidung",
+     "words": [
+      {
+       "id": "w_en10_l1_1",
+       "writing": "clothes",
+       "reading": "clothes",
+       "meaning": "Kleidung"
+      },
+      {
+       "id": "w_en10_l1_2",
+       "writing": "shoes",
+       "reading": "shoes",
+       "meaning": "Schuhe"
+      },
+      {
+       "id": "w_en10_l1_3",
+       "writing": "shirt",
+       "reading": "shirt",
+       "meaning": "Hemd"
+      },
+      {
+       "id": "w_en10_l1_4",
+       "writing": "I wear",
+       "reading": "I wear",
+       "meaning": "ich trage"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "wear",
+       "explanation": "wear heißt Kleidung tragen: I am wearing a shirt."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "These clothes are nice.",
+       "reading": "These clothes are nice.",
+       "en": "Diese Kleidung ist schön.",
+       "word_ids": [
+        "w_en10_l1_1"
+       ]
+      },
+      {
+       "ja": "I want these shoes.",
+       "reading": "I want these shoes.",
+       "en": "Ich möchte diese Schuhe.",
+       "word_ids": [
+        "w_en10_l1_2"
+       ]
+      },
+      {
+       "ja": "I wear a shirt to work.",
+       "reading": "I wear a shirt to work.",
+       "en": "Zur Arbeit trage ich ein Hemd.",
+       "word_ids": [
+        "w_en10_l1_4",
+        "w_en10_l1_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "These shoes ＿ nice.",
+       "options": [
+        "are",
+        "is",
+        "am"
+       ],
+       "en": "Diese Schuhe sind schön."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Do you like the shirt?",
+       "reading": "Do you like the shirt?",
+       "en": "Gefällt dir das Hemd?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Yes, very much.",
+       "reading": "Yes, very much.",
+       "en": "Ja, sehr."
+      }
+     ]
+    },
+    {
+     "id": "en10_l2",
+     "kind": "lesson",
+     "title": "Farben",
+     "words": [
+      {
+       "id": "w_en10_l2_1",
+       "writing": "red",
+       "reading": "red",
+       "meaning": "rot"
+      },
+      {
+       "id": "w_en10_l2_2",
+       "writing": "blue",
+       "reading": "blue",
+       "meaning": "blau"
+      },
+      {
+       "id": "w_en10_l2_3",
+       "writing": "white",
+       "reading": "white",
+       "meaning": "weiß"
+      },
+      {
+       "id": "w_en10_l2_4",
+       "writing": "pretty",
+       "reading": "pretty",
+       "meaning": "hübsch"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Farbe vor dem Nomen",
+       "explanation": "Die Farbe steht vorne und ändert sich nie: two red shoes."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "The red car is new.",
+       "reading": "The red car is new.",
+       "en": "Das rote Auto ist neu.",
+       "word_ids": [
+        "w_en10_l2_1"
+       ]
+      },
+      {
+       "ja": "I have a blue shirt.",
+       "reading": "I have a blue shirt.",
+       "en": "Ich habe ein blaues Hemd.",
+       "word_ids": [
+        "w_en10_l2_2"
+       ]
+      },
+      {
+       "ja": "The white dress is pretty.",
+       "reading": "The white dress is pretty.",
+       "en": "Das weiße Kleid ist hübsch.",
+       "word_ids": [
+        "w_en10_l2_3",
+        "w_en10_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "I have two ＿ shoes.",
+       "options": [
+        "red",
+        "reds",
+        "redder"
+       ],
+       "en": "Ich habe zwei rote Schuhe."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "What colour do you like?",
+       "reading": "What colour do you like?",
+       "en": "Welche Farbe magst du?"
+      },
+      {
+       "speaker": "B",
+       "ja": "I like blue.",
+       "reading": "I like blue.",
+       "en": "Ich mag Blau."
+      }
+     ]
+    },
+    {
+     "id": "en10_r1",
+     "kind": "review",
+     "title": "Wiederholung: Kleidung und Farben",
+     "review_of": [
+      "en10_l1",
+      "en10_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "en11",
+   "order": 11,
+   "title": "Hobbys",
+   "subtitle": "Was machst du gern?",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en11_l1",
+     "kind": "lesson",
+     "title": "Freizeit",
+     "words": [
+      {
+       "id": "w_en11_l1_1",
+       "writing": "music",
+       "reading": "music",
+       "meaning": "Musik"
+      },
+      {
+       "id": "w_en11_l1_2",
+       "writing": "film",
+       "reading": "film",
+       "meaning": "Film"
+      },
+      {
+       "id": "w_en11_l1_3",
+       "writing": "sport",
+       "reading": "sport",
+       "meaning": "Sport"
+      },
+      {
+       "id": "w_en11_l1_4",
+       "writing": "book",
+       "reading": "book",
+       "meaning": "Buch"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "I like plus -ing",
+       "explanation": "I like reading: nach like steht oft die -ing-Form."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "I listen to music.",
+       "reading": "I listen to music.",
+       "en": "Ich höre Musik.",
+       "word_ids": [
+        "w_en11_l1_1"
+       ]
+      },
+      {
+       "ja": "We watch a film.",
+       "reading": "We watch a film.",
+       "en": "Wir sehen einen Film.",
+       "word_ids": [
+        "w_en11_l1_2"
+       ]
+      },
+      {
+       "ja": "I read a book about sport.",
+       "reading": "I read a book about sport.",
+       "en": "Ich lese ein Buch über Sport.",
+       "word_ids": [
+        "w_en11_l1_4",
+        "w_en11_l1_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "I like ＿ books.",
+       "options": [
+        "reading",
+        "read",
+        "reads"
+       ],
+       "en": "Ich lese gern Bücher."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "What do you like?",
+       "reading": "What do you like?",
+       "en": "Was magst du?"
+      },
+      {
+       "speaker": "B",
+       "ja": "I like music.",
+       "reading": "I like music.",
+       "en": "Ich mag Musik."
+      }
+     ]
+    },
+    {
+     "id": "en11_l2",
+     "kind": "lesson",
+     "title": "Zusammen etwas tun",
+     "words": [
+      {
+       "id": "w_en11_l2_1",
+       "writing": "together",
+       "reading": "together",
+       "meaning": "zusammen"
+      },
+      {
+       "id": "w_en11_l2_2",
+       "writing": "let's go",
+       "reading": "let's go",
+       "meaning": "gehen wir"
+      },
+      {
+       "id": "w_en11_l2_3",
+       "writing": "we play",
+       "reading": "we play",
+       "meaning": "wir spielen"
+      },
+      {
+       "id": "w_en11_l2_4",
+       "writing": "okay",
+       "reading": "okay",
+       "meaning": "in Ordnung"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Let's",
+       "explanation": "Let's plus Grundform schlägt etwas vor: let's go."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Let's go together.",
+       "reading": "Let's go together.",
+       "en": "Gehen wir zusammen.",
+       "word_ids": [
+        "w_en11_l2_2",
+        "w_en11_l2_1"
+       ]
+      },
+      {
+       "ja": "On Sunday we play football.",
+       "reading": "On Sunday we play football.",
+       "en": "Am Sonntag spielen wir Fußball.",
+       "word_ids": [
+        "w_en11_l2_3"
+       ]
+      },
+      {
+       "ja": "Okay, let's go.",
+       "reading": "Okay, let's go.",
+       "en": "Okay, gehen wir.",
+       "word_ids": [
+        "w_en11_l2_4",
+        "w_en11_l2_2"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Let's ＿ together.",
+       "options": [
+        "go",
+        "going",
+        "goes"
+       ],
+       "en": "Gehen wir zusammen."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Shall we play today?",
+       "reading": "Shall we play today?",
+       "en": "Spielen wir heute?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Okay.",
+       "reading": "Okay.",
+       "en": "In Ordnung."
+      }
+     ]
+    },
+    {
+     "id": "en11_r1",
+     "kind": "review",
+     "title": "Wiederholung: Hobbys",
+     "review_of": [
+      "en11_l1",
+      "en11_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "en12",
+   "order": 12,
+   "title": "Gesundheit",
+   "subtitle": "Wenn es weh tut",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en12_l1",
+     "kind": "lesson",
+     "title": "Körper",
+     "words": [
+      {
+       "id": "w_en12_l1_1",
+       "writing": "head",
+       "reading": "head",
+       "meaning": "Kopf"
+      },
+      {
+       "id": "w_en12_l1_2",
+       "writing": "stomach",
+       "reading": "stomach",
+       "meaning": "Bauch"
+      },
+      {
+       "id": "w_en12_l1_3",
+       "writing": "throat",
+       "reading": "throat",
+       "meaning": "Hals"
+      },
+      {
+       "id": "w_en12_l1_4",
+       "writing": "hurts",
+       "reading": "hurts",
+       "meaning": "tut weh"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "hurts",
+       "explanation": "Körperteil plus hurts: my head hurts."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "My head hurts.",
+       "reading": "My head hurts.",
+       "en": "Mein Kopf tut weh.",
+       "word_ids": [
+        "w_en12_l1_1",
+        "w_en12_l1_4"
+       ]
+      },
+      {
+       "ja": "My stomach hurts.",
+       "reading": "My stomach hurts.",
+       "en": "Mein Bauch tut weh.",
+       "word_ids": [
+        "w_en12_l1_2",
+        "w_en12_l1_4"
+       ]
+      },
+      {
+       "ja": "My throat hurts.",
+       "reading": "My throat hurts.",
+       "en": "Mein Hals tut weh.",
+       "word_ids": [
+        "w_en12_l1_3",
+        "w_en12_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "My head ＿.",
+       "options": [
+        "hurts",
+        "hurt",
+        "hurting"
+       ],
+       "en": "Mein Kopf tut weh."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "What hurts?",
+       "reading": "What hurts?",
+       "en": "Was tut weh?"
+      },
+      {
+       "speaker": "B",
+       "ja": "My throat.",
+       "reading": "My throat.",
+       "en": "Mein Hals."
+      }
+     ]
+    },
+    {
+     "id": "en12_l2",
+     "kind": "lesson",
+     "title": "Beim Arzt",
+     "words": [
+      {
+       "id": "w_en12_l2_1",
+       "writing": "medicine",
+       "reading": "medicine",
+       "meaning": "Medizin"
+      },
+      {
+       "id": "w_en12_l2_2",
+       "writing": "a cold",
+       "reading": "a cold",
+       "meaning": "eine Erkältung"
+      },
+      {
+       "id": "w_en12_l2_3",
+       "writing": "fever",
+       "reading": "fever",
+       "meaning": "Fieber"
+      },
+      {
+       "id": "w_en12_l2_4",
+       "writing": "I rest",
+       "reading": "I rest",
+       "meaning": "ich ruhe mich aus"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "I have",
+       "explanation": "Krankheiten hat man mit a: I have a cold."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "I have a cold.",
+       "reading": "I have a cold.",
+       "en": "Ich habe eine Erkältung.",
+       "word_ids": [
+        "w_en12_l2_2"
+       ]
+      },
+      {
+       "ja": "I do not have a fever.",
+       "reading": "I do not have a fever.",
+       "en": "Ich habe kein Fieber.",
+       "word_ids": [
+        "w_en12_l2_3"
+       ]
+      },
+      {
+       "ja": "I take medicine and I rest.",
+       "reading": "I take medicine and I rest.",
+       "en": "Ich nehme Medizin und ruhe mich aus.",
+       "word_ids": [
+        "w_en12_l2_1",
+        "w_en12_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "I have ＿ cold.",
+       "options": [
+        "a",
+        "an",
+        "two"
+       ],
+       "en": "Ich habe eine Erkältung."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Do you have a fever?",
+       "reading": "Do you have a fever?",
+       "en": "Hast du Fieber?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, just a cold.",
+       "reading": "No, just a cold.",
+       "en": "Nein, nur eine Erkältung."
+      }
+     ]
+    },
+    {
+     "id": "en12_r1",
+     "kind": "review",
+     "title": "Wiederholung: Gesundheit",
+     "review_of": [
+      "en12_l1",
+      "en12_l2"
+     ]
+    }
+   ]
   }
  ]
 }

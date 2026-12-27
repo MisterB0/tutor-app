@@ -1141,6 +1141,1183 @@
      ]
     }
    ]
+  },
+  {
+   "id": "es7",
+   "order": 7,
+   "title": "Orte und Wege",
+   "subtitle": "Wo ist was?",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es7_l1",
+     "kind": "lesson",
+     "title": "Orte in der Stadt",
+     "words": [
+      {
+       "id": "w_es7_l1_1",
+       "writing": "el baño",
+       "reading": "el baño",
+       "meaning": "die Toilette"
+      },
+      {
+       "id": "w_es7_l1_2",
+       "writing": "la estación",
+       "reading": "la estación",
+       "meaning": "der Bahnhof"
+      },
+      {
+       "id": "w_es7_l1_3",
+       "writing": "el hospital",
+       "reading": "el hospital",
+       "meaning": "das Krankenhaus"
+      },
+      {
+       "id": "w_es7_l1_4",
+       "writing": "dónde",
+       "reading": "dónde",
+       "meaning": "wo"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Estar für den Ort",
+       "explanation": "Wo etwas ist, sagt man mit estar: ¿Dónde está el baño?"
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "¿Dónde está el baño?",
+       "reading": "¿Dónde está el baño?",
+       "en": "Wo ist die Toilette?",
+       "word_ids": [
+        "w_es7_l1_4",
+        "w_es7_l1_1"
+       ]
+      },
+      {
+       "ja": "¿Dónde está la estación?",
+       "reading": "¿Dónde está la estación?",
+       "en": "Wo ist der Bahnhof?",
+       "word_ids": [
+        "w_es7_l1_4",
+        "w_es7_l1_2"
+       ]
+      },
+      {
+       "ja": "El hospital está allí.",
+       "reading": "El hospital está allí.",
+       "en": "Das Krankenhaus ist dort.",
+       "word_ids": [
+        "w_es7_l1_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "¿Dónde ＿ el baño?",
+       "options": [
+        "está",
+        "es",
+        "soy"
+       ],
+       "en": "Wo ist die Toilette?"
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Dónde está el baño?",
+       "reading": "¿Dónde está el baño?",
+       "en": "Wo ist die Toilette?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Está allí.",
+       "reading": "Está allí.",
+       "en": "Sie ist dort."
+      }
+     ]
+    },
+    {
+     "id": "es7_l2",
+     "kind": "lesson",
+     "title": "Wege beschreiben",
+     "words": [
+      {
+       "id": "w_es7_l2_1",
+       "writing": "a la izquierda",
+       "reading": "a la izquierda",
+       "meaning": "links"
+      },
+      {
+       "id": "w_es7_l2_2",
+       "writing": "a la derecha",
+       "reading": "a la derecha",
+       "meaning": "rechts"
+      },
+      {
+       "id": "w_es7_l2_3",
+       "writing": "todo recto",
+       "reading": "todo recto",
+       "meaning": "geradeaus"
+      },
+      {
+       "id": "w_es7_l2_4",
+       "writing": "cerca",
+       "reading": "cerca",
+       "meaning": "in der Nähe"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "a la plus Richtung",
+       "explanation": "a la izquierda heißt „nach links“ oder „links“."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Gire a la izquierda.",
+       "reading": "Gire a la izquierda.",
+       "en": "Biegen Sie links ab.",
+       "word_ids": [
+        "w_es7_l2_1"
+       ]
+      },
+      {
+       "ja": "Está a la derecha.",
+       "reading": "Está a la derecha.",
+       "en": "Es ist rechts.",
+       "word_ids": [
+        "w_es7_l2_2"
+       ]
+      },
+      {
+       "ja": "Siga todo recto, está cerca.",
+       "reading": "Siga todo recto, está cerca.",
+       "en": "Gehen Sie geradeaus, es ist nah.",
+       "word_ids": [
+        "w_es7_l2_3",
+        "w_es7_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Está ＿ la derecha.",
+       "options": [
+        "a",
+        "en",
+        "de"
+       ],
+       "en": "Es ist rechts."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Está lejos?",
+       "reading": "¿Está lejos?",
+       "en": "Ist es weit?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, está cerca.",
+       "reading": "No, está cerca.",
+       "en": "Nein, es ist nah."
+      }
+     ]
+    },
+    {
+     "id": "es7_r1",
+     "kind": "review",
+     "title": "Wiederholung: Orte und Wege",
+     "review_of": [
+      "es7_l1",
+      "es7_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es8",
+   "order": 8,
+   "title": "Zeit und Datum",
+   "subtitle": "Wie spät ist es?",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es8_l1",
+     "kind": "lesson",
+     "title": "Die Uhrzeit",
+     "words": [
+      {
+       "id": "w_es8_l1_1",
+       "writing": "ahora",
+       "reading": "ahora",
+       "meaning": "jetzt"
+      },
+      {
+       "id": "w_es8_l1_2",
+       "writing": "la hora",
+       "reading": "la hora",
+       "meaning": "die Uhrzeit"
+      },
+      {
+       "id": "w_es8_l1_3",
+       "writing": "las dos",
+       "reading": "las dos",
+       "meaning": "zwei Uhr"
+      },
+      {
+       "id": "w_es8_l1_4",
+       "writing": "el minuto",
+       "reading": "el minuto",
+       "meaning": "die Minute"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "La hora",
+       "explanation": "Es la una, aber son las dos, las tres und so weiter."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "¿Qué hora es ahora?",
+       "reading": "¿Qué hora es ahora?",
+       "en": "Wie spät ist es jetzt?",
+       "word_ids": [
+        "w_es8_l1_1"
+       ]
+      },
+      {
+       "ja": "Son las dos.",
+       "reading": "Son las dos.",
+       "en": "Es ist zwei Uhr.",
+       "word_ids": [
+        "w_es8_l1_3"
+       ]
+      },
+      {
+       "ja": "Un minuto, por favor.",
+       "reading": "Un minuto, por favor.",
+       "en": "Eine Minute, bitte.",
+       "word_ids": [
+        "w_es8_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "＿ las dos.",
+       "options": [
+        "Son",
+        "Es",
+        "Está"
+       ],
+       "en": "Es ist zwei Uhr."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Qué hora es?",
+       "reading": "¿Qué hora es?",
+       "en": "Wie spät ist es?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Son las dos.",
+       "reading": "Son las dos.",
+       "en": "Zwei Uhr."
+      }
+     ]
+    },
+    {
+     "id": "es8_l2",
+     "kind": "lesson",
+     "title": "Tage",
+     "words": [
+      {
+       "id": "w_es8_l2_1",
+       "writing": "el lunes",
+       "reading": "el lunes",
+       "meaning": "am Montag"
+      },
+      {
+       "id": "w_es8_l2_2",
+       "writing": "el fin de semana",
+       "reading": "el fin de semana",
+       "meaning": "das Wochenende"
+      },
+      {
+       "id": "w_es8_l2_3",
+       "writing": "ayer",
+       "reading": "ayer",
+       "meaning": "gestern"
+      },
+      {
+       "id": "w_es8_l2_4",
+       "writing": "cuándo",
+       "reading": "cuándo",
+       "meaning": "wann"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "el vor Wochentagen",
+       "explanation": "el lunes heißt „am Montag“, ein am braucht man nicht."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Nos vemos el lunes.",
+       "reading": "Nos vemos el lunes.",
+       "en": "Wir sehen uns am Montag.",
+       "word_ids": [
+        "w_es8_l2_1"
+       ]
+      },
+      {
+       "ja": "¿Qué haces el fin de semana?",
+       "reading": "¿Qué haces el fin de semana?",
+       "en": "Was machst du am Wochenende?",
+       "word_ids": [
+        "w_es8_l2_2"
+       ]
+      },
+      {
+       "ja": "¿Cuándo llegaste?",
+       "reading": "¿Cuándo llegaste?",
+       "en": "Wann bist du angekommen?",
+       "word_ids": [
+        "w_es8_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Nos vemos ＿ lunes.",
+       "options": [
+        "el",
+        "en",
+        "a"
+       ],
+       "en": "Wir sehen uns am Montag."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Cuándo nos vemos?",
+       "reading": "¿Cuándo nos vemos?",
+       "en": "Wann sehen wir uns?"
+      },
+      {
+       "speaker": "B",
+       "ja": "El fin de semana.",
+       "reading": "El fin de semana.",
+       "en": "Am Wochenende."
+      }
+     ]
+    },
+    {
+     "id": "es8_r1",
+     "kind": "review",
+     "title": "Wiederholung: Zeit und Datum",
+     "review_of": [
+      "es8_l1",
+      "es8_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es9",
+   "order": 9,
+   "title": "Wetter",
+   "subtitle": "Sonne, Regen, Schnee",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es9_l1",
+     "kind": "lesson",
+     "title": "Wie ist das Wetter?",
+     "words": [
+      {
+       "id": "w_es9_l1_1",
+       "writing": "el tiempo",
+       "reading": "el tiempo",
+       "meaning": "das Wetter"
+      },
+      {
+       "id": "w_es9_l1_2",
+       "writing": "hace sol",
+       "reading": "hace sol",
+       "meaning": "die Sonne scheint"
+      },
+      {
+       "id": "w_es9_l1_3",
+       "writing": "llueve",
+       "reading": "llueve",
+       "meaning": "es regnet"
+      },
+      {
+       "id": "w_es9_l1_4",
+       "writing": "nieva",
+       "reading": "nieva",
+       "meaning": "es schneit"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Wetter mit hacer",
+       "explanation": "Hace sol, hace frío: beim Wetter steht oft hacer."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "¿Qué tiempo hace hoy?",
+       "reading": "¿Qué tiempo hace hoy?",
+       "en": "Wie ist das Wetter heute?",
+       "word_ids": [
+        "w_es9_l1_1"
+       ]
+      },
+      {
+       "ja": "Hoy hace sol.",
+       "reading": "Hoy hace sol.",
+       "en": "Heute scheint die Sonne.",
+       "word_ids": [
+        "w_es9_l1_2"
+       ]
+      },
+      {
+       "ja": "Aquí llueve mucho y nunca nieva.",
+       "reading": "Aquí llueve mucho y nunca nieva.",
+       "en": "Hier regnet es viel und schneit nie.",
+       "word_ids": [
+        "w_es9_l1_3",
+        "w_es9_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Hoy ＿ sol.",
+       "options": [
+        "hace",
+        "es",
+        "está"
+       ],
+       "en": "Heute scheint die Sonne."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Llueve?",
+       "reading": "¿Llueve?",
+       "en": "Regnet es?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, hace sol.",
+       "reading": "No, hace sol.",
+       "en": "Nein, die Sonne scheint."
+      }
+     ]
+    },
+    {
+     "id": "es9_l2",
+     "kind": "lesson",
+     "title": "Heiß und kalt",
+     "words": [
+      {
+       "id": "w_es9_l2_1",
+       "writing": "calor",
+       "reading": "calor",
+       "meaning": "Hitze"
+      },
+      {
+       "id": "w_es9_l2_2",
+       "writing": "frío",
+       "reading": "frío",
+       "meaning": "Kälte"
+      },
+      {
+       "id": "w_es9_l2_3",
+       "writing": "un poco",
+       "reading": "un poco",
+       "meaning": "ein bisschen"
+      },
+      {
+       "id": "w_es9_l2_4",
+       "writing": "muy",
+       "reading": "muy",
+       "meaning": "sehr"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Tener oder hacer",
+       "explanation": "Hace calor ist das Wetter, tengo calor heißt „mir ist heiß“."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "En verano hace mucho calor.",
+       "reading": "En verano hace mucho calor.",
+       "en": "Im Sommer ist es sehr heiß.",
+       "word_ids": [
+        "w_es9_l2_1"
+       ]
+      },
+      {
+       "ja": "Tengo un poco de frío.",
+       "reading": "Tengo un poco de frío.",
+       "en": "Mir ist ein bisschen kalt.",
+       "word_ids": [
+        "w_es9_l2_3",
+        "w_es9_l2_2"
+       ]
+      },
+      {
+       "ja": "El agua está muy fría.",
+       "reading": "El agua está muy fría.",
+       "en": "Das Wasser ist sehr kalt.",
+       "word_ids": [
+        "w_es9_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Tengo ＿.",
+       "options": [
+        "frío",
+        "fría",
+        "fríos"
+       ],
+       "en": "Mir ist kalt."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Tienes frío?",
+       "reading": "¿Tienes frío?",
+       "en": "Ist dir kalt?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Sí, un poco.",
+       "reading": "Sí, un poco.",
+       "en": "Ja, ein bisschen."
+      }
+     ]
+    },
+    {
+     "id": "es9_r1",
+     "kind": "review",
+     "title": "Wiederholung: Wetter",
+     "review_of": [
+      "es9_l1",
+      "es9_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es10",
+   "order": 10,
+   "title": "Kleidung und Farben",
+   "subtitle": "Anziehen und aussuchen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es10_l1",
+     "kind": "lesson",
+     "title": "Kleidung",
+     "words": [
+      {
+       "id": "w_es10_l1_1",
+       "writing": "la ropa",
+       "reading": "la ropa",
+       "meaning": "die Kleidung"
+      },
+      {
+       "id": "w_es10_l1_2",
+       "writing": "los zapatos",
+       "reading": "los zapatos",
+       "meaning": "die Schuhe"
+      },
+      {
+       "id": "w_es10_l1_3",
+       "writing": "la camisa",
+       "reading": "la camisa",
+       "meaning": "das Hemd"
+      },
+      {
+       "id": "w_es10_l1_4",
+       "writing": "llevo",
+       "reading": "llevo",
+       "meaning": "ich trage"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "llevar",
+       "explanation": "llevar heißt auch „tragen“: llevo una camisa."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Esta ropa es bonita.",
+       "reading": "Esta ropa es bonita.",
+       "en": "Diese Kleidung ist hübsch.",
+       "word_ids": [
+        "w_es10_l1_1"
+       ]
+      },
+      {
+       "ja": "Quiero los zapatos.",
+       "reading": "Quiero los zapatos.",
+       "en": "Ich möchte die Schuhe.",
+       "word_ids": [
+        "w_es10_l1_2"
+       ]
+      },
+      {
+       "ja": "Hoy llevo una camisa.",
+       "reading": "Hoy llevo una camisa.",
+       "en": "Heute trage ich ein Hemd.",
+       "word_ids": [
+        "w_es10_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Hoy ＿ una camisa.",
+       "options": [
+        "llevo",
+        "llevas",
+        "lleva"
+       ],
+       "en": "Heute trage ich ein Hemd."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Te gusta la camisa?",
+       "reading": "¿Te gusta la camisa?",
+       "en": "Gefällt dir das Hemd?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Sí, me gusta mucho.",
+       "reading": "Sí, me gusta mucho.",
+       "en": "Ja, sehr."
+      }
+     ]
+    },
+    {
+     "id": "es10_l2",
+     "kind": "lesson",
+     "title": "Farben",
+     "words": [
+      {
+       "id": "w_es10_l2_1",
+       "writing": "rojo",
+       "reading": "rojo",
+       "meaning": "rot"
+      },
+      {
+       "id": "w_es10_l2_2",
+       "writing": "azul",
+       "reading": "azul",
+       "meaning": "blau"
+      },
+      {
+       "id": "w_es10_l2_3",
+       "writing": "blanco",
+       "reading": "blanco",
+       "meaning": "weiß"
+      },
+      {
+       "id": "w_es10_l2_4",
+       "writing": "bonito",
+       "reading": "bonito",
+       "meaning": "hübsch"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Farbe nach dem Nomen",
+       "explanation": "Die Farbe steht hinten und passt sich an: la camisa roja."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "El coche rojo es nuevo.",
+       "reading": "El coche rojo es nuevo.",
+       "en": "Das rote Auto ist neu.",
+       "word_ids": [
+        "w_es10_l2_1"
+       ]
+      },
+      {
+       "ja": "Llevo una camisa azul.",
+       "reading": "Llevo una camisa azul.",
+       "en": "Ich trage ein blaues Hemd.",
+       "word_ids": [
+        "w_es10_l2_2"
+       ]
+      },
+      {
+       "ja": "El vestido blanco es bonito.",
+       "reading": "El vestido blanco es bonito.",
+       "en": "Das weiße Kleid ist hübsch.",
+       "word_ids": [
+        "w_es10_l2_3",
+        "w_es10_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "La camisa ＿.",
+       "options": [
+        "roja",
+        "rojo",
+        "rojos"
+       ],
+       "en": "Das rote Hemd."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Qué color te gusta?",
+       "reading": "¿Qué color te gusta?",
+       "en": "Welche Farbe magst du?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Me gusta el azul.",
+       "reading": "Me gusta el azul.",
+       "en": "Ich mag Blau."
+      }
+     ]
+    },
+    {
+     "id": "es10_r1",
+     "kind": "review",
+     "title": "Wiederholung: Kleidung und Farben",
+     "review_of": [
+      "es10_l1",
+      "es10_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es11",
+   "order": 11,
+   "title": "Hobbys",
+   "subtitle": "Was machst du gern?",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es11_l1",
+     "kind": "lesson",
+     "title": "Freizeit",
+     "words": [
+      {
+       "id": "w_es11_l1_1",
+       "writing": "la música",
+       "reading": "la música",
+       "meaning": "die Musik"
+      },
+      {
+       "id": "w_es11_l1_2",
+       "writing": "la película",
+       "reading": "la película",
+       "meaning": "der Film"
+      },
+      {
+       "id": "w_es11_l1_3",
+       "writing": "el deporte",
+       "reading": "el deporte",
+       "meaning": "der Sport"
+      },
+      {
+       "id": "w_es11_l1_4",
+       "writing": "el libro",
+       "reading": "el libro",
+       "meaning": "das Buch"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Me gusta",
+       "explanation": "me gusta vor einem Ding, me gustan vor mehreren."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Escucho la música.",
+       "reading": "Escucho la música.",
+       "en": "Ich höre die Musik.",
+       "word_ids": [
+        "w_es11_l1_1"
+       ]
+      },
+      {
+       "ja": "Veo la película.",
+       "reading": "Veo la película.",
+       "en": "Ich sehe den Film.",
+       "word_ids": [
+        "w_es11_l1_2"
+       ]
+      },
+      {
+       "ja": "Leo el libro y hago el deporte.",
+       "reading": "Leo el libro y hago el deporte.",
+       "en": "Ich lese das Buch und treibe Sport.",
+       "word_ids": [
+        "w_es11_l1_4",
+        "w_es11_l1_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Me ＿ los libros.",
+       "options": [
+        "gustan",
+        "gusta",
+        "gusto"
+       ],
+       "en": "Ich mag Bücher."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Qué te gusta?",
+       "reading": "¿Qué te gusta?",
+       "en": "Was magst du?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Me gusta la música.",
+       "reading": "Me gusta la música.",
+       "en": "Ich mag Musik."
+      }
+     ]
+    },
+    {
+     "id": "es11_l2",
+     "kind": "lesson",
+     "title": "Zusammen etwas tun",
+     "words": [
+      {
+       "id": "w_es11_l2_1",
+       "writing": "juntos",
+       "reading": "juntos",
+       "meaning": "zusammen"
+      },
+      {
+       "id": "w_es11_l2_2",
+       "writing": "vamos",
+       "reading": "vamos",
+       "meaning": "gehen wir"
+      },
+      {
+       "id": "w_es11_l2_3",
+       "writing": "jugamos",
+       "reading": "jugamos",
+       "meaning": "wir spielen"
+      },
+      {
+       "id": "w_es11_l2_4",
+       "writing": "vale",
+       "reading": "vale",
+       "meaning": "in Ordnung"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Vorschlagen",
+       "explanation": "¿Vamos? oder ¿Vamos juntos? ist ein einfacher Vorschlag."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "¿Vamos juntos?",
+       "reading": "¿Vamos juntos?",
+       "en": "Gehen wir zusammen?",
+       "word_ids": [
+        "w_es11_l2_2",
+        "w_es11_l2_1"
+       ]
+      },
+      {
+       "ja": "Jugamos al fútbol.",
+       "reading": "Jugamos al fútbol.",
+       "en": "Wir spielen Fußball.",
+       "word_ids": [
+        "w_es11_l2_3"
+       ]
+      },
+      {
+       "ja": "Vale, vamos.",
+       "reading": "Vale, vamos.",
+       "en": "Okay, gehen wir.",
+       "word_ids": [
+        "w_es11_l2_4",
+        "w_es11_l2_2"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "¿Vamos ＿?",
+       "options": [
+        "juntos",
+        "junto",
+        "juntas"
+       ],
+       "en": "Gehen wir zusammen?"
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Jugamos hoy?",
+       "reading": "¿Jugamos hoy?",
+       "en": "Spielen wir heute?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Vale.",
+       "reading": "Vale.",
+       "en": "Okay."
+      }
+     ]
+    },
+    {
+     "id": "es11_r1",
+     "kind": "review",
+     "title": "Wiederholung: Hobbys",
+     "review_of": [
+      "es11_l1",
+      "es11_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es12",
+   "order": 12,
+   "title": "Gesundheit",
+   "subtitle": "Wenn es weh tut",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es12_l1",
+     "kind": "lesson",
+     "title": "Körper",
+     "words": [
+      {
+       "id": "w_es12_l1_1",
+       "writing": "la cabeza",
+       "reading": "la cabeza",
+       "meaning": "der Kopf"
+      },
+      {
+       "id": "w_es12_l1_2",
+       "writing": "el estómago",
+       "reading": "el estómago",
+       "meaning": "der Magen"
+      },
+      {
+       "id": "w_es12_l1_3",
+       "writing": "la garganta",
+       "reading": "la garganta",
+       "meaning": "der Hals"
+      },
+      {
+       "id": "w_es12_l1_4",
+       "writing": "me duele",
+       "reading": "me duele",
+       "meaning": "mir tut weh"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Me duele",
+       "explanation": "me duele la cabeza: wörtlich „mir schmerzt der Kopf“."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Me duele la cabeza.",
+       "reading": "Me duele la cabeza.",
+       "en": "Ich habe Kopfschmerzen.",
+       "word_ids": [
+        "w_es12_l1_4",
+        "w_es12_l1_1"
+       ]
+      },
+      {
+       "ja": "Me duele el estómago.",
+       "reading": "Me duele el estómago.",
+       "en": "Ich habe Magenschmerzen.",
+       "word_ids": [
+        "w_es12_l1_4",
+        "w_es12_l1_2"
+       ]
+      },
+      {
+       "ja": "Me duele la garganta.",
+       "reading": "Me duele la garganta.",
+       "en": "Mir tut der Hals weh.",
+       "word_ids": [
+        "w_es12_l1_4",
+        "w_es12_l1_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Me ＿ la cabeza.",
+       "options": [
+        "duele",
+        "duelo",
+        "duelen"
+       ],
+       "en": "Mir tut der Kopf weh."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Qué te duele?",
+       "reading": "¿Qué te duele?",
+       "en": "Was tut dir weh?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Me duele la garganta.",
+       "reading": "Me duele la garganta.",
+       "en": "Mir tut der Hals weh."
+      }
+     ]
+    },
+    {
+     "id": "es12_l2",
+     "kind": "lesson",
+     "title": "Beim Arzt",
+     "words": [
+      {
+       "id": "w_es12_l2_1",
+       "writing": "la medicina",
+       "reading": "la medicina",
+       "meaning": "die Medizin"
+      },
+      {
+       "id": "w_es12_l2_2",
+       "writing": "un resfriado",
+       "reading": "un resfriado",
+       "meaning": "eine Erkältung"
+      },
+      {
+       "id": "w_es12_l2_3",
+       "writing": "fiebre",
+       "reading": "fiebre",
+       "meaning": "Fieber"
+      },
+      {
+       "id": "w_es12_l2_4",
+       "writing": "descanso",
+       "reading": "descanso",
+       "meaning": "ich ruhe mich aus"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Tener für Krankheiten",
+       "explanation": "tengo fiebre, tengo un resfriado: Krankheiten hat man."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Tengo un resfriado.",
+       "reading": "Tengo un resfriado.",
+       "en": "Ich habe eine Erkältung.",
+       "word_ids": [
+        "w_es12_l2_2"
+       ]
+      },
+      {
+       "ja": "No tengo fiebre.",
+       "reading": "No tengo fiebre.",
+       "en": "Ich habe kein Fieber.",
+       "word_ids": [
+        "w_es12_l2_3"
+       ]
+      },
+      {
+       "ja": "Tomo la medicina y descanso.",
+       "reading": "Tomo la medicina y descanso.",
+       "en": "Ich nehme die Medizin und ruhe mich aus.",
+       "word_ids": [
+        "w_es12_l2_1",
+        "w_es12_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "＿ un resfriado.",
+       "options": [
+        "Tengo",
+        "Soy",
+        "Estoy"
+       ],
+       "en": "Ich habe eine Erkältung."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Tienes fiebre?",
+       "reading": "¿Tienes fiebre?",
+       "en": "Hast du Fieber?"
+      },
+      {
+       "speaker": "B",
+       "ja": "No, es un resfriado.",
+       "reading": "No, es un resfriado.",
+       "en": "Nein, es ist eine Erkältung."
+      }
+     ]
+    },
+    {
+     "id": "es12_r1",
+     "kind": "review",
+     "title": "Wiederholung: Gesundheit",
+     "review_of": [
+      "es12_l1",
+      "es12_l2"
+     ]
+    }
+   ]
   }
  ]
 }

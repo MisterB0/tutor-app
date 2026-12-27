@@ -8,7 +8,7 @@ void main() {
   ) async {
     await KanaStrokes.load();
     final letters = KanaData.forScript(KanaScript.hangul);
-    expect(letters, hasLength(24));
+    expect(letters, hasLength(40));
     for (final letter in letters) {
       final strokes = KanaStrokes.getParsedPaths(letter.char);
       expect(strokes, isNotEmpty, reason: letter.char);
@@ -22,7 +22,7 @@ void main() {
       KanaData.rowsFor(KanaScript.hangul)
           .expand((row) => KanaData.forRow(row.id, KanaScript.hangul))
           .length,
-      24,
+      40,
     );
   });
 }
