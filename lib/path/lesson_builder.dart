@@ -123,8 +123,17 @@ class PathTypeExercise extends PathExercise {
 
   static final RegExp _ignored = RegExp(r"[\s。、！？!?.,'’\-]");
 
-  static String _plain(String text) =>
-      hiraganaToKatakana(text.toLowerCase().replaceAll(_ignored, ''));
+  /// Accents and ¿¡ are not asked of the phone keyboard.
+  static const Map<String, String> _accents = {
+    'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n',
+  };
+
+  static String _plain(String text) => hiraganaToKatakana(
+    text
+        .toLowerCase()
+        .replaceAll(_ignored, '')
+        .replaceAllMapped(RegExp('[áéíóúüñ¿¡]'), (m) => _accents[m[0]] ?? ''),
+  );
 }
 
 class PathListenExercise extends PathExercise {
@@ -605,7 +614,7 @@ abstract final class LessonBuilder {
       PathWord? targetWord;
       for (final word in words) {
         if (word.writing.isEmpty) continue;
-        if (!sentence.ja.contains(word.writing)) continue;
+        if (!_find(word.writing).hasMatch(sentence.ja)) continue;
         if (targetWord == null ||
             _skillPriority(
                   word,
@@ -641,7 +650,7 @@ abstract final class LessonBuilder {
         PathClozeExercise(
           id: '${node.id}_cloze_$index',
           sentence: sentence,
-          display: sentence.ja.replaceFirst(target, '＿＿'),
+          display: sentence.ja.replaceFirst(_find(target), '＿＿'),
           options: List.unmodifiable(all),
           answerIndex: all.indexOf(target),
           wordIds: sentence.wordIds,
@@ -651,6 +660,10 @@ abstract final class LessonBuilder {
     }
     return exercises;
   }
+
+  /// Words are listed lower case, but may start a sentence.
+  static RegExp _find(String word) =>
+      RegExp(RegExp.escape(word), caseSensitive: false);
 
   static List<PathWord> _pool(List<PathWord> words, List<PathWord> knownWords) {
     final seen = <String>{};

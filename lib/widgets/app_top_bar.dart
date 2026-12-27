@@ -1,5 +1,4 @@
 // ignore: deprecated_member_use
-import '../study/learning_language.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
@@ -141,20 +140,6 @@ class AppTopBar extends StatelessWidget {
                         fontSize: 18,
                         height: 1.2,
                         fontWeight: FontWeight.w800,
-                      ),
-                    )
-                  // Only Japanese has a learning path to switch to.
-                  : !LearningLanguage.current.isJapanese
-                  ? Center(
-                      key: const ValueKey('learning-language'),
-                      child: Text(
-                        LearningLanguage.current.nativeName,
-                        style: TextStyle(
-                          color: scheme.onSecondary,
-                          fontSize: 18,
-                          height: 1.2,
-                          fontWeight: FontWeight.w800,
-                        ),
                       ),
                     )
                   : ModeToggle(

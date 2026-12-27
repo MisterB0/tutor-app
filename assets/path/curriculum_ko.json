@@ -1,0 +1,346 @@
+{
+ "_note": "Starter course, not yet checked by a native speaker.",
+ "units": [
+  {
+   "id": "ko1",
+   "order": 1,
+   "title": "Begrüßungen",
+   "subtitle": "Hallo, danke und Tschüss",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "ko1_l1",
+     "kind": "lesson",
+     "title": "Hallo und danke",
+     "words": [
+      {
+       "id": "w_ko1_l1_1",
+       "writing": "안녕하세요",
+       "reading": "annyeonghaseyo",
+       "meaning": "hallo"
+      },
+      {
+       "id": "w_ko1_l1_2",
+       "writing": "감사합니다",
+       "reading": "gamsahamnida",
+       "meaning": "danke"
+      },
+      {
+       "id": "w_ko1_l1_3",
+       "writing": "네",
+       "reading": "ne",
+       "meaning": "ja"
+      },
+      {
+       "id": "w_ko1_l1_4",
+       "writing": "아니요",
+       "reading": "aniyo",
+       "meaning": "nein"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Ein Gruß für jede Tageszeit",
+       "explanation": "안녕하세요 passt morgens, mittags und abends. Unter guten Freunden sagt man nur 안녕."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "안녕하세요.",
+       "reading": "annyeonghaseyo",
+       "en": "Hallo.",
+       "word_ids": [
+        "w_ko1_l1_1"
+       ]
+      },
+      {
+       "ja": "감사합니다.",
+       "reading": "gamsahamnida",
+       "en": "Danke.",
+       "word_ids": [
+        "w_ko1_l1_2"
+       ]
+      },
+      {
+       "ja": "네, 감사합니다.",
+       "reading": "ne, gamsahamnida",
+       "en": "Ja, danke.",
+       "word_ids": [
+        "w_ko1_l1_2",
+        "w_ko1_l1_3"
+       ]
+      },
+      {
+       "ja": "아니요, 감사합니다.",
+       "reading": "aniyo, gamsahamnida",
+       "en": "Nein, danke.",
+       "word_ids": [
+        "w_ko1_l1_2",
+        "w_ko1_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "감사＿니다.",
+       "options": [
+        "합",
+        "함",
+        "한"
+       ],
+       "en": "Danke."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "안녕하세요.",
+       "reading": "annyeonghaseyo",
+       "en": "Hallo."
+      },
+      {
+       "speaker": "B",
+       "ja": "네, 안녕하세요.",
+       "reading": "ne, annyeonghaseyo",
+       "en": "Ja, hallo."
+      }
+     ]
+    },
+    {
+     "id": "ko1_l2",
+     "kind": "lesson",
+     "title": "Tschüss sagen",
+     "words": [
+      {
+       "id": "w_ko1_l2_1",
+       "writing": "안녕히 가세요",
+       "reading": "annyeonghi gaseyo",
+       "meaning": "auf Wiedersehen (zu jemandem, der geht)"
+      },
+      {
+       "id": "w_ko1_l2_2",
+       "writing": "안녕히 계세요",
+       "reading": "annyeonghi gyeseyo",
+       "meaning": "auf Wiedersehen (zu jemandem, der bleibt)"
+      },
+      {
+       "id": "w_ko1_l2_3",
+       "writing": "죄송합니다",
+       "reading": "joesonghamnida",
+       "meaning": "Entschuldigung"
+      },
+      {
+       "id": "w_ko1_l2_4",
+       "writing": "괜찮아요",
+       "reading": "gwaenchanayo",
+       "meaning": "schon gut"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Wer geht, wer bleibt",
+       "explanation": "Zum Gehenden sagst du 안녕히 가세요, zum Bleibenden 안녕히 계세요."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "안녕히 가세요.",
+       "reading": "annyeonghi gaseyo",
+       "en": "Auf Wiedersehen, komm gut heim.",
+       "word_ids": [
+        "w_ko1_l2_1"
+       ]
+      },
+      {
+       "ja": "안녕히 계세요.",
+       "reading": "annyeonghi gyeseyo",
+       "en": "Auf Wiedersehen, mach es gut.",
+       "word_ids": [
+        "w_ko1_l2_2"
+       ]
+      },
+      {
+       "ja": "죄송합니다.",
+       "reading": "joesonghamnida",
+       "en": "Es tut mir leid.",
+       "word_ids": [
+        "w_ko1_l2_3"
+       ]
+      },
+      {
+       "ja": "괜찮아요.",
+       "reading": "gwaenchanayo",
+       "en": "Schon gut.",
+       "word_ids": [
+        "w_ko1_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "안녕히 ＿세요.",
+       "options": [
+        "가",
+        "갈",
+        "간"
+       ],
+       "en": "Auf Wiedersehen, komm gut heim."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "죄송합니다.",
+       "reading": "joesonghamnida",
+       "en": "Es tut mir leid."
+      },
+      {
+       "speaker": "B",
+       "ja": "괜찮아요.",
+       "reading": "gwaenchanayo",
+       "en": "Schon gut."
+      }
+     ]
+    },
+    {
+     "id": "ko1_r1",
+     "kind": "review",
+     "title": "Wiederholung: Begrüßungen",
+     "review_of": [
+      "ko1_l1",
+      "ko1_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ko2",
+   "order": 2,
+   "title": "Sich vorstellen",
+   "subtitle": "Ich bin …",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "ko2_l1",
+     "kind": "lesson",
+     "title": "Wer bist du?",
+     "words": [
+      {
+       "id": "w_ko2_l1_1",
+       "writing": "저",
+       "reading": "jeo",
+       "meaning": "ich (höflich)"
+      },
+      {
+       "id": "w_ko2_l1_2",
+       "writing": "이름",
+       "reading": "ireum",
+       "meaning": "Name"
+      },
+      {
+       "id": "w_ko2_l1_3",
+       "writing": "학생",
+       "reading": "haksaeng",
+       "meaning": "Schüler, Student"
+      },
+      {
+       "id": "w_ko2_l1_4",
+       "writing": "선생님",
+       "reading": "seonsaengnim",
+       "meaning": "Lehrer"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "은 oder 는",
+       "explanation": "Das Thema bekommt 는 nach einem Vokal (저는) und 은 nach einem Konsonanten (이름은)."
+      },
+      {
+       "title": "이에요 und 예요",
+       "explanation": "„Ist“ heißt 이에요 nach einem Konsonanten und 예요 nach einem Vokal."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "저는 학생이에요.",
+       "reading": "jeoneun haksaengieyo",
+       "en": "Ich bin Student.",
+       "word_ids": [
+        "w_ko2_l1_1",
+        "w_ko2_l1_3"
+       ]
+      },
+      {
+       "ja": "저는 선생님이에요.",
+       "reading": "jeoneun seonsaengnimieyo",
+       "en": "Ich bin Lehrer.",
+       "word_ids": [
+        "w_ko2_l1_1",
+        "w_ko2_l1_4"
+       ]
+      },
+      {
+       "ja": "이름은 미나예요.",
+       "reading": "ireumeun minayeyo",
+       "en": "Der Name ist Mina.",
+       "word_ids": [
+        "w_ko2_l1_2"
+       ]
+      },
+      {
+       "ja": "선생님, 저는 민수예요.",
+       "reading": "seonsaengnim, jeoneun minsuyeyo",
+       "en": "Herr Lehrer, ich bin Minsu.",
+       "word_ids": [
+        "w_ko2_l1_1",
+        "w_ko2_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "저＿ 학생이에요.",
+       "options": [
+        "는",
+        "은",
+        "을"
+       ],
+       "en": "Ich bin Student."
+      },
+      {
+       "prompt": "이름＿ 미나예요.",
+       "options": [
+        "은",
+        "는",
+        "를"
+       ],
+       "en": "Der Name ist Mina."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "안녕하세요, 저는 미나예요.",
+       "reading": "annyeonghaseyo, jeoneun minayeyo",
+       "en": "Hallo, ich bin Mina."
+      },
+      {
+       "speaker": "B",
+       "ja": "저는 민수예요.",
+       "reading": "jeoneun minsuyeyo",
+       "en": "Ich bin Minsu."
+      }
+     ]
+    },
+    {
+     "id": "ko2_r1",
+     "kind": "review",
+     "title": "Wiederholung: Sich vorstellen",
+     "review_of": [
+      "ko2_l1"
+     ]
+    }
+   ]
+  }
+ ]
+}

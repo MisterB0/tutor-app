@@ -367,10 +367,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         await store.dropPathContent();
         await store.setSetting('path_content_language', contentLanguage);
       }
-      // The path teaches Japanese only.
-      _writtenCurriculum = LearningLanguage.current.isJapanese
-          ? await _loadPathCurriculum(contentLanguage)
-          : null;
+      _writtenCurriculum = await _loadPathCurriculum(contentLanguage);
       final pathCurriculum = _writtenCurriculum == null
           ? null
           : pacePath(
@@ -426,9 +423,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       setState(() {
         _store = store;
         _learnerProfile = loadedProfile;
-        _homeMode = LearningLanguage.current.isJapanese
-            ? pathPreferences.homeMode
-            : HomeMode.chat;
+        _homeMode = pathPreferences.homeMode;
         _pathPreferences = pathPreferences;
         _pathCurriculum = pathCurriculum;
         _pathSnapshot = pathSnapshot;
@@ -469,7 +464,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       // Attach the learner's vocabulary snapshot before preloading the model so
       // initial inference already has context on known and due items.
       await _coordinator.syncChatPrompt();
-      if (pathCurriculum != null) {
+      // The model only writes extra Japanese lesson text.
+      if (pathCurriculum != null && LearningLanguage.current.isJapanese) {
         await _startLessonRunner(store, pathCurriculum);
       }
       // Let the first frames render before the heavy model load starts.
@@ -512,7 +508,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
 
   Future<PathCurriculum?> _loadPathCurriculum(String language) async {
     try {
-      return await Curriculum.load(language);
+      return await Curriculum.load(
+        language,
+        learning: LearningLanguage.current,
+      );
     } catch (_) {
       return null;
     }
@@ -574,7 +573,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       }
       await _refreshPath();
       if (!mounted || _homeMode != HomeMode.path) return;
-      if (!_pathPreferences.placementDone) {
+      if (_needsPlacement) {
         setState(() {
           _returnToPathAfterTool = true;
           _activeTool = 'Placement';
@@ -585,6 +584,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _maybeShowModelSetupPrompt();
     }
   }
+
+  /// The placement test is Japanese; other courses start at the beginning.
+  bool get _needsPlacement =>
+      LearningLanguage.current.isJapanese && !_pathPreferences.placementDone;
 
   PathNode? _activeLessonNode;
 
@@ -706,9 +709,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _showMenu = false;
       _homeMode = HomeMode.path;
       _navDirection = 1;
-      _returnToPathAfterTool = true;
-      _activeTool = 'Placement';
-      _useQuickPlacement = false;
+      if (LearningLanguage.current.isJapanese) {
+        _returnToPathAfterTool = true;
+        _activeTool = 'Placement';
+        _useQuickPlacement = false;
+      }
     });
     await _refreshPath();
   }

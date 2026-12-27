@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../study/learning_language.dart';
 import 'lesson_validator.dart';
 import 'path_models.dart';
 
@@ -16,9 +17,20 @@ abstract final class Curriculum {
   /// This file holds, per language, what each of those texts is in it.
   static const String textsPath = 'assets/path/curriculum_l10n.json';
 
+  /// The course of [learning]; the Japanese one is [assetPath], the others
+  /// are shorter starter courses beside it.
+  static String assetFor(LearningLanguage learning) => learning.isJapanese
+      ? assetPath
+      : 'assets/path/curriculum_${learning.code}.json';
+
   /// [language] is `de` or `en`.
-  static Future<PathCurriculum> load(String language) async {
-    final raw = await rootBundle.loadString(assetPath);
+  static Future<PathCurriculum> load(
+    String language, {
+    LearningLanguage learning = LearningLanguage.japanese,
+  }) async {
+    // The English course explains in German only.
+    if (learning == LearningLanguage.english) language = 'de';
+    final raw = await rootBundle.loadString(assetFor(learning));
     final texts = jsonDecode(await rootBundle.loadString(textsPath)) as Map;
     return parse(
       raw,

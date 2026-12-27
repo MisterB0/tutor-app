@@ -1,0 +1,343 @@
+{
+ "_note": "Starter course, not yet checked by a native speaker.",
+ "units": [
+  {
+   "id": "es1",
+   "order": 1,
+   "title": "Begrüßungen",
+   "subtitle": "Hallo, danke und Tschüss",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es1_l1",
+     "kind": "lesson",
+     "title": "Hallo und danke",
+     "words": [
+      {
+       "id": "w_es1_l1_1",
+       "writing": "hola",
+       "reading": "hola",
+       "meaning": "hallo"
+      },
+      {
+       "id": "w_es1_l1_2",
+       "writing": "gracias",
+       "reading": "gracias",
+       "meaning": "danke"
+      },
+      {
+       "id": "w_es1_l1_3",
+       "writing": "buenos días",
+       "reading": "buenos días",
+       "meaning": "guten Morgen"
+      },
+      {
+       "id": "w_es1_l1_4",
+       "writing": "por favor",
+       "reading": "por favor",
+       "meaning": "bitte"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Die Tageszeit",
+       "explanation": "Bis zum Mittag heißt es „buenos días“, danach „buenas tardes“ und nachts „buenas noches“."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "hola, Ana.",
+       "reading": "hola, Ana.",
+       "en": "Hallo, Ana.",
+       "word_ids": [
+        "w_es1_l1_1"
+       ]
+      },
+      {
+       "ja": "muchas gracias.",
+       "reading": "muchas gracias.",
+       "en": "Vielen Dank.",
+       "word_ids": [
+        "w_es1_l1_2"
+       ]
+      },
+      {
+       "ja": "buenos días, Luis.",
+       "reading": "buenos días, Luis.",
+       "en": "Guten Morgen, Luis.",
+       "word_ids": [
+        "w_es1_l1_3"
+       ]
+      },
+      {
+       "ja": "un café, por favor.",
+       "reading": "un café, por favor.",
+       "en": "Einen Kaffee, bitte.",
+       "word_ids": [
+        "w_es1_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "buen＿ días.",
+       "options": [
+        "os",
+        "as",
+        "o"
+       ],
+       "en": "Guten Morgen."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "hola, buenos días.",
+       "reading": "hola, buenos días.",
+       "en": "Hallo, guten Morgen."
+      },
+      {
+       "speaker": "B",
+       "ja": "buenos días.",
+       "reading": "buenos días.",
+       "en": "Guten Morgen."
+      }
+     ]
+    },
+    {
+     "id": "es1_l2",
+     "kind": "lesson",
+     "title": "Tschüss sagen",
+     "words": [
+      {
+       "id": "w_es1_l2_1",
+       "writing": "adiós",
+       "reading": "adiós",
+       "meaning": "auf Wiedersehen"
+      },
+      {
+       "id": "w_es1_l2_2",
+       "writing": "hasta luego",
+       "reading": "hasta luego",
+       "meaning": "bis später"
+      },
+      {
+       "id": "w_es1_l2_3",
+       "writing": "perdón",
+       "reading": "perdón",
+       "meaning": "Entschuldigung"
+      },
+      {
+       "id": "w_es1_l2_4",
+       "writing": "de nada",
+       "reading": "de nada",
+       "meaning": "gern geschehen"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Bis wann?",
+       "explanation": "„Hasta“ heißt „bis“: hasta luego, hasta mañana."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "adiós, Ana.",
+       "reading": "adiós, Ana.",
+       "en": "Tschüss, Ana.",
+       "word_ids": [
+        "w_es1_l2_1"
+       ]
+      },
+      {
+       "ja": "hasta luego, Luis.",
+       "reading": "hasta luego, Luis.",
+       "en": "Bis später, Luis.",
+       "word_ids": [
+        "w_es1_l2_2"
+       ]
+      },
+      {
+       "ja": "perdón, señora.",
+       "reading": "perdón, señora.",
+       "en": "Entschuldigen Sie.",
+       "word_ids": [
+        "w_es1_l2_3"
+       ]
+      },
+      {
+       "ja": "de nada, Ana.",
+       "reading": "de nada, Ana.",
+       "en": "Gern geschehen, Ana.",
+       "word_ids": [
+        "w_es1_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "hasta ＿.",
+       "options": [
+        "luego",
+        "lugar",
+        "largo"
+       ],
+       "en": "Bis später."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "gracias.",
+       "reading": "gracias.",
+       "en": "Danke."
+      },
+      {
+       "speaker": "B",
+       "ja": "de nada.",
+       "reading": "de nada.",
+       "en": "Gern geschehen."
+      }
+     ]
+    },
+    {
+     "id": "es1_r1",
+     "kind": "review",
+     "title": "Wiederholung: Begrüßungen",
+     "review_of": [
+      "es1_l1",
+      "es1_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es2",
+   "order": 2,
+   "title": "Sich vorstellen",
+   "subtitle": "Ich bin …",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es2_l1",
+     "kind": "lesson",
+     "title": "Wer bist du?",
+     "words": [
+      {
+       "id": "w_es2_l1_1",
+       "writing": "soy",
+       "reading": "soy",
+       "meaning": "ich bin"
+      },
+      {
+       "id": "w_es2_l1_2",
+       "writing": "me llamo",
+       "reading": "me llamo",
+       "meaning": "ich heiße"
+      },
+      {
+       "id": "w_es2_l1_3",
+       "writing": "estudiante",
+       "reading": "estudiante",
+       "meaning": "Schüler, Student"
+      },
+      {
+       "id": "w_es2_l1_4",
+       "writing": "de",
+       "reading": "de",
+       "meaning": "aus, von"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Ohne „ich“",
+       "explanation": "Die Verbform sagt schon, wer gemeint ist. „Yo“ braucht man nur zur Betonung."
+      },
+      {
+       "title": "Ser für Herkunft und Beruf",
+       "explanation": "Wer oder was man ist, steht mit „ser“: soy, eres, es."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "soy Ana.",
+       "reading": "soy Ana.",
+       "en": "Ich bin Ana.",
+       "word_ids": [
+        "w_es2_l1_1"
+       ]
+      },
+      {
+       "ja": "me llamo Luis.",
+       "reading": "me llamo Luis.",
+       "en": "Ich heiße Luis.",
+       "word_ids": [
+        "w_es2_l1_2"
+       ]
+      },
+      {
+       "ja": "soy estudiante.",
+       "reading": "soy estudiante.",
+       "en": "Ich bin Student.",
+       "word_ids": [
+        "w_es2_l1_1",
+        "w_es2_l1_3"
+       ]
+      },
+      {
+       "ja": "soy de Alemania.",
+       "reading": "soy de Alemania.",
+       "en": "Ich bin aus Deutschland.",
+       "word_ids": [
+        "w_es2_l1_1",
+        "w_es2_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "yo ＿ estudiante.",
+       "options": [
+        "soy",
+        "eres",
+        "es"
+       ],
+       "en": "Ich bin Student."
+      },
+      {
+       "prompt": "me ＿ Luis.",
+       "options": [
+        "llamo",
+        "llama",
+        "llamas"
+       ],
+       "en": "Ich heiße Luis."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "hola, me llamo Ana.",
+       "reading": "hola, me llamo Ana.",
+       "en": "Hallo, ich heiße Ana."
+      },
+      {
+       "speaker": "B",
+       "ja": "soy Luis.",
+       "reading": "soy Luis.",
+       "en": "Ich bin Luis."
+      }
+     ]
+    },
+    {
+     "id": "es2_r1",
+     "kind": "review",
+     "title": "Wiederholung: Sich vorstellen",
+     "review_of": [
+      "es2_l1"
+     ]
+    }
+   ]
+  }
+ ]
+}

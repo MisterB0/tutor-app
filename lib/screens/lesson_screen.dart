@@ -18,6 +18,7 @@ import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/answer_sound.dart';
 import '../util/haptics.dart';
+import '../study/learning_language.dart';
 import '../util/japanese_tts.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/feedback_bar.dart';
@@ -433,10 +434,11 @@ class _LessonScreenState extends State<LessonScreen> {
         onClose: () => unawaited(_handleCloseRequested()),
         title: _activeNode.title,
         stepKey: ValueKey('step_${_currentIndex}_${exercise.id}'),
-        showRomaji: _showRomaji,
-        onRomajiToggle: _toggleRomaji,
+        // Only Japanese and Korean have a second way of writing.
+        showRomaji: _hasRomanization ? _showRomaji : null,
+        onRomajiToggle: _hasRomanization ? _toggleRomaji : null,
         headerChips: [
-          FilterChip(
+          if (LearningLanguage.current.isJapanese) FilterChip(
             label: const Text('漢字'),
             selected: Furigana.enabled,
             showCheckmark: false,
@@ -531,6 +533,10 @@ class _LessonScreenState extends State<LessonScreen> {
     };
   }
 
+  static bool get _hasRomanization =>
+      LearningLanguage.current.isJapanese ||
+      LearningLanguage.current == LearningLanguage.korean;
+
   String _romajiForWord(PathWord word) {
     final source = word.reading.isNotEmpty && word.reading != word.writing
         ? word.reading
@@ -601,7 +607,11 @@ class _LessonScreenState extends State<LessonScreen> {
     String? optionText,
   }) {
     if (_answered) return;
-    if (optionText != null && JapaneseTts.containsJapanese(optionText)) {
+    // Only options in the learned language are read out.
+    final inTarget = LearningLanguage.current.isJapanese
+        ? JapaneseTts.containsJapanese(optionText ?? '')
+        : exercise is! PathChoiceExercise || !exercise.japanesePrompt;
+    if (optionText != null && inTarget) {
       unawaited(JapaneseTts.instance.speak(optionText));
     }
     final isCorrect = index == answerIndex;
@@ -867,22 +877,20 @@ class _LessonScreenState extends State<LessonScreen> {
                                     ),
                                   ),
                                 ],
+                                // Under the word, so long ones keep the width.
+                                const SizedBox(height: 4),
+                                Text(
+                                  word.meaning,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: x.ink,
+                                    fontSize: 15,
+                                    height: 1.3,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ],
-                            ),
-                          ),
-                          const SizedBox(width: ExpressiveMetrics.spacingM),
-                          Expanded(
-                            child: Text(
-                              word.meaning,
-                              textAlign: TextAlign.right,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: x.ink,
-                                fontSize: 15,
-                                height: 1.3,
-                                fontWeight: FontWeight.w700,
-                              ),
                             ),
                           ),
                           const SizedBox(width: ExpressiveMetrics.spacingS),
@@ -905,7 +913,11 @@ class _LessonScreenState extends State<LessonScreen> {
           children: [
             _buildExerciseHeader(
               context,
-              context.l10n.t('Type it in Japanese'),
+              context.l10n.t(
+                LearningLanguage.current.isJapanese
+                    ? 'Type it in Japanese'
+                    : 'Type it in the new language',
+              ),
               text: word.meaning,
               detail: context.l10n.t('Kana or romaji both work.'),
             ),
@@ -1039,7 +1051,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   IconButton.filled(
                     onPressed: () =>
                         unawaited(JapaneseTts.instance.speak(word.writing)),
-                    tooltip: context.l10n.t('Pronounce in Japanese'),
+                    tooltip: context.l10n.t('Pronounce'),
                     icon: const Icon(Icons.volume_up_rounded, size: 44),
                     style: IconButton.styleFrom(
                       fixedSize: const Size(96, 96),
