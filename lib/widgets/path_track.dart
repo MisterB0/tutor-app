@@ -1,4 +1,7 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -57,7 +60,12 @@ class PathTrack extends StatelessWidget {
                     painter: _ConnectorPainter(
                       width: width,
                       nodes: nodes,
-                      doneColor: scheme.secondary,
+                      // The finished way is a light that runs down the path.
+                      doneColors: [
+                        scheme.primary,
+                        scheme.secondary,
+                        context.x.accent,
+                      ],
                       trackColor: scheme.outlineVariant.withValues(alpha: 0.6),
                     ),
                   ),
@@ -100,18 +108,26 @@ class _ConnectorPainter extends CustomPainter {
   const _ConnectorPainter({
     required this.width,
     required this.nodes,
-    required this.doneColor,
+    required this.doneColors,
     required this.trackColor,
   });
 
   final double width;
   final List<PathNodeSnapshot> nodes;
-  final Color doneColor;
+  final List<Color> doneColors;
   final Color trackColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (nodes.length < 2) return;
+    // One gradient over a screen's worth of path, mirrored so it never jumps.
+    final light = ui.Gradient.linear(
+      Offset.zero,
+      const Offset(0, PathTrack.rowHeight * 3),
+      doneColors,
+      const [0, 0.5, 1],
+      TileMode.mirror,
+    );
     for (var index = 0; index < nodes.length - 1; index++) {
       final start = PathTrack.centreFor(index, width);
       final end = PathTrack.centreFor(index + 1, width);
@@ -119,7 +135,12 @@ class _ConnectorPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 5
         ..strokeCap = StrokeCap.round
-        ..color = nodes[index].isDone ? doneColor : trackColor;
+        ..color = trackColor;
+      if (nodes[index].isDone) {
+        paint
+          ..color = doneColors.first
+          ..shader = light;
+      }
 
       final path = Path()..moveTo(start.dx, start.dy);
       const steps = 26;
@@ -139,7 +160,7 @@ class _ConnectorPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ConnectorPainter old) =>
       old.width != width ||
-      old.doneColor != doneColor ||
+      !listEquals(old.doneColors, doneColors) ||
       old.trackColor != trackColor ||
       old.nodes.length != nodes.length ||
       old.nodes.indexed.any(

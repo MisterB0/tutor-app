@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import 'figma_asset.dart';
 import 'model_picker.dart';
+import 'thinking_light.dart';
 
 /// Height of the bottom composer pill for the current input state.
 ///
@@ -128,6 +129,16 @@ class BottomMorph extends StatelessWidget {
             ),
           ),
         AnimatedPositioned(
+          key: const ValueKey('bottom-light'),
+          duration: morphDuration,
+          curve: Curves.easeInOutCubic,
+          left: 20,
+          right: 20,
+          bottom: 18,
+          height: inputHeight,
+          child: ThinkingLight(active: isGenerating && !isMenu),
+        ),
+        AnimatedPositioned(
           key: const ValueKey('bottom-pill'),
           duration: morphDuration,
           curve: Curves.easeInOutCubic,
@@ -137,21 +148,13 @@ class BottomMorph extends StatelessWidget {
           height: isMenu ? 45 : inputHeight,
           child: GestureDetector(
             onTap: isMenu ? onOpenSettings : null,
-            child: AnimatedContainer(
-              // Only the light around the pill fades in while the model answers.
-              duration: morphDuration,
+            child: DecoratedBox(
+              // The pill's colour and radius never change; only its position
+              // and height animate. A plain box avoids an extra implicit
+              // animation and a per-frame rounded clip.
               decoration: BoxDecoration(
                 color: scheme.secondary,
                 borderRadius: BorderRadius.circular(33),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.x.accent.withValues(
-                      alpha: isGenerating && !isMenu ? 0.8 : 0,
-                    ),
-                    blurRadius: 26,
-                    spreadRadius: 2,
-                  ),
-                ],
               ),
               child: AnimatedSwitcher(
                 duration: quickDuration,

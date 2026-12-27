@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
+import 'wheel_picker.dart';
 
 /// The daily notifications, each with its own switch and time.
 enum ReminderKind { due, streak, goal }
@@ -171,10 +172,7 @@ class _ReminderCardState extends State<ReminderCard> {
                 title: Text(context.l10n.t('Reminder time')),
                 trailing: Text(_time.format(context)),
                 onTap: () async {
-                  final picked = await showTimePicker(
-                    context: context,
-                    initialTime: _time,
-                  );
+                  final picked = await pickTime(context, _time);
                   if (picked != null && mounted) await _save(true, picked);
                 },
               ),

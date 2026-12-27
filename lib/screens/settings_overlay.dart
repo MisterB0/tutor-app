@@ -19,6 +19,7 @@ import '../widgets/expressive_components.dart';
 import '../widgets/external_api_form.dart';
 import '../widgets/figma_asset.dart';
 import '../widgets/language_picker.dart';
+import '../widgets/wheel_picker.dart';
 
 class SettingsOverlay extends StatefulWidget {
   const SettingsOverlay({
@@ -1518,10 +1519,7 @@ class _ReminderRowsState extends State<_ReminderRows> {
                 trailing: _ActionPill(
                   label: _time.format(context),
                   onTap: () async {
-                    final picked = await showTimePicker(
-                      context: context,
-                      initialTime: _time,
-                    );
+                    final picked = await pickTime(context, _time);
                     if (picked != null && mounted) {
                       await _save(enabled: true, time: picked);
                     }

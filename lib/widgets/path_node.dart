@@ -64,6 +64,8 @@ class PathNodeButton extends StatelessWidget {
               )
             : _nodeCircle(
                 context,
+                // A finished node grows into its own soft shape.
+                shape: _doneShape(node.id),
                 background: scheme.primary,
                 foreground: scheme.onPrimary,
                 icon: _iconFor(node.kind, scheme.onPrimary),
@@ -205,6 +207,7 @@ class PathNodeButton extends StatelessWidget {
     IconData? badgeIcon,
     Color? badgeColor,
     Color? badgeForeground,
+    OutlinedBorder shape = const CircleBorder(),
   }) {
     final scheme = context.scheme;
     return SizedBox(
@@ -257,12 +260,13 @@ class PathNodeButton extends StatelessWidget {
             curve: Curves.easeOutCubic,
             width: size,
             height: size,
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: background,
-              shape: BoxShape.circle,
-              border: border == null
-                  ? null
-                  : Border.all(color: border, width: 1.5),
+              shape: shape.copyWith(
+                side: border == null
+                    ? BorderSide.none
+                    : BorderSide(color: border, width: 1.5),
+              ),
             ),
             alignment: Alignment.center,
             child: icon,
@@ -310,6 +314,17 @@ class PathNodeButton extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  /// The same node always gets the same shape.
+  static OutlinedBorder _doneShape(String id) {
+    final seed = id.codeUnits.fold(0, (sum, unit) => sum + unit);
+    return StarBorder(
+      points: const [4.0, 6.0, 8.0, 10.0][seed % 4],
+      innerRadiusRatio: const [0.78, 0.84, 0.88, 0.9][seed % 4],
+      pointRounding: 0.6,
+      valleyRounding: 0.4,
     );
   }
 
