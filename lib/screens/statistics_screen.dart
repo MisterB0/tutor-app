@@ -7,6 +7,8 @@ import '../path/path_progress.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../widgets/app_top_bar.dart';
+import '../data/local_learning_store.dart';
+import '../widgets/progress_card.dart';
 
 /// What has been learned on the path so far, opened from the menu.
 class StatisticsScreen extends StatelessWidget {
@@ -14,12 +16,12 @@ class StatisticsScreen extends StatelessWidget {
     required this.curriculum,
     required this.snapshot,
     required this.onClose,
-    this.progress,
+    this.store,
     super.key,
   });
 
-  /// Level and badges, shown first.
-  final Widget? progress;
+  /// For points, goal and badges; null until storage is open.
+  final LocalLearningStore? store;
 
   /// Both null until the path has been loaded.
   final PathCurriculum? curriculum;
@@ -31,6 +33,7 @@ class StatisticsScreen extends StatelessWidget {
     final l10n = context.l10n;
     final curriculum = this.curriculum;
     final snapshot = this.snapshot;
+    final store = this.store;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -43,11 +46,8 @@ class StatisticsScreen extends StatelessWidget {
               ExpressiveMetrics.spacingXL,
             ),
             children: [
-              if (progress case final progress?) ...[
-                progress,
-                const SizedBox(height: ExpressiveMetrics.spacingM),
-              ],
-              _WeeklyStatsCard(snapshot: snapshot),
+              if (store != null)
+                ProgressCard(store: store, stats: _stats(l10n, snapshot)),
               if (snapshot.attempts.isNotEmpty) ...[
                 const SizedBox(height: ExpressiveMetrics.spacingM),
                 _AttemptHistoryCard(
@@ -76,107 +76,32 @@ String _formatStudyTime(int seconds) {
   return rest == 0 ? '${hours}h' : '${hours}h ${rest}m';
 }
 
-class _WeeklyStatsCard extends StatelessWidget {
-  const _WeeklyStatsCard({required this.snapshot});
-
-  final PathSnapshot snapshot;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.scheme;
-    final x = ExpressiveColors.of(context);
-    final l10n = context.l10n;
-    final trend = snapshot.accuracyTrend;
-    final trendIcon = trend > 0
+List<Stat> _stats(AppLocalizations l10n, PathSnapshot snapshot) => [
+  (
+    icon: Icons.star_rounded,
+    value: '${snapshot.wordsMasteredThisWeek}',
+    label: l10n.t('words this week'),
+  ),
+  (
+    icon: snapshot.accuracyTrend > 0
         ? Icons.trending_up_rounded
-        : trend < 0
+        : snapshot.accuracyTrend < 0
         ? Icons.trending_down_rounded
-        : Icons.trending_flat_rounded;
-    final trendColor = trend > 0
-        ? x.success
-        : trend < 0
-        ? x.error
-        : scheme.onSurfaceVariant;
-
-    Widget statRow({
-      required IconData icon,
-      required Color color,
-      required String text,
-      Widget? trailing,
-    }) => Padding(
-      padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingS),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 18),
-          const SizedBox(width: ExpressiveMetrics.spacingS),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: x.ink,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          ?trailing,
-        ],
-      ),
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
-      decoration: BoxDecoration(
-        color: x.tile,
-        borderRadius: ExpressiveMetrics.borderRadiusL,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.t('This week'),
-            style: TextStyle(
-              color: x.ink,
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: ExpressiveMetrics.spacingM),
-          statRow(
-            icon: Icons.star_rounded,
-            color: x.star,
-            text: l10n.t('{count} words mastered this week', {
-              'count': snapshot.wordsMasteredThisWeek,
-            }),
-          ),
-          statRow(
-            icon: Icons.track_changes_rounded,
-            color: scheme.primary,
-            text: l10n.t('{percent}% accuracy', {
-              'percent': snapshot.accuracyPercent,
-            }),
-            trailing: Icon(trendIcon, color: trendColor, size: 18),
-          ),
-          statRow(
-            icon: Icons.timer_outlined,
-            color: scheme.primary,
-            text: l10n.t('{time} studied', {
-              'time': _formatStudyTime(snapshot.studySeconds),
-            }),
-          ),
-          statRow(
-            icon: Icons.menu_book_rounded,
-            color: scheme.primary,
-            text: l10n.t('{mastered} of {total} words mastered', {
-              'mastered': snapshot.wordsMastered,
-              'total': snapshot.wordsTracked,
-            }),
-          ),
-        ],
-      ),
-    );
-  }
-}
+        : Icons.track_changes_rounded,
+    value: '${snapshot.accuracyPercent}%',
+    label: l10n.t('accuracy'),
+  ),
+  (
+    icon: Icons.timer_outlined,
+    value: _formatStudyTime(snapshot.studySeconds),
+    label: l10n.t('studied'),
+  ),
+  (
+    icon: Icons.menu_book_rounded,
+    value: '${snapshot.wordsMastered}/${snapshot.wordsTracked}',
+    label: l10n.t('words mastered'),
+  ),
+];
 
 class _AttemptHistoryCard extends StatelessWidget {
   const _AttemptHistoryCard({required this.curriculum, required this.attempts});

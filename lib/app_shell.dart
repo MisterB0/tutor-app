@@ -78,7 +78,6 @@ import 'widgets/model_too_big_dialog.dart';
 import 'widgets/page_morph.dart';
 import 'widgets/problem_details.dart';
 import 'study/progress.dart';
-import 'widgets/progress_card.dart';
 import 'widgets/reminder_rows.dart';
 import 'widgets/welcome_dialog.dart';
 
@@ -2645,7 +2644,7 @@ ${profileLines.join('\n')}
         curriculum: _pathCurriculum,
         snapshot: _pathSnapshot,
         onClose: _closeStudyTool,
-        progress: _store == null ? null : ProgressCard(store: _store!),
+        store: _store,
       );
     }
     if (_activeTool == 'Kana') {

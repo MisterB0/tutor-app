@@ -15,6 +15,7 @@ import '../path/placement.dart';
 import '../util/haptics.dart';
 import '../study/progress.dart';
 import '../widgets/language_shapes.dart';
+import '../widgets/magnetic_slider.dart';
 import '../widgets/expressive_components.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -296,20 +297,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final goal in dailyGoals)
-                    ChoiceChip(
-                      label: Text('$goal XP'),
-                      selected: goal == _goal,
-                      onSelected: (_) {
-                        Haptics.select();
-                        setState(() => _goal = goal);
-                        widget.onPractice?.call(_goal, _points);
-                      },
-                    ),
-                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: MagneticSlider(
+                  semanticLabel: context.l10n.t('Daily goal'),
+                  labels: [for (final goal in dailyGoals) '$goal'],
+                  index: dailyGoals.indexOf(_goal),
+                  onChanged: (index) {
+                    setState(() => _goal = dailyGoals[index]);
+                    widget.onPractice?.call(_goal, _points);
+                  },
+                ),
               ),
             ],
           ],

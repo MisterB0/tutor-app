@@ -10,13 +10,20 @@ import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
 import '../util/streak_stats.dart';
+import 'magnetic_slider.dart';
+import 'week_chart.dart';
 
-/// Level, today's goal and badges of the language being learned. Takes no room
-/// when the learner switched points off.
+/// One number with what it stands for, shown large.
+typedef Stat = ({IconData icon, String value, String label});
+
+/// The statistics at a glance: today's XP, the week against the daily goal,
+/// the goal itself, level and badges, then [stats]. With points switched off
+/// only [stats] are left.
 class ProgressCard extends StatefulWidget {
-  const ProgressCard({required this.store, super.key});
+  const ProgressCard({required this.store, this.stats = const [], super.key});
 
   final LocalLearningStore store;
+  final List<Stat> stats;
 
   @override
   State<ProgressCard> createState() => _ProgressCardState();
@@ -65,52 +72,162 @@ class _ProgressCardState extends State<ProgressCard> {
   @override
   Widget build(BuildContext context) {
     final days = _days;
-    if (days == null) return const SizedBox.shrink();
     final scheme = context.scheme;
     final l10n = context.l10n;
-    final total = days.values.fold(0, (sum, xp) => sum + xp);
-    final today = days[streakDayKey(DateTime.now())] ?? 0;
-    final level = levelFor(total);
-    final next = levelStart(level + 1);
-    final earned = earnedBadges(
-      xpPerDay: days.values,
-      longestStreak: _longestStreak,
-      goal: _goal,
-    );
     final ink = scheme.onPrimaryContainer;
-    Widget bar(double value) => ClipRRect(
-      borderRadius: ExpressiveMetrics.borderRadiusPill,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 700),
-        curve: Curves.easeInOutCubicEmphasized,
-        builder: (context, shown, _) => LinearProgressIndicator(
-          value: shown,
-          minHeight: 10,
-          color: scheme.primary,
-          backgroundColor: scheme.surface,
-        ),
-      ),
-    );
-    Widget line(String left, String right) => Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              left,
-              style: TextStyle(color: ink, fontWeight: FontWeight.w800),
+    final children = <Widget>[];
+    if (days != null) {
+      final total = days.values.fold(0, (sum, xp) => sum + xp);
+      final now = DateTime.now();
+      final week = [
+        for (var back = 6; back >= 0; back--)
+          DateTime(now.year, now.month, now.day - back),
+      ];
+      final today = days[streakDayKey(now)] ?? 0;
+      final level = levelFor(total);
+      final next = levelStart(level + 1);
+      final earned = earnedBadges(
+        xpPerDay: days.values,
+        longestStreak: _longestStreak,
+        goal: _goal,
+      );
+      final stop = dailyGoals.indexOf(_goal);
+      children.addAll([
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: FittedBox(
+                alignment: Alignment.bottomLeft,
+                fit: BoxFit.scaleDown,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: today.toDouble()),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 700),
+                  curve: Curves.easeInOutCubicEmphasized,
+                  builder: (context, shown, _) => Text.rich(
+                    TextSpan(
+                      text: '${shown.round()}',
+                      style: const TextStyle(
+                        fontSize: 88,
+                        height: 1,
+                        fontWeight: FontWeight.w900,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: ' / $_goal XP',
+                          style: const TextStyle(fontSize: 22),
+                        ),
+                      ],
+                    ),
+                    style: TextStyle(color: ink),
+                  ),
+                ),
+              ),
             ),
+            const SizedBox(width: ExpressiveMetrics.spacingM),
+            // The level in its own shape, filling towards the next one.
+            SizedBox(
+              width: 84,
+              height: 84,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CircularProgressIndicator(
+                    value:
+                        (total - levelStart(level)) /
+                        (next - levelStart(level)),
+                    strokeWidth: 8,
+                    strokeCap: StrokeCap.round,
+                    color: scheme.primary,
+                    backgroundColor: scheme.surface,
+                  ),
+                  Center(
+                    child: Text(
+                      '$level',
+                      semanticsLabel: l10n.t('Level {number}', {
+                        'number': level,
+                      }),
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: ExpressiveMetrics.spacingL),
+        WeekChart(
+          days: [
+            for (final day in week)
+              (day: day, xp: days[streakDayKey(day)] ?? 0),
+          ],
+          goal: _goal,
+        ),
+        const SizedBox(height: ExpressiveMetrics.spacingL),
+        Text(
+          l10n.t('Daily goal'),
+          style: TextStyle(
+            color: ink,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
           ),
-          Text(
-            right,
-            style: TextStyle(color: ink, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
+        ),
+        const SizedBox(height: ExpressiveMetrics.spacingS),
+        MagneticSlider(
+          semanticLabel: l10n.t('Daily goal'),
+          labels: [for (final goal in dailyGoals) '$goal'],
+          index: stop < 0 ? dailyGoals.indexOf(defaultDailyGoal) : stop,
+          onChanged: (index) => unawaited(_setGoal(dailyGoals[index])),
+        ),
+        const SizedBox(height: ExpressiveMetrics.spacingL),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: ExpressiveMetrics.spacingS,
+          runSpacing: ExpressiveMetrics.spacingS,
+          children: [
+            for (final MapEntry(key: badge, value: (icon, name))
+                in _badges.entries)
+              Tooltip(
+                message: l10n.t(name),
+                triggerMode: TooltipTriggerMode.tap,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  // Earned ones are round and filled, the others squared off.
+                  decoration: BoxDecoration(
+                    color: earned.contains(badge)
+                        ? scheme.primary
+                        : scheme.surface,
+                    borderRadius: BorderRadius.circular(
+                      earned.contains(badge) ? 22 : 12,
+                    ),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 22,
+                    color: earned.contains(badge)
+                        ? scheme.onPrimary
+                        : scheme.outline,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ]);
+    }
+    if (widget.stats.isNotEmpty) {
+      if (children.isNotEmpty) {
+        children.add(const SizedBox(height: ExpressiveMetrics.spacingL));
+      }
+      children.add(_StatGrid(widget.stats));
+    }
+    if (children.isEmpty) return const SizedBox.shrink();
     return Container(
       padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
       decoration: BoxDecoration(
@@ -119,68 +236,83 @@ class _ProgressCardState extends State<ProgressCard> {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.t('Level {number}', {'number': level}),
-            style: TextStyle(
-              color: ink,
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
+        children: children,
+      ),
+    );
+  }
+}
+
+/// Two numbers side by side, each tile with its corner rounded further.
+class _StatGrid extends StatelessWidget {
+  const _StatGrid(this.stats);
+
+  final List<Stat> stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    Widget tile(int i) {
+      final stat = stats[i];
+      Radius corner(bool outer) => Radius.circular(outer ? 40 : 16);
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.all(ExpressiveMetrics.spacingM),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.only(
+              topLeft: corner(i % 4 == 0),
+              topRight: corner(i % 4 == 1),
+              bottomLeft: corner(i % 4 == 2),
+              bottomRight: corner(i % 4 == 3),
             ),
           ),
-          const SizedBox(height: 10),
-          line('$total XP', '$next XP'),
-          bar((total - levelStart(level)) / (next - levelStart(level))),
-          const SizedBox(height: ExpressiveMetrics.spacingL),
-          line(l10n.t('Daily goal'), '$today / $_goal XP'),
-          bar(today / _goal),
-          const SizedBox(height: ExpressiveMetrics.spacingS),
-          Wrap(
-            spacing: ExpressiveMetrics.spacingS,
+          child: Column(
             children: [
-              for (final goal in dailyGoals)
-                ChoiceChip(
-                  label: Text('$goal'),
-                  selected: goal == _goal,
-                  onSelected: (_) => unawaited(_setGoal(goal)),
-                ),
-            ],
-          ),
-          const SizedBox(height: ExpressiveMetrics.spacingM),
-          Wrap(
-            spacing: ExpressiveMetrics.spacingS,
-            runSpacing: ExpressiveMetrics.spacingS,
-            children: [
-              for (final MapEntry(key: badge, value: (icon, name))
-                  in _badges.entries)
-                Tooltip(
-                  message: l10n.t(name),
-                  triggerMode: TooltipTriggerMode.tap,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    // Earned ones are round and filled, the others squared off.
-                    decoration: BoxDecoration(
-                      color: earned.contains(badge)
-                          ? scheme.primary
-                          : scheme.surface,
-                      borderRadius: BorderRadius.circular(
-                        earned.contains(badge) ? 22 : 12,
-                      ),
-                    ),
-                    child: Icon(
-                      icon,
-                      size: 22,
-                      color: earned.contains(badge)
-                          ? scheme.onPrimary
-                          : scheme.outline,
-                    ),
+              Icon(stat.icon, color: scheme.primary, size: 20),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  stat.value,
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
+              ),
+              Text(
+                stat.label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (var i = 0; i < stats.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: ExpressiveMetrics.spacingS),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                tile(i),
+                if (i + 1 < stats.length) ...[
+                  const SizedBox(width: ExpressiveMetrics.spacingS),
+                  tile(i + 1),
+                ],
+              ],
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
