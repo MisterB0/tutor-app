@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 // ignore: deprecated_member_use
 import '../study/learning_language.dart';
 import '../widgets/learning_language_sheet.dart';
@@ -9,11 +11,15 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../widgets/reminder_rows.dart';
 import '../widgets/speech_pack_card.dart';
+import '../path/placement.dart';
+import '../util/haptics.dart';
+import '../widgets/expressive_components.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     required this.onComplete,
     required this.onLearningLanguage,
+    this.onAbout,
     required this.onSkip,
     required this.runMiniBenchmark,
     required this.initialModelId,
@@ -27,6 +33,10 @@ class OnboardingScreen extends StatefulWidget {
 
   /// Another language was picked on the first page; the app restarts into it.
   final ValueChanged<LearningLanguage> onLearningLanguage;
+
+  /// What the learner wants and already knows, as they pick it. Empty parts
+  /// were not chosen.
+  final void Function(String goal, String level)? onAbout;
   final VoidCallback onSkip;
   final Future<DeviceBenchmark> Function() runMiniBenchmark;
   final String initialModelId;
@@ -47,6 +57,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   DeviceBenchmark? _benchmark;
   bool _benchmarking = false;
   bool _manuallySelected = false;
+  final _interests = <String>{};
+  String _level = '';
 
   @override
   void initState() {
@@ -59,14 +71,141 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _controller = PageController(initialPage: _page);
   }
 
-  /// The first page asks for the language, then the slides, then the model.
-  static int get _modelPage => _slides.length + 1;
+  /// Language, the learner, the slides, practice setup and then the model.
+  static int get _setupPage => _slides.length + 2;
+  static int get _modelPage => _setupPage + 1;
+
+  /// The levels as the model reads them, with their UI text.
+  static const _levels = {
+    'Beginner': 'I am new to it',
+    'Some basics': 'I know a little',
+    'Conversational': 'I can hold a conversation',
+  };
+
+  void _about() => widget.onAbout?.call(_interests.join(', '), _level);
+
+  Widget _title(String text) => Text(
+    context.l10n.t(text),
+    textAlign: TextAlign.center,
+    style: TextStyle(
+      color: context.scheme.primary,
+      fontSize: 28,
+      height: 1.15,
+      fontWeight: FontWeight.w800,
+    ),
+  );
+
+  Widget _scrolling(List<Widget> children) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    ),
+  );
+
+  Widget _buildAbout() => _scrolling([
+    _title('What is it for?'),
+    const SizedBox(height: 16),
+    Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final id in Placement.interestIds)
+          FilterChip(
+            label: Text(context.l10n.t(Placement.interestKeys[id]!)),
+            selected: _interests.contains(id),
+            onSelected: (selected) {
+              Haptics.select();
+              setState(
+                () => selected ? _interests.add(id) : _interests.remove(id),
+              );
+              _about();
+            },
+          ),
+      ],
+    ),
+    const SizedBox(height: 32),
+    _title('How much do you know?'),
+    const SizedBox(height: 16),
+    for (final MapEntry(:key, :value) in _levels.entries)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: ExpressiveTile(
+          color: _level == key
+              ? context.scheme.primary
+              : context.scheme.primaryContainer,
+          // The chosen one turns into a squircle, like the languages.
+          radius: BorderRadius.circular(_level == key ? 20 : 32),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+          selected: _level == key,
+          onTap: () {
+            setState(() => _level = key);
+            _about();
+          },
+          child: SizedBox(
+            width: double.infinity,
+            child: Text(
+              context.l10n.t(value),
+              style: TextStyle(
+                color: _level == key
+                    ? context.scheme.onPrimary
+                    : context.scheme.onPrimaryContainer,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+      ),
+  ]);
+
+  Widget _buildSetup() => _scrolling([
+    _title('Set up your practice'),
+    const ReminderCard(),
+    const SpeechPackCard(),
+  ]);
+
+  /// The shape behind a slide's icon. It morphs into the next one and turns
+  /// while the pages are swiped; the icon stays upright.
+  Widget _hero(IconData icon) => AnimatedBuilder(
+    animation: _controller,
+    builder: (context, child) {
+      const radii = [54.0, 89.0, 28.0, 64.0];
+      final still = MediaQuery.disableAnimationsOf(context);
+      final page = _controller.hasClients && _controller.page != null
+          ? _controller.page!
+          : _page.toDouble();
+      final at = (page - 2).clamp(0.0, radii.length - 1.0);
+      final from = at.floor();
+      final radius = lerpDouble(
+        radii[from],
+        radii[at.ceil()],
+        still ? 0 : at - from,
+      )!;
+      final turn = still ? 0.0 : (page - page.round()) * 1.2;
+      return Transform.rotate(
+        angle: turn,
+        child: Container(
+          width: 178,
+          height: 178,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: context.scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(radius),
+          ),
+          child: Transform.rotate(angle: -turn, child: child),
+        ),
+      );
+    },
+    child: Icon(icon, size: 82, color: context.scheme.primary),
+  );
 
   static const _slides = <({IconData icon, String title, String body})>[
     (
       icon: Icons.auto_awesome_rounded,
       title: 'Welcome to Tutor',
-      body: 'Your personal space to learn a language, one useful step at a time.',
+      body:
+          'Your personal space to learn a language, one useful step at a time.',
     ),
     (
       icon: Icons.chat_bubble_outline_rounded,
@@ -165,7 +304,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               }
             },
           ),
-          const SpeechPackCard(),
         ],
       ),
     ),
@@ -354,7 +492,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     return _buildModelRecommendation();
                   }
                   if (index == 0) return _buildLanguageChoice();
-                  final slide = _slides[index - 1];
+                  if (index == 1) return _buildAbout();
+                  if (index == _setupPage) return _buildSetup();
+                  final slide = _slides[index - 2];
                   // Scrolls on small screens, centred otherwise.
                   return Center(
                     child: SingleChildScrollView(
@@ -362,21 +502,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            width: 178,
-                            height: 178,
-                            decoration: BoxDecoration(
-                              color: scheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(54),
-                            ),
-                            child: Center(
-                              child: Icon(
-                                slide.icon,
-                                size: 82,
-                                color: scheme.primary,
-                              ),
-                            ),
-                          ),
+                          _hero(slide.icon),
                           const SizedBox(height: 42),
                           Text(
                             context.l10n.t(slide.title),
@@ -399,9 +525,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          // The practice slide is where a daily habit fits.
-                          if (slide.icon == Icons.style_rounded)
-                            const ReminderCard(),
                         ],
                       ),
                     ),

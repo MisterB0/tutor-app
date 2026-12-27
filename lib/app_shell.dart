@@ -1523,6 +1523,18 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     }
   }
 
+  /// The answers from onboarding; what was not chosen stays as it was.
+  Future<void> _saveAbout(String goal, String level) async {
+    final profile = _learnerProfile.copyWith(
+      targetGoal: goal.isEmpty ? null : goal,
+      currentLevel: level.isEmpty ? null : level,
+    );
+    setState(() => _learnerProfile = profile);
+    await _store?.saveLearnerProfile(profile);
+    // The path puts the units that fit the goal first.
+    await _refreshPath();
+  }
+
   Future<void> _saveLearnerProfile(LearnerProfileNotes profile) async {
     final l10n = context.l10n;
     final store = _store;
@@ -2803,6 +2815,8 @@ ${profileLines.join('\n')}
                                           onLearningLanguage: (language) =>
                                               unawaited(_restartInto(language)),
                                           onSkip: _completeOnboarding,
+                                          onAbout: (goal, level) =>
+                                              unawaited(_saveAbout(goal, level)),
                                           runMiniBenchmark:
                                               _runtime.runMiniBenchmark,
                                           initialModelId: _selectedModel,
