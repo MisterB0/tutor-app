@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -6,6 +8,8 @@ import 'package:flutter/material.dart';
 import '../ai/local_model_runtime.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../util/answer_sound.dart';
+import '../util/haptics.dart';
 
 /// Last step of onboarding: the app opens once the chosen model is on the phone.
 class ModelDownloadScreen extends StatefulWidget {
@@ -26,11 +30,51 @@ class ModelDownloadScreen extends StatefulWidget {
   final VoidCallback onRetry;
   final VoidCallback onChooseOther;
 
+  static const finaleDuration = Duration(milliseconds: 1800);
+
   @override
   State<ModelDownloadScreen> createState() => _ModelDownloadScreenState();
 }
 
-class _ModelDownloadScreenState extends State<ModelDownloadScreen> {
+class _ModelDownloadScreenState extends State<ModelDownloadScreen>
+    with SingleTickerProviderStateMixin {
+  /// How long the ending takes; the app waits for it before it moves on.
+  late final _finale = AnimationController(
+    vsync: this,
+    duration: ModelDownloadScreen.finaleDuration,
+  );
+  final _shapeKey = GlobalKey();
+
+  /// Where the filling shape stood when the download finished.
+  Rect? _from;
+
+  @override
+  void didUpdateWidget(ModelDownloadScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.event?.status != ModelDownloadStatus.completed ||
+        old.event?.status == ModelDownloadStatus.completed) {
+      return;
+    }
+    // Nothing to see or hear when the learner is elsewhere.
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    // After the frame, so the shape is measured at its full size.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final shape = _shapeKey.currentContext?.findRenderObject();
+      if (!mounted || shape is! RenderBox) return;
+      final at = shape.localToGlobal(
+        Offset.zero,
+        ancestor: context.findRenderObject(),
+      );
+      setState(() => _from = at & shape.size);
+      _turn.cancel();
+      Haptics.success();
+      AnswerSound.finale();
+      _finale.forward();
+    });
+  }
+
   /// What waits in the app, one at a time, while the download runs.
   static const _previews = [
     (Icons.chat_bubble_outline_rounded, 'Learn by asking'),
@@ -56,6 +100,7 @@ class _ModelDownloadScreenState extends State<ModelDownloadScreen> {
   @override
   void dispose() {
     _turn.cancel();
+    _finale.dispose();
     super.dispose();
   }
 
@@ -74,6 +119,15 @@ class _ModelDownloadScreenState extends State<ModelDownloadScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_from case final from?) {
+      return _Finale(
+        from: from,
+        progress: _finale,
+        label: context.l10n.t('{name} is ready to use.', {
+          'name': widget.modelName,
+        }),
+      );
+    }
     final event = widget.event;
     final modelName = widget.modelName;
     final scheme = context.scheme;
@@ -112,6 +166,7 @@ class _ModelDownloadScreenState extends State<ModelDownloadScreen> {
                 children: [
                   // A shape that fills up as the model arrives.
                   Container(
+                    key: _shapeKey,
                     width: 180,
                     height: 180,
                     clipBehavior: Clip.antiAlias,
@@ -237,4 +292,132 @@ class _ModelDownloadScreenState extends State<ModelDownloadScreen> {
       ),
     );
   }
+}
+
+/// The filled shape draws itself together into a glowing dot in the middle of
+/// the screen, which then sends out one soft wave.
+class _Finale extends StatelessWidget {
+  const _Finale({
+    required this.from,
+    required this.progress,
+    required this.label,
+  });
+
+  final Rect from;
+  final Animation<double> progress;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    return Material(
+      color: scheme.surface,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(
+            painter: _FinalePainter(
+              from: from,
+              progress: progress,
+              top: context.x.accent,
+              bottom: scheme.primary,
+            ),
+          ),
+          Align(
+            alignment: const Alignment(0, 0.35),
+            child: FadeTransition(
+              opacity: CurvedAnimation(
+                parent: progress,
+                curve: const Interval(0.5, 0.75),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 34),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: scheme.primary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FinalePainter extends CustomPainter {
+  _FinalePainter({
+    required this.from,
+    required this.progress,
+    required this.top,
+    required this.bottom,
+  }) : super(repaint: progress);
+
+  final Rect from;
+  final Animation<double> progress;
+  final Color top;
+  final Color bottom;
+
+  static const double _dot = 26;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = progress.value;
+    final gather = Curves.easeInOutCubicEmphasized.transform(
+      (t / 0.5).clamp(0.0, 1.0),
+    );
+    final burst = Curves.easeOutCubic.transform(
+      ((t - 0.45) / 0.55).clamp(0.0, 1.0),
+    );
+    final center = size.center(Offset.zero);
+    // One beat as the wave leaves.
+    final beat = 1 + 0.45 * math.sin(math.pi * (burst * 1.6).clamp(0.0, 1.0));
+    final rect = Rect.lerp(
+      from,
+      Rect.fromCircle(center: center, radius: _dot * beat),
+      gather,
+    )!;
+    final shape = RRect.fromRectAndRadius(
+      rect,
+      Radius.circular(lerpDouble(56, rect.shortestSide / 2, gather)!),
+    );
+    if (gather > 0) {
+      canvas.drawCircle(
+        rect.center,
+        rect.shortestSide * 0.75,
+        Paint()
+          ..color = top.withValues(alpha: 0.7 * gather)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 + 34 * gather),
+      );
+    }
+    if (burst > 0 && burst < 1) {
+      canvas.drawCircle(
+        center,
+        _dot + burst * size.shortestSide * 0.55,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2 + 34 * (1 - burst)
+          ..color = top.withValues(alpha: 0.9 * (1 - burst * burst))
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4 + 14 * burst),
+      );
+    }
+    canvas.drawRRect(
+      shape,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [top, bottom],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FinalePainter old) =>
+      old.from != from || old.top != top || old.bottom != bottom;
 }

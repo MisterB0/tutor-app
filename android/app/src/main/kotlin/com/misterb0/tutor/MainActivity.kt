@@ -346,6 +346,7 @@ class MainActivity : FlutterActivity() {
             .build()
         val right = sounds.load(this, R.raw.answer_right, 1)
         val wrong = sounds.load(this, R.raw.answer_wrong, 1)
+        val finale = sounds.load(this, R.raw.finale, 1)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/app")
             .setMethodCallHandler { call, result ->
@@ -378,6 +379,10 @@ class MainActivity : FlutterActivity() {
                     "answerSound" -> {
                         val sound = if (call.arguments == true) right else wrong
                         sounds.play(sound, 1f, 1f, 1, 0, 1f)
+                        result.success(null)
+                    }
+                    "finaleSound" -> {
+                        sounds.play(finale, 1f, 1f, 1, 0, 1f)
                         result.success(null)
                     }
                     "installUpdate" -> thread {

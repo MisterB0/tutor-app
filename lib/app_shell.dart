@@ -1392,6 +1392,16 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
           if (mounted &&
               _awaitedModel == event.modelId &&
               _installedModelIds.contains(event.modelId)) {
+            // Someone who is watching gets the ending of the waiting page.
+            final lifecycle = WidgetsBinding.instance.lifecycleState;
+            if ((lifecycle == null || lifecycle == AppLifecycleState.resumed) &&
+                !MediaQuery.disableAnimationsOf(context)) {
+              await Future<void>.delayed(
+                ModelDownloadScreen.finaleDuration +
+                    const Duration(milliseconds: 300),
+              );
+              if (!mounted) return;
+            }
             await _completeOnboarding();
             if (mounted) await _selectModel(event.modelId);
           } else if (mounted && wasActive && _selectedModel == event.modelId) {

@@ -36,5 +36,9 @@ void main() {
     await pump(ModelDownloadStatus.failed);
     await tester.tap(find.text('Resume download'));
     expect(retries, 1);
+
+    await pump(ModelDownloadStatus.completed);
+    await tester.pumpAndSettle();
+    expect(find.text('Gemma is ready to use.'), findsOneWidget);
   });
 }
