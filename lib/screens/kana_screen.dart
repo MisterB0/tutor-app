@@ -1298,7 +1298,7 @@ class _KanaScreenState extends State<KanaScreen> {
                         onPressed: () => _playKanaAudio(item.char),
                         iconSize: 26,
                         icon: const Icon(Icons.volume_up_rounded),
-                        tooltip: context.l10n.t('Pronounce in Japanese'),
+                        tooltip: context.l10n.t('Pronounce'),
                       ),
                     ],
                   ),
@@ -1890,7 +1890,7 @@ class _KanaScreenState extends State<KanaScreen> {
                   IconButton.filledTonal(
                     onPressed: () => _playKanaAudio(kana.char),
                     icon: const Icon(Icons.volume_up_rounded),
-                    tooltip: l10n.t('Pronounce in Japanese'),
+                    tooltip: l10n.t('Pronounce'),
                   ),
                 ],
               ),

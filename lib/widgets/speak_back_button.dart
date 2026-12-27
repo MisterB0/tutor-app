@@ -6,15 +6,17 @@ import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../util/haptics.dart';
+import '../study/learning_language.dart';
 import '../util/speech_input.dart';
 
 /// Says [text] back: listens once and tells the learner what was understood.
 /// Practice only, so nothing is scored.
 class SpeakBackButton extends StatefulWidget {
-  const SpeakBackButton(this.text, {this.language = 'ja-JP', super.key});
+  const SpeakBackButton(this.text, {this.language, super.key});
 
   final String text;
-  final String language;
+  /// Defaults to the language being learned.
+  final String? language;
 
   @override
   State<SpeakBackButton> createState() => _SpeakBackButtonState();
@@ -22,6 +24,9 @@ class SpeakBackButton extends StatefulWidget {
 
 class _SpeakBackButtonState extends State<SpeakBackButton> {
   bool _listening = false;
+
+  String get _language =>
+      widget.language ?? LearningLanguage.current.speechTag;
 
   Future<void> _listen() async {
     final l10n = context.l10n;
@@ -31,7 +36,7 @@ class _SpeakBackButtonState extends State<SpeakBackButton> {
     String message;
     var missingPack = false;
     try {
-      final heard = await SpeechInput.listen(widget.language);
+      final heard = await SpeechInput.listen(_language);
       message = heard.isEmpty
           ? l10n.t('I did not hear anything. Try again.')
           : SpeechInput.matches(widget.text, heard)
@@ -73,7 +78,7 @@ class _SpeakBackButtonState extends State<SpeakBackButton> {
     ScaffoldMessengerState messenger,
     AppLocalizations l10n,
   ) async {
-    final started = await SpeechInput.download(widget.language);
+    final started = await SpeechInput.download(_language);
     messenger.showSnackBar(
       SnackBar(
         content: Text(

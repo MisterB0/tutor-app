@@ -438,20 +438,21 @@ class _LessonScreenState extends State<LessonScreen> {
         showRomaji: _hasRomanization ? _showRomaji : null,
         onRomajiToggle: _hasRomanization ? _toggleRomaji : null,
         headerChips: [
-          if (LearningLanguage.current.isJapanese) FilterChip(
-            label: const Text('漢字'),
-            selected: Furigana.enabled,
-            showCheckmark: false,
-            tooltip: context.l10n.t('Show kanji'),
-            selectedColor: Theme.of(context).colorScheme.primary,
-            labelStyle: TextStyle(
-              color: Furigana.enabled
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w800,
+          if (LearningLanguage.current.isJapanese)
+            FilterChip(
+              label: const Text('漢字'),
+              selected: Furigana.enabled,
+              showCheckmark: false,
+              tooltip: context.l10n.t('Show kanji'),
+              selectedColor: Theme.of(context).colorScheme.primary,
+              labelStyle: TextStyle(
+                color: Furigana.enabled
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w800,
+              ),
+              onSelected: (_) => _toggleKanji(),
             ),
-            onSelected: (_) => _toggleKanji(),
-          ),
         ],
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(ExpressiveMetrics.pageHorizontal),
@@ -499,7 +500,15 @@ class _LessonScreenState extends State<LessonScreen> {
       );
     }
 
-    if (!_answered) return null;
+    if (!_answered) {
+      if (exercise is! PathSentenceExercise) return null;
+      return PracticeActionBar(
+        label: l10n.t('Done'),
+        onPressed: _selectedSentenceTiles.length == exercise.answer.length
+            ? () => _checkSentence(exercise)
+            : null,
+      );
+    }
 
     String? correctTitle;
     if (!_answeredCorrectly) {
@@ -646,16 +655,29 @@ class _LessonScreenState extends State<LessonScreen> {
     setState(() {
       _availableSentenceTiles.remove(tile);
       _selectedSentenceTiles.add(tile);
-      if (_selectedSentenceTiles.length == exercise.answer.length) {
-        final isCorrect =
-            _selectedSentenceTiles.join(' ') == exercise.answer.join(' ');
-        _recordAnswerResult(exercise, isCorrect);
-        _answered = true;
-        _answeredCorrectly = isCorrect;
-        if (!isCorrect) {
-          _recordMistake();
-        }
+    });
+  }
+
+  /// Graded on "Done", so a mistap can still be fixed.
+  void _checkSentence(PathSentenceExercise exercise) {
+    if (_answered) return;
+    final isCorrect =
+        _selectedSentenceTiles.join(' ') == exercise.answer.join(' ');
+    _recordAnswerResult(exercise, isCorrect);
+    setState(() {
+      _answered = true;
+      _answeredCorrectly = isCorrect;
+      if (!isCorrect) {
+        _recordMistake();
       }
+    });
+  }
+
+  void _moveSentenceTile(int from, int to) {
+    Haptics.tap();
+    setState(() {
+      final tile = _selectedSentenceTiles.removeAt(from);
+      _selectedSentenceTiles.insert(to, tile);
     });
   }
 
@@ -751,6 +773,33 @@ class _LessonScreenState extends State<LessonScreen> {
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
+        ),
+      ),
+    );
+  }
+
+  /// A block in the answer: a tap takes it out, dragging it onto another one
+  /// moves it there.
+  Widget _buildPlacedTile(BuildContext context, int index, String tile) {
+    final child = _buildSentenceTile(
+      context,
+      tile,
+      selected: true,
+      onTap: _answered ? null : () => _onSentenceTileRemoved(tile),
+    );
+    if (_answered) return child;
+    return DragTarget<int>(
+      onWillAcceptWithDetails: (drag) => drag.data != index,
+      onAcceptWithDetails: (drag) => _moveSentenceTile(drag.data, index),
+      builder: (context, hovering, _) => Draggable<int>(
+        data: index,
+        feedback: Material(type: MaterialType.transparency, child: child),
+        childWhenDragging: Opacity(opacity: 0.3, child: child),
+        child: AnimatedScale(
+          scale: hovering.isEmpty ? 1 : 1.12,
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutBack,
+          child: child,
         ),
       ),
     );
@@ -919,7 +968,15 @@ class _LessonScreenState extends State<LessonScreen> {
                     : 'Type it in the new language',
               ),
               text: word.meaning,
-              detail: context.l10n.t('Kana or romaji both work.'),
+              detail: switch (LearningLanguage.current) {
+                LearningLanguage.japanese => context.l10n.t(
+                  'Kana or romaji both work.',
+                ),
+                LearningLanguage.korean => context.l10n.t(
+                  'Hangul or romanization both work.',
+                ),
+                _ => null,
+              },
             ),
             const SizedBox(height: ExpressiveMetrics.spacingXL),
             _TypedAnswer(
@@ -1137,15 +1194,8 @@ class _LessonScreenState extends State<LessonScreen> {
                       spacing: ExpressiveMetrics.spacingS,
                       runSpacing: ExpressiveMetrics.spacingS,
                       children: [
-                        for (final tile in _selectedSentenceTiles)
-                          _buildSentenceTile(
-                            context,
-                            tile,
-                            selected: true,
-                            onTap: _answered
-                                ? null
-                                : () => _onSentenceTileRemoved(tile),
-                          ),
+                        for (final (i, tile) in _selectedSentenceTiles.indexed)
+                          _buildPlacedTile(context, i, tile),
                       ],
                     ),
             ),
@@ -1387,11 +1437,7 @@ class _LessonScreenState extends State<LessonScreen> {
           title: flashcardTitle,
           cards: [
             for (final word in words)
-              {
-                'front': word.writing,
-                'back': word.meaning,
-                'word_id': word.id,
-              },
+              {'front': word.writing, 'back': word.meaning, 'word_id': word.id},
           ],
         );
       }

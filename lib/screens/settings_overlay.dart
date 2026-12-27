@@ -469,7 +469,7 @@ class _SystemPromptDialogState extends State<_SystemPromptDialog> {
           maxLines: 18,
           maxLength: 8000,
           decoration: InputDecoration(
-            hintText: l10n.t('Describe how Tutor should teach Japanese.'),
+            hintText: l10n.t('Describe how Tutor should teach.'),
           ),
         ),
       ),

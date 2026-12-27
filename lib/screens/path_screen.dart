@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../path/curriculum.dart';
 import '../path/path_models.dart';
 import '../path/path_progress.dart';
+import '../study/learning_language.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
@@ -158,187 +159,203 @@ class _PathScreenState extends State<PathScreen> {
           ),
           child: SafeArea(
             top: false,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      margin: const EdgeInsets.only(
-                        bottom: ExpressiveMetrics.spacingM,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.outlineVariant,
-                        borderRadius: ExpressiveMetrics.borderRadiusPill,
-                      ),
-                    ),
-                  ),
-                  if (unit != null)
-                    Text(
-                      sheetContext.l10n
-                          .t('Unit {number}', {'number': unit.order})
-                          .toUpperCase(),
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                  const SizedBox(height: 2),
-                  Text(
-                    node.title,
-                    style: TextStyle(
-                      color: x.ink,
-                      fontSize: 22,
-                      height: 1.2,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  if (node.isReview)
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        top: ExpressiveMetrics.spacingXS,
-                      ),
-                      child: Text(
-                        sheetContext.l10n.t('Review'),
-                        style: TextStyle(
-                          color: scheme.onSurfaceVariant,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  _PreparationLine(preparation: _preparation(node)),
-                  if (words.isNotEmpty) ...[
-                    const SizedBox(height: ExpressiveMetrics.spacingL),
-                    Text(
-                      sheetContext.l10n.t('Words'),
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                    const SizedBox(height: ExpressiveMetrics.spacingS),
-                    for (final word in words)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: word.writing,
-                                      style: TextStyle(
-                                        color: x.ink,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    if (word.reading.isNotEmpty &&
-                                        word.reading != word.writing)
-                                      TextSpan(
-                                        text: '  ${word.reading}',
-                                        style: TextStyle(
-                                          color: scheme.onSurfaceVariant,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                  ],
-                                ),
+            // The button stays put, so it is reachable without scrolling.
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: _FadeMore(
+                    color: scheme.surfaceContainerHigh,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 36,
+                              height: 4,
+                              margin: const EdgeInsets.only(
+                                bottom: ExpressiveMetrics.spacingM,
+                              ),
+                              decoration: BoxDecoration(
+                                color: scheme.outlineVariant,
+                                borderRadius:
+                                    ExpressiveMetrics.borderRadiusPill,
                               ),
                             ),
-                            const SizedBox(width: ExpressiveMetrics.spacingM),
-                            Expanded(
+                          ),
+                          if (unit != null)
+                            Text(
+                              sheetContext.l10n.t('Unit {number}', {
+                                'number': unit.order,
+                              }).toUpperCase(),
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                          const SizedBox(height: 2),
+                          Text(
+                            node.title,
+                            style: TextStyle(
+                              color: x.ink,
+                              fontSize: 22,
+                              height: 1.2,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          if (node.isReview)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: ExpressiveMetrics.spacingXS,
+                              ),
                               child: Text(
-                                word.meaning,
-                                textAlign: TextAlign.right,
+                                sheetContext.l10n.t('Review'),
                                 style: TextStyle(
                                   color: scheme.onSurfaceVariant,
                                   fontSize: 12,
-                                  height: 1.35,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                  ],
-                  if (grammar.isNotEmpty) ...[
-                    const SizedBox(height: ExpressiveMetrics.spacingL),
-                    Text(
-                      sheetContext.l10n.t('Grammar'),
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                    const SizedBox(height: ExpressiveMetrics.spacingXS),
-                    for (final point in grammar)
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: ExpressiveMetrics.spacingS,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                          _PreparationLine(preparation: _preparation(node)),
+                          if (words.isNotEmpty) ...[
+                            const SizedBox(height: ExpressiveMetrics.spacingL),
                             Text(
-                              point.title,
-                              style: TextStyle(
-                                color: x.ink,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              point.explanation,
+                              sheetContext.l10n.t('Words'),
                               style: TextStyle(
                                 color: scheme.onSurfaceVariant,
                                 fontSize: 12,
-                                height: 1.4,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.4,
                               ),
                             ),
+                            const SizedBox(height: ExpressiveMetrics.spacingS),
+                            for (final word in words)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 3,
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Text.rich(
+                                        TextSpan(
+                                          children: [
+                                            TextSpan(
+                                              text: word.writing,
+                                              style: TextStyle(
+                                                color: x.ink,
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            if (word.reading.isNotEmpty &&
+                                                word.reading != word.writing)
+                                              TextSpan(
+                                                text: '  ${word.reading}',
+                                                style: TextStyle(
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(
+                                      width: ExpressiveMetrics.spacingM,
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        word.meaning,
+                                        textAlign: TextAlign.right,
+                                        style: TextStyle(
+                                          color: scheme.onSurfaceVariant,
+                                          fontSize: 12,
+                                          height: 1.35,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                           ],
-                        ),
-                      ),
-                  ],
-                  const SizedBox(height: ExpressiveMetrics.spacingL),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: start == null
-                          ? () => Navigator.of(sheetContext).pop()
-                          : () {
-                              Navigator.of(sheetContext).pop();
-                              start(node);
-                            },
-                      style: PracticeActionBar.buttonStyle(sheetContext),
-                      child: Text(
-                        start == null
-                            ? sheetContext.l10n.t('Close')
-                            : widget.snapshot.snapshotFor(node.id)?.isDone ==
-                                  true
-                            ? sheetContext.l10n.t('Practice Lesson')
-                            : sheetContext.l10n.t('Start lesson'),
+                          if (grammar.isNotEmpty) ...[
+                            const SizedBox(height: ExpressiveMetrics.spacingL),
+                            Text(
+                              sheetContext.l10n.t('Grammar'),
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                            const SizedBox(height: ExpressiveMetrics.spacingXS),
+                            for (final point in grammar)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: ExpressiveMetrics.spacingS,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      point.title,
+                                      style: TextStyle(
+                                        color: x.ink,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      point.explanation,
+                                      style: TextStyle(
+                                        color: scheme.onSurfaceVariant,
+                                        fontSize: 12,
+                                        height: 1.4,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: ExpressiveMetrics.spacingL),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: start == null
+                        ? () => Navigator.of(sheetContext).pop()
+                        : () {
+                            Navigator.of(sheetContext).pop();
+                            start(node);
+                          },
+                    style: PracticeActionBar.buttonStyle(sheetContext),
+                    child: Text(
+                      start == null
+                          ? sheetContext.l10n.t('Close')
+                          : widget.snapshot.snapshotFor(node.id)?.isDone == true
+                          ? sheetContext.l10n.t('Practice Lesson')
+                          : sheetContext.l10n.t('Start lesson'),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         );
@@ -468,8 +485,7 @@ class _PathScreenState extends State<PathScreen> {
                     ),
                   ),
                 ),
-              if (snapshot.weakWords.isNotEmpty &&
-                  widget.onStartReview != null)
+              if (snapshot.weakWords.isNotEmpty && widget.onStartReview != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     ExpressiveMetrics.pageHorizontal,
@@ -620,7 +636,11 @@ class _PathIntro extends StatelessWidget {
           ),
           const SizedBox(height: ExpressiveMetrics.spacingXS),
           Text(
-            l10n.t('Kana and short lessons, one step at a time.'),
+            l10n.t(
+              LearningLanguage.current.isJapanese
+                  ? 'Kana and short lessons, one step at a time.'
+                  : 'Short lessons, one step at a time.',
+            ),
             style: TextStyle(
               color: scheme.onSurfaceVariant,
               fontSize: 13,
@@ -846,9 +866,7 @@ class _ReviewCard extends StatelessWidget {
                 ),
               ),
               child: Text(
-                l10n.t('Review due ({count})', {
-                  'count': snapshot.reviewCount,
-                }),
+                l10n.t('Review due ({count})', {'count': snapshot.reviewCount}),
               ),
             ),
           ),
@@ -962,7 +980,11 @@ class _WeakWordsCard extends StatelessWidget {
 }
 
 class _UnitHeader extends StatefulWidget {
-  const _UnitHeader({required this.snapshot, this.curriculum, this.onSkipToUnit});
+  const _UnitHeader({
+    required this.snapshot,
+    this.curriculum,
+    this.onSkipToUnit,
+  });
 
   final PathUnitSnapshot snapshot;
   final PathCurriculum? curriculum;
@@ -983,9 +1005,7 @@ class _UnitHeaderState extends State<_UnitHeader> {
     final curriculum = widget.curriculum;
     final onSkipToUnit = widget.onSkipToUnit;
     final unitWords = curriculum != null
-        ? [
-            for (final node in unit.nodes) ...curriculum.wordsFor(node),
-          ]
+        ? [for (final node in unit.nodes) ...curriculum.wordsFor(node)]
         : <PathWord>[];
 
     _sheetOpen = true;
@@ -1152,8 +1172,7 @@ class _UnitHeaderState extends State<_UnitHeader> {
                                         TextSpan(
                                           text: '  ${word.reading}',
                                           style: TextStyle(
-                                            color:
-                                                sheetScheme.onSurfaceVariant,
+                                            color: sheetScheme.onSurfaceVariant,
                                             fontSize: 12,
                                           ),
                                         ),
@@ -1183,8 +1202,7 @@ class _UnitHeaderState extends State<_UnitHeader> {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton(
-                          onPressed: () =>
-                              Navigator.of(sheetContext).pop(true),
+                          onPressed: () => Navigator.of(sheetContext).pop(true),
                           style: expressivePrimaryButton(sheetContext),
                           child: Text(sheetContext.l10n.t('Jump to Unit')),
                         ),
@@ -1217,7 +1235,8 @@ class _UnitHeaderState extends State<_UnitHeader> {
     });
     return Semantics(
       button: true,
-      label: '$unitSheetLabel, ${widget.snapshot.completed}/${widget.snapshot.total}',
+      label:
+          '$unitSheetLabel, ${widget.snapshot.completed}/${widget.snapshot.total}',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -1260,9 +1279,9 @@ class _UnitHeaderState extends State<_UnitHeader> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l10n
-                            .t('Unit {number}', {'number': unit.order})
-                            .toUpperCase(),
+                        l10n.t('Unit {number}', {
+                          'number': unit.order,
+                        }).toUpperCase(),
                         style: TextStyle(
                           color: scheme.onSurfaceVariant,
                           fontSize: 10,
@@ -1351,4 +1370,63 @@ class _UnitHeaderState extends State<_UnitHeader> {
       ),
     );
   }
+}
+
+/// Fades the lower edge while there is more to scroll to.
+class _FadeMore extends StatefulWidget {
+  const _FadeMore({required this.color, required this.child});
+
+  final Color color;
+  final Widget child;
+
+  @override
+  State<_FadeMore> createState() => _FadeMoreState();
+}
+
+class _FadeMoreState extends State<_FadeMore> {
+  bool _more = false;
+
+  bool _update(ScrollMetrics metrics) {
+    final more = metrics.extentAfter > 4;
+    if (more != _more) setState(() => _more = more);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollMetricsNotification>(
+        onNotification: (note) => _update(note.metrics),
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: (note) => _update(note.metrics),
+          child: Stack(
+            children: [
+              widget.child,
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 56,
+                child: IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: _more ? 1 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            widget.color.withValues(alpha: 0),
+                            widget.color,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 }

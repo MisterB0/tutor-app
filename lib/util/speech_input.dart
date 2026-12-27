@@ -36,7 +36,7 @@ abstract final class SpeechInput {
     return wanted.isNotEmpty && heard.any((guess) => _plain(guess) == wanted);
   }
 
-  static final _noise = RegExp(r'''[\s。、？！?!.,'"…・]+''');
+  static final _noise = RegExp(r'''[\s。、？！?!.,'"…・¿¡]+''');
 
   static String _plain(String text) {
     var plain = text.toLowerCase().replaceAll(_noise, '');
