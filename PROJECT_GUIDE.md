@@ -21,7 +21,7 @@ the end but not documented file by file.
 | Local AI | Google LiteRT-LM (`litertlm-android:0.21.0`) | `android/app/build.gradle.kts`, `MainActivity.kt` |
 | Bridge Flutter ↔ Android | `MethodChannel` + `EventChannel` | `lib/ai/`, `lib/data/`, `MainActivity.kt` |
 | Local database | SQLite via `sqflite` | `lib/data/local_learning_store.dart` |
-| Dictionary | JMdict NG (EDRDG), downloaded and indexed on device | `lib/dictionary/` |
+| Dictionary | JMdict NG (EDRDG) for Japanese, Wiktionary extracts for Spanish, English and Korean; downloaded and indexed on device | `lib/dictionary/` |
 | Learning Path (Story Mode) | 8-unit offline curriculum, S-curve path track, 8 exercise types, placement & SM-2 integration | `lib/path/`, `assets/path/curriculum.json` |
 | Localisation | Custom lightweight layer, 11 languages, English string as key | `lib/l10n/` |
 | Vector assets | `flutter_svg` | `lib/widgets/figma_asset.dart`, `assets/icons/` |
@@ -123,7 +123,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | File | Purpose | Technology / notes |
 | --- | --- | --- |
 | `lib/dictionary/japanese_query.dart` | Normalises lookup queries: case folding, romaji/kana expansion, and conjugation expansion. | Pure Dart. |
-| `lib/dictionary/jmdict_repository.dart` | Downloads and indexes `JMdict_e_NG.gz` into SQLite. | `dart:io`, `xml` / `xml_events`. |
+| `lib/dictionary/jmdict_repository.dart` | Downloads and indexes `JMdict_e_NG.gz`, or for other languages the packed files of the `dictionaries-v1` pre-release, into SQLite. Those files are built by `tool/build_dictionaries.py` (CC BY-SA 4.0). | `dart:io`, `xml` / `xml_events`. |
 | `lib/dictionary/dictionary_card.dart` | Converts a decoded JMdict row into a flashcard draft. | Pure Dart. |
 
 ---
