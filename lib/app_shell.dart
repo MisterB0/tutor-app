@@ -2762,7 +2762,7 @@ ${profileLines.join('\n')}
                   child: Row(
                     children: [
                       SidePanel(
-                        open: hasPanel && _panelOpen,
+                        open: hasPanel && _panelOpen && !cramped,
                         height: designHeight,
                         menu: hasPanel
                             ? MenuScreen(

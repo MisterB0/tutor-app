@@ -235,6 +235,7 @@ class _ChatScreenState extends State<ChatScreen> {
         // Hidden while typing: the learner already knows what to ask.
         if (widget.messages.isEmpty &&
             widget.onSuggestion != null &&
+            !widget.cramped &&
             MediaQuery.viewInsetsOf(context).bottom == 0)
           Positioned(
             left: 18,
