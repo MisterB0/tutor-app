@@ -19,6 +19,7 @@ import io.flutter.plugin.common.MethodChannel
  */
 class SpeechInput(private val activity: Activity) {
     private var recognizer: SpeechRecognizer? = null
+    private val downloads = mutableMapOf<String, SpeechRecognizer>()
     private var result: MethodChannel.Result? = null
     private var language = ""
 
@@ -78,9 +79,9 @@ class SpeechInput(private val activity: Activity) {
      */
     fun download(languageTag: String): Boolean {
         if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)) return false
-        cancel()
-        // Kept until the next listen: destroying it at once could drop the request.
-        recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity).also {
+        // One per language and kept: destroying it at once could drop the request.
+        downloads.remove(languageTag)?.destroy()
+        downloads[languageTag] = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity).also {
             it.triggerModelDownload(request(languageTag))
         }
         return true

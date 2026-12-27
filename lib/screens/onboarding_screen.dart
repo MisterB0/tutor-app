@@ -10,7 +10,7 @@ import '../ai/model_catalog.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../widgets/reminder_rows.dart';
-import '../widgets/speech_pack_card.dart';
+import '../widgets/speech_packs_card.dart';
 import '../path/placement.dart';
 import '../util/haptics.dart';
 import '../study/progress.dart';
@@ -316,7 +316,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
       ),
     ),
-    const SpeechPackCard(),
+    const SpeechPacksCard(),
   ]);
 
   static const _features = [
