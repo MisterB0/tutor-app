@@ -51,7 +51,11 @@ abstract final class KanaStrokes {
     if (_rawStrokes != null) return;
     try {
       final strokes = <String, List<String>>{};
-      for (final file in const ['strokes.json', 'kanji_strokes.json']) {
+      for (final file in const [
+        'strokes.json',
+        'kanji_strokes.json',
+        'hangul_strokes.json',
+      ]) {
         // Decoded here: loadString hands large files to another isolate,
         // which widget tests never wait for.
         final bytes = await rootBundle.load('assets/kana/$file');

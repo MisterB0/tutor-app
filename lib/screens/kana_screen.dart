@@ -8,6 +8,7 @@ import '../data/local_learning_store.dart';
 import '../kana/kana_data.dart';
 import '../kana/kana_session.dart';
 import '../kana/kana_strokes.dart';
+import '../study/learning_language.dart';
 import '../l10n/app_localizations.dart';
 import '../study/spaced_repetition.dart';
 import '../theme/app_theme.dart';
@@ -51,7 +52,10 @@ class KanaScreen extends StatefulWidget {
 }
 
 class _KanaScreenState extends State<KanaScreen> {
-  KanaScript _selectedScript = KanaScript.hiragana;
+  KanaScript _selectedScript =
+      LearningLanguage.current == LearningLanguage.korean
+      ? KanaScript.hangul
+      : KanaScript.hiragana;
   _KanaScreenMode _mode = _KanaScreenMode.overview;
   int _navDirection = 1;
 
@@ -117,6 +121,10 @@ class _KanaScreenState extends State<KanaScreen> {
     }
     _loadProgress();
   }
+
+  String get _practiceTitle => _selectedScript == KanaScript.hangul
+      ? 'Hangul Practice'
+      : 'Kana Practice';
 
   // ------------------------------------------------------------- data
 
@@ -584,12 +592,14 @@ class _KanaScreenState extends State<KanaScreen> {
     final scheme = context.scheme;
     final l10n = context.l10n;
     final title = switch (_mode) {
-      _KanaScreenMode.overview => l10n.t('Kana & Kanji'),
+      _KanaScreenMode.overview => l10n.t(
+        _selectedScript == KanaScript.hangul ? 'Hangul' : 'Kana & Kanji',
+      ),
       _KanaScreenMode.lessonIntro ||
       _KanaScreenMode.lesson =>
         _activeRow != null ? _activeRow!.name : l10n.t('Lesson'),
       _KanaScreenMode.lessonSummary => l10n.t('Lesson Complete'),
-      _KanaScreenMode.quiz => l10n.t('Kana Practice'),
+      _KanaScreenMode.quiz => l10n.t(_practiceTitle),
       _KanaScreenMode.write => l10n.t('Write'),
       _KanaScreenMode.result => l10n.t('Session Complete'),
     };
@@ -656,7 +666,9 @@ class _KanaScreenState extends State<KanaScreen> {
               ),
             ),
           ),
-          if (_mode == _KanaScreenMode.overview) ...[
+          // Hangul is the only script of its course.
+          if (_mode == _KanaScreenMode.overview &&
+              _selectedScript != KanaScript.hangul) ...[
             const SizedBox(width: 8),
             _ScriptSwitcher(value: _selectedScript, onChanged: _switchScript),
           ] else
@@ -749,6 +761,7 @@ class _KanaScreenState extends State<KanaScreen> {
       KanaScript.hiragana => l10n.t('Hiragana Mastery'),
       KanaScript.katakana => l10n.t('Katakana Mastery'),
       KanaScript.kanji => l10n.t('Kanji Mastery'),
+      KanaScript.hangul => l10n.t('Hangul Mastery'),
     };
     final masteredLabel = l10n.t('{mastered} / {total} characters mastered', {
       'mastered': mastered,
@@ -1100,7 +1113,7 @@ class _KanaScreenState extends State<KanaScreen> {
             ),
             _RowAction(
               icon: Icons.play_arrow_rounded,
-              tooltip: context.l10n.t('Kana Practice'),
+              tooltip: context.l10n.t(_practiceTitle),
               onPressed: () => _startRowQuiz(row),
             ),
             if (kanaList.any((kana) => KanaStrokes.hasStrokes(kana.char)))
@@ -1536,7 +1549,7 @@ class _KanaScreenState extends State<KanaScreen> {
                 children: [
                   Expanded(
                     child: ConnectedGroupButton(
-                      label: l10n.t('Kana Practice'),
+                      label: l10n.t(_practiceTitle),
                       icon: Icons.school_rounded,
                       background: scheme.primary,
                       foreground: scheme.onPrimary,
@@ -2142,6 +2155,7 @@ String _glyph(KanaScript script) => switch (script) {
   KanaScript.hiragana => 'あ',
   KanaScript.katakana => 'ア',
   KanaScript.kanji => '字',
+  KanaScript.hangul => '한',
 };
 
 /// Animated Hiragana/Katakana/Kanji switch. The highlight is a pill that slides and
@@ -2165,7 +2179,11 @@ class _ScriptSwitcher extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final script in KanaScript.values)
+          for (final script in const [
+            KanaScript.hiragana,
+            KanaScript.katakana,
+            KanaScript.kanji,
+          ])
             Semantics(
               selected: value == script,
               button: true,
@@ -2173,6 +2191,7 @@ class _ScriptSwitcher extends StatelessWidget {
                 KanaScript.hiragana => 'Hiragana',
                 KanaScript.katakana => 'Katakana',
                 KanaScript.kanji => 'Kanji',
+                KanaScript.hangul => 'Hangul',
               },
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,

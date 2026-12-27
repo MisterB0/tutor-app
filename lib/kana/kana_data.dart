@@ -1,8 +1,10 @@
 import 'kanji_data.dart';
 
+part 'hangul_data.dart';
+
 /// The character sets of the trainer. Kanji reuse rows, lessons, quizzes and
 /// stroke writing; their "romaji" is the meaning.
-enum KanaScript { hiragana, katakana, kanji }
+enum KanaScript { hiragana, katakana, kanji, hangul }
 
 class KanaRow {
   const KanaRow({
@@ -427,11 +429,14 @@ abstract final class KanaData {
       ),
   ];
 
-  static List<KanaRow> rowsFor(KanaScript script) =>
-      script == KanaScript.kanji ? kanjiRows : rows;
+  static List<KanaRow> rowsFor(KanaScript script) => switch (script) {
+    KanaScript.kanji => kanjiRows,
+    KanaScript.hangul => _hangulRows,
+    _ => rows,
+  };
 
   static final Map<String, Kana> _byChar = {
-    for (final k in all) k.char: k,
+    for (final k in [...all, ..._hangul]) k.char: k,
   };
 
   static Kana? findByChar(String char) => _byChar[char];
@@ -440,6 +445,7 @@ abstract final class KanaData {
     KanaScript.hiragana => hiragana,
     KanaScript.katakana => katakana,
     KanaScript.kanji => kanjiList,
+    KanaScript.hangul => _hangul,
   };
 
   /// The characters of one row, or of several rows given with commas.

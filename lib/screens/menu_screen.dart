@@ -55,7 +55,13 @@ class _MenuScreenState extends State<MenuScreen> {
         : const Duration(milliseconds: 320);
     // Dictionary and the kana trainer exist for Japanese only.
     final japanese = LearningLanguage.current.isJapanese;
-    final up = japanese ? 0.0 : 76.0;
+    // Korean has the letter trainer, under its own name.
+    final korean = LearningLanguage.current == LearningLanguage.korean;
+    final up = japanese
+        ? 0.0
+        : korean
+        ? 38.0
+        : 76.0;
     // Everything below "More" makes room for the entries that fold out.
     final shift = _moreOpen ? 76.0 : 0.0;
     Widget moving({
@@ -90,29 +96,29 @@ class _MenuScreenState extends State<MenuScreen> {
           label: l10n.t('New Chat'),
           onTap: () => onSelect('new_chat'),
         ),
-        if (japanese) ...[
-        _MenuAction(
-          top: 98,
-          icon: 'assets/icons/book_open_alt.svg',
-          iconWidth: 24,
-          label: l10n.t('Dictionary'),
-          onTap: () => onSelect('dictionary'),
-        ),
-        _MenuAction(
-          top: 136,
-          iconWidget: Text(
-            'あ',
-            style: TextStyle(
-              color: scheme.primary,
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              height: 1,
-            ),
+        if (japanese)
+          _MenuAction(
+            top: 98,
+            icon: 'assets/icons/book_open_alt.svg',
+            iconWidth: 24,
+            label: l10n.t('Dictionary'),
+            onTap: () => onSelect('dictionary'),
           ),
-          label: l10n.t('Kana & Kanji'),
-          onTap: () => onSelect('kana'),
-        ),
-        ],
+        if (japanese || korean)
+          _MenuAction(
+            top: japanese ? 136 : 98,
+            iconWidget: Text(
+              korean ? '한' : 'あ',
+              style: TextStyle(
+                color: scheme.primary,
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+                height: 1,
+              ),
+            ),
+            label: l10n.t(korean ? 'Hangul' : 'Kana & Kanji'),
+            onTap: () => onSelect('kana'),
+          ),
         _MenuAction(
           top: 174 - up,
           icon: 'assets/icons/order.svg',
@@ -363,7 +369,8 @@ class _MenuAction extends StatelessWidget {
               width: 29,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: iconWidget ??
+                child:
+                    iconWidget ??
                     (icon != null
                         ? FigmaAsset(
                             icon!,
