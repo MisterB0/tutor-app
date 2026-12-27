@@ -51,22 +51,23 @@ class PathNodeButton extends StatelessWidget {
         badgeColor: scheme.secondary,
         badgeForeground: scheme.onSecondary,
       ),
-      PathNodeState.done => snapshot.isSkipped
-          ? _nodeCircle(
-              context,
-              background: x.tileAlt,
-              foreground: scheme.onSurfaceVariant,
-              icon: _iconFor(node.kind, scheme.onSurfaceVariant),
-              border: scheme.outlineVariant,
-              badgeIcon: Icons.fast_forward_rounded,
-              badgeColor: scheme.onSurfaceVariant,
-            )
-          : _nodeCircle(
-              context,
-              background: scheme.primary,
-              foreground: scheme.onPrimary,
-              icon: _iconFor(node.kind, scheme.onPrimary),
-            ),
+      PathNodeState.done =>
+        snapshot.isSkipped
+            ? _nodeCircle(
+                context,
+                background: x.tileAlt,
+                foreground: scheme.onSurfaceVariant,
+                icon: _iconFor(node.kind, scheme.onSurfaceVariant),
+                border: scheme.outlineVariant,
+                badgeIcon: Icons.fast_forward_rounded,
+                badgeColor: scheme.onSurfaceVariant,
+              )
+            : _nodeCircle(
+                context,
+                background: scheme.primary,
+                foreground: scheme.onPrimary,
+                icon: _iconFor(node.kind, scheme.onPrimary),
+              ),
       PathNodeState.current => _nodeCircle(
         context,
         background: scheme.primary,
@@ -212,6 +213,25 @@ class PathNodeButton extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
+          if (snapshot.isCurrent)
+            Positioned(
+              left: -22,
+              top: -22,
+              width: size + 44,
+              height: size + 44,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      ExpressiveColors.of(context).accent,
+                      ExpressiveColors.of(context).accent.withValues(alpha: 0),
+                    ],
+                    stops: const [0.45, 1],
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             left: -7,
             top: -7,
@@ -240,7 +260,9 @@ class PathNodeButton extends StatelessWidget {
             decoration: BoxDecoration(
               color: background,
               shape: BoxShape.circle,
-              border: border == null ? null : Border.all(color: border, width: 1.5),
+              border: border == null
+                  ? null
+                  : Border.all(color: border, width: 1.5),
             ),
             alignment: Alignment.center,
             child: icon,
@@ -497,8 +519,7 @@ class _WavyRingPainter extends CustomPainter {
       final angle = index / steps * 2 * math.pi;
       final wave = 1.8 * (0.5 + 0.5 * math.sin(angle * 7));
       final point =
-          centre +
-          Offset(math.cos(angle), math.sin(angle)) * (radius - wave);
+          centre + Offset(math.cos(angle), math.sin(angle)) * (radius - wave);
       if (index == 0) {
         path.moveTo(point.dx, point.dy);
       } else {

@@ -110,7 +110,32 @@ class _ModelDownloadScreenState extends State<ModelDownloadScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.download_rounded, size: 72, color: scheme.primary),
+                  // A shape that fills up as the model arrives.
+                  Container(
+                    width: 180,
+                    height: 180,
+                    clipBehavior: Clip.antiAlias,
+                    alignment: Alignment.bottomCenter,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(done ? 90 : 56),
+                    ),
+                    child: AnimatedContainer(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 600),
+                      curve: Curves.easeInOutCubicEmphasized,
+                      width: 180,
+                      height: 180 * (progress ?? 0),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [context.x.accent, scheme.primary],
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 28),
                   Text(
                     l10n.t('{name} is being installed', {'name': modelName}),
@@ -130,18 +155,12 @@ class _ModelDownloadScreenState extends State<ModelDownloadScreen> {
                     textAlign: TextAlign.center,
                     style: muted,
                   ),
-                  const SizedBox(height: 32),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    // A paused download must not look busy.
-                    child: LinearProgressIndicator(
-                      value: progress ?? (active ? null : 0),
-                      minHeight: 12,
-                      color: scheme.primary,
-                      backgroundColor: scheme.primaryContainer,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 24),
+                  // Before the size is known there is nothing to fill yet.
+                  if (progress == null && active) ...[
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 10),
+                  ],
                   if (progress != null)
                     Text(
                       total > 0

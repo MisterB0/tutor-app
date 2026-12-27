@@ -135,13 +135,21 @@ class BottomMorph extends StatelessWidget {
           height: isMenu ? 45 : inputHeight,
           child: GestureDetector(
             onTap: isMenu ? onOpenSettings : null,
-            child: DecoratedBox(
-              // The pill's colour and radius never change; only its position
-              // and height animate. A plain box avoids an extra implicit
-              // animation and a per-frame rounded clip.
+            child: AnimatedContainer(
+              // Only the light around the pill fades in while the model answers.
+              duration: morphDuration,
               decoration: BoxDecoration(
                 color: scheme.secondary,
                 borderRadius: BorderRadius.circular(33),
+                boxShadow: [
+                  BoxShadow(
+                    color: context.x.accent.withValues(
+                      alpha: isGenerating && !isMenu ? 0.8 : 0,
+                    ),
+                    blurRadius: 26,
+                    spreadRadius: 2,
+                  ),
+                ],
               ),
               child: AnimatedSwitcher(
                 duration: quickDuration,

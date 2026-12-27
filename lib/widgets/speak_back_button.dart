@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../util/haptics.dart';
 import '../study/learning_language.dart';
+import '../theme/app_theme.dart';
 import '../util/speech_input.dart';
 
 /// Says [text] back: listens once and tells the learner what was understood.
@@ -15,6 +16,7 @@ class SpeakBackButton extends StatefulWidget {
   const SpeakBackButton(this.text, {this.language, super.key});
 
   final String text;
+
   /// Defaults to the language being learned.
   final String? language;
 
@@ -25,8 +27,7 @@ class SpeakBackButton extends StatefulWidget {
 class _SpeakBackButtonState extends State<SpeakBackButton> {
   bool _listening = false;
 
-  String get _language =>
-      widget.language ?? LearningLanguage.current.speechTag;
+  String get _language => widget.language ?? LearningLanguage.current.speechTag;
 
   Future<void> _listen() async {
     final l10n = context.l10n;
@@ -66,8 +67,7 @@ class _SpeakBackButtonState extends State<SpeakBackButton> {
           action: missingPack
               ? SnackBarAction(
                   label: l10n.t('Download'),
-                  onPressed: () =>
-                      unawaited(_download(messenger, l10n)),
+                  onPressed: () => unawaited(_download(messenger, l10n)),
                 )
               : null,
         ),
@@ -95,20 +95,34 @@ class _SpeakBackButtonState extends State<SpeakBackButton> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return IconButton(
-      onPressed: _listening ? null : () => unawaited(_listen()),
-      tooltip: context.l10n.t('Repeat it'),
-      // The shape morphs to a filled squircle while the phone listens.
-      style: IconButton.styleFrom(
-        fixedSize: const Size(40, 40),
-        backgroundColor: scheme.secondaryContainer,
-        disabledBackgroundColor: scheme.primary,
-        disabledForegroundColor: scheme.onPrimary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_listening ? 12 : 20),
-        ),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      // A light around the button says the phone is listening.
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: context.x.accent.withValues(alpha: _listening ? 0.9 : 0),
+            blurRadius: 18,
+            spreadRadius: 3,
+          ),
+        ],
       ),
-      icon: const Icon(Icons.mic_rounded, size: 20),
+      child: IconButton(
+        onPressed: _listening ? null : () => unawaited(_listen()),
+        tooltip: context.l10n.t('Repeat it'),
+        // The shape morphs to a filled squircle while the phone listens.
+        style: IconButton.styleFrom(
+          fixedSize: const Size(40, 40),
+          backgroundColor: scheme.secondaryContainer,
+          disabledBackgroundColor: scheme.primary,
+          disabledForegroundColor: scheme.onPrimary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_listening ? 12 : 20),
+          ),
+        ),
+        icon: const Icon(Icons.mic_rounded, size: 20),
+      ),
     );
   }
 }
