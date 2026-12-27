@@ -2635,8 +2635,12 @@ ${profileLines.join('\n')}
   }
 
   /// The composer, or on the menu the settings button.
-  Widget _buildBottomMorph({required bool isMenu}) => BottomMorph(
+  Widget _buildBottomMorph({
+    required bool isMenu,
+    bool showModelPicker = true,
+  }) => BottomMorph(
     isMenu: isMenu,
+    showModelPicker: showModelPicker,
     settingsOpen: _showSettings,
     promptController: _promptController,
     hasMessages: _messages.isNotEmpty,
@@ -2665,8 +2669,10 @@ ${profileLines.join('\n')}
     bool reduceMotion, {
     required bool menuPage,
     required bool wide,
+    required bool cramped,
   }) {
-    final visible = !_showOnboarding && !menuPage && _activeTool == null;
+    final visible =
+        !_showOnboarding && !menuPage && _activeTool == null && !cramped;
     final duration = reduceMotion
         ? Duration.zero
         : const Duration(milliseconds: 280);
@@ -2707,6 +2713,8 @@ ${profileLines.join('\n')}
   Widget build(BuildContext context) {
     final scheme = context.scheme;
     final reduceMotion = MediaQuery.of(context).disableAnimations;
+    // Asked here: inside the Scaffold the keyboard inset is already used up.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
@@ -2723,6 +2731,13 @@ ${profileLines.join('\n')}
             }
             final designHeight = metrics.designHeight;
             final wide = metrics.wide;
+            // A phone held sideways with the keyboard up: only the chat and its
+            // input fit, so the bar and the model picker make way.
+            final cramped =
+                keyboard &&
+                designHeight < ShellMetrics.crampedHeight &&
+                _activeTool == null &&
+                _homeMode == HomeMode.chat;
             // Lessons and the start keep the whole screen for themselves.
             final hasPanel =
                 wide &&
@@ -2815,8 +2830,9 @@ ${profileLines.join('\n')}
                                           onLearningLanguage: (language) =>
                                               unawaited(_restartInto(language)),
                                           onSkip: _completeOnboarding,
-                                          onAbout: (goal, level) =>
-                                              unawaited(_saveAbout(goal, level)),
+                                          onAbout: (goal, level) => unawaited(
+                                            _saveAbout(goal, level),
+                                          ),
                                           runMiniBenchmark:
                                               _runtime.runMiniBenchmark,
                                           initialModelId: _selectedModel,
@@ -2875,6 +2891,7 @@ ${profileLines.join('\n')}
                                       : ChatScreen(
                                           key: const ValueKey('chat'),
                                           designHeight: designHeight,
+                                          cramped: cramped,
                                           onOpenStudySet: _openStudySet,
                                           onLookUp: _lookUpWords,
                                           onSuggestion: (text) =>
@@ -2898,7 +2915,10 @@ ${profileLines.join('\n')}
                                         !_showStreak &&
                                         (menuPage ||
                                             _homeMode == HomeMode.chat),
-                                    child: _buildBottomMorph(isMenu: menuPage),
+                                    child: _buildBottomMorph(
+                                      isMenu: menuPage,
+                                      showModelPicker: !cramped,
+                                    ),
                                   ),
                                 if (menuPage || wide)
                                   TweenAnimationBuilder<double>(
@@ -3085,6 +3105,7 @@ ${profileLines.join('\n')}
                                   reduceMotion,
                                   menuPage: menuPage,
                                   wide: wide,
+                                  cramped: cramped,
                                 ),
                               ],
                             ),

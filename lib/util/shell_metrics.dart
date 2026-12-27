@@ -27,6 +27,9 @@ class ShellMetrics {
   /// A page wider than this is centred, so lines stay readable.
   static const double maxPageWidth = 640;
 
+  /// Below this design height the chat drops everything but text and input.
+  static const double crampedHeight = 420;
+
   /// Device pixels per design point.
   final double scale;
 

@@ -45,9 +45,11 @@ class BottomMorph extends StatelessWidget {
     required this.onStop,
     required this.onAddAttachment,
     required this.onRemoveAttachment,
+    this.showModelPicker = true,
     super.key,
   });
 
+  final bool showModelPicker;
   final bool isMenu;
   final bool settingsOpen;
   final TextEditingController promptController;
@@ -92,7 +94,7 @@ class BottomMorph extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (!isMenu)
+        if (!isMenu && showModelPicker)
           AnimatedPositioned(
             // Every slot of this stack is an AnimatedPositioned, so without
             // keys Flutter would reuse a sibling's state when the model picker

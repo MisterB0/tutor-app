@@ -24,6 +24,7 @@ class ChatScreen extends StatefulWidget {
     required this.onOpenStudySet,
     required this.messages,
     this.composerHeight = 66,
+    this.cramped = false,
     this.modelPreparing = false,
     this.onLookUp,
     this.onSuggestion,
@@ -43,6 +44,9 @@ class ChatScreen extends StatefulWidget {
   /// Height of the prompt composer, so the message list can keep clear of it.
   final double composerHeight;
 
+  /// Too little height for the top bar and the model picker.
+  final bool cramped;
+
   /// True while the model loads: a waiting answer says so.
   final bool modelPreparing;
 
@@ -51,6 +55,9 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  /// Room below the message list for the model picker above the input.
+  double get _underList => widget.cramped ? 26 : 79;
+
   final ScrollController _scrollController = ScrollController();
   StreamingTextController? _listenedStream;
   bool _follow = true;
@@ -204,8 +211,8 @@ class _ChatScreenState extends State<ChatScreen> {
             curve: Curves.easeInOutCubic,
             left: 0,
             right: 0,
-            top: 62,
-            bottom: widget.composerHeight + 79,
+            top: widget.cramped ? 0 : 62,
+            bottom: widget.composerHeight + _underList,
             child: NotificationListener<ScrollNotification>(
               onNotification: _onScroll,
               child: ListView.builder(
@@ -232,7 +239,7 @@ class _ChatScreenState extends State<ChatScreen> {
           Positioned(
             left: 18,
             right: 18,
-            bottom: widget.composerHeight + 81,
+            bottom: widget.composerHeight + _underList + 2,
             child: Material(
               type: MaterialType.transparency,
               child: _Suggestion(onSuggestion: widget.onSuggestion!),
@@ -248,7 +255,7 @@ class _ChatScreenState extends State<ChatScreen> {
             curve: Curves.easeInOutCubic,
             left: 0,
             right: 0,
-            bottom: widget.composerHeight + 79 - 10,
+            bottom: widget.composerHeight + _underList - 10,
             height: 54,
             child: IgnorePointer(
               child: DecoratedBox(
@@ -275,7 +282,7 @@ class _ChatScreenState extends State<ChatScreen> {
             duration: const Duration(milliseconds: 420),
             curve: Curves.easeInOutCubic,
             right: 24,
-            bottom: widget.composerHeight + 87,
+            bottom: widget.composerHeight + _underList + 8,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
