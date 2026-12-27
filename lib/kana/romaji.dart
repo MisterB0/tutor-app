@@ -1,4 +1,5 @@
-/// Hepburn Romaji converter for Hiragana and Katakana.
+/// Hepburn Romaji converter for Hiragana and Katakana, and Revised
+/// Romanization for Hangul.
 abstract final class Romaji {
   static const Map<String, String> _digraphs = {
     // Hiragana digraphs
@@ -78,6 +79,8 @@ abstract final class Romaji {
     if (overrideRomaji != null && overrideRomaji.isNotEmpty) {
       return overrideRomaji;
     }
+
+    text = text.replaceAllMapped(_hangulRun, (match) => _hangul(match[0]!));
 
     final runes = text.runes.map((r) => String.fromCharCode(r)).toList();
     final buffer = StringBuffer();
@@ -174,5 +177,70 @@ abstract final class Romaji {
     }
 
     return buffer.toString();
+  }
+
+  static final _hangulRun = RegExp('[가-힣]+');
+
+  static const _initials = [
+    'g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', //
+    'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h',
+  ];
+  static const _vowels = [
+    'a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', //
+    'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i',
+  ];
+
+  /// How each of the 28 finals sounds at the end of a syllable.
+  static const _codas = [
+    '', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', //
+    'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't',
+  ];
+
+  /// What a final becomes before a vowel: what stays, and what moves over.
+  static const _linked = [
+    ('', ''), ('', 'g'), ('', 'kk'), ('k', 's'), ('', 'n'), ('n', 'j'), //
+    ('', 'n'), ('', 'd'), ('', 'r'), ('l', 'g'), ('l', 'm'), ('l', 'b'),
+    ('l', 's'), ('l', 't'), ('l', 'p'), ('', 'r'), ('', 'm'), ('', 'b'),
+    ('p', 's'), ('', 's'), ('', 'ss'), ('ng', ''), ('', 'j'), ('', 'ch'),
+    ('', 'k'), ('', 't'), ('', 'p'), ('', ''),
+  ];
+
+  /// One Korean word, with the sound changes between syllables that learners
+  /// meet all the time (liaison, nasals, ㅎ, ㄹㄹ).
+  // shortcut: palatalisation (같이) and word-specific readings are not
+  // covered; add them when a lesson word needs one.
+  static String _hangul(String word) {
+    final out = StringBuffer();
+    String? onset; // Set by the syllable before.
+    for (var i = 0; i < word.length; i++) {
+      final code = word.codeUnitAt(i) - 0xAC00;
+      final initial = code ~/ 588;
+      final vowel = code % 588 ~/ 28;
+      final end = code % 28;
+      out.write(onset ?? _initials[initial]);
+      out.write(_vowels[vowel]);
+      onset = null;
+      var coda = _codas[end];
+      if (i + 1 < word.length && end != 0) {
+        final next = (word.codeUnitAt(i + 1) - 0xAC00) ~/ 588;
+        final aspirates = end == 27 || end == 6 || end == 15;
+        if (next == 11) {
+          final (stays, moves) = _linked[end];
+          coda = stays;
+          if (moves.isNotEmpty) onset = moves;
+        } else if (aspirates && (next == 0 || next == 3 || next == 12)) {
+          coda = const {27: '', 6: 'n', 15: 'l'}[end]!;
+          onset = const {0: 'k', 3: 't', 12: 'ch'}[next];
+        } else if (next == 2 || next == 6) {
+          coda = const {'k': 'ng', 't': 'n', 'p': 'm'}[coda] ?? coda;
+          if (next == 2 && coda == 'l') onset = 'l';
+        } else if (next == 5 && (coda == 'l' || coda == 'n')) {
+          coda = 'l';
+          onset = 'l';
+        }
+      }
+      out.write(coda);
+    }
+    return out.toString();
   }
 }
