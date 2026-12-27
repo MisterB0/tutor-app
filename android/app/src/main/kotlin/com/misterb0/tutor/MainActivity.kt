@@ -183,6 +183,11 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
     override fun onResume() {
         super.onResume()
         requestHighestRefreshRate()
@@ -400,23 +405,30 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tutor/reminder")
             .setMethodCallHandler { call, result ->
                 val prefs = ReminderReceiver.preferences(this)
+                val kind = ReminderReceiver.Kind.of(call.argument<String>("kind"))
                 when (call.method) {
+                    // What a tapped notification asked to see, once.
+                    "takeOpened" -> {
+                        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+                        result.success(intent.getStringExtra(ReminderReceiver.EXTRA_OPEN).takeUnless { fromRecents })
+                        intent.removeExtra(ReminderReceiver.EXTRA_OPEN)
+                    }
                     "get" -> result.success(
                         mapOf(
-                            "enabled" to (prefs.getBoolean("enabled", false) && mayNotify()),
-                            "hour" to prefs.getInt("hour", 18),
-                            "minute" to prefs.getInt("minute", 0),
+                            "enabled" to (prefs.getBoolean("${kind.prefix}enabled", false) && mayNotify()),
+                            "hour" to prefs.getInt("${kind.prefix}hour", kind.hour),
+                            "minute" to prefs.getInt("${kind.prefix}minute", 0),
                         )
                     )
                     "set" -> {
                         prefs.edit()
-                            .putBoolean("enabled", call.argument<Boolean>("enabled") == true)
-                            .putInt("hour", call.argument<Int>("hour") ?: 18)
-                            .putInt("minute", call.argument<Int>("minute") ?: 0)
-                            .putString("title", call.argument<String>("title"))
-                            .putString("body", call.argument<String>("body"))
+                            .putBoolean("${kind.prefix}enabled", call.argument<Boolean>("enabled") == true)
+                            .putInt("${kind.prefix}hour", call.argument<Int>("hour") ?: kind.hour)
+                            .putInt("${kind.prefix}minute", call.argument<Int>("minute") ?: 0)
+                            .putString("${kind.prefix}title", call.argument<String>("title"))
+                            .putString("${kind.prefix}body", call.argument<String>("body"))
                             .apply()
-                        ReminderReceiver.schedule(this)
+                        ReminderReceiver.schedule(this, kind)
                         if (mayNotify() || call.argument<Boolean>("enabled") != true) {
                             result.success(true)
                         } else {

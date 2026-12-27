@@ -11,77 +11,138 @@ import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.os.Build
 import java.util.Calendar
+import java.util.Locale
 
 /**
- * The daily "cards are due" notification. It runs without Flutter: once a day it counts the due
- * flashcards, stays quiet when there are none, and plans the next day.
+ * The daily notifications: cards that are due, and a streak that ends tonight. Each has its own
+ * switch and time. They run without Flutter, count over every learning language and stay quiet on
+ * a day something was already learned.
  */
 class ReminderReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (!preferences(context).getBoolean("enabled", false)) return
-        // A restart or an app update only needs the alarm to be set again.
-        if (intent.action == null) notifyDue(context)
-        schedule(context)
+    /** [prefix] keeps the due reminder on the keys it had before there were two. */
+    enum class Kind(val prefix: String, val hour: Int, val target: String) {
+        DUE("", 18, "flashcards"),
+        STREAK("streak_", 20, "streak");
+
+        companion object {
+            fun of(name: String?) = if (name == "streak") STREAK else DUE
+        }
     }
 
-    private fun notifyDue(context: Context) {
-        val due = dueCards(context)
-        if (due == 0) return
+    override fun onReceive(context: Context, intent: Intent) {
+        // A restart or an app update only needs the alarms to be set again.
+        if (intent.action != null) {
+            Kind.entries.forEach { schedule(context, it) }
+            return
+        }
+        val kind = Kind.of(intent.getStringExtra("kind"))
+        if (!preferences(context).getBoolean("${kind.prefix}enabled", false)) return
+        notifyIfNeeded(context, kind)
+        schedule(context, kind)
+    }
+
+    private fun notifyIfNeeded(context: Context, kind: Kind) {
+        val days = learningDays(context)
+        val today = dayKey(Calendar.getInstance())
+        if (days.any { today in it }) return
+        val count = when (kind) {
+            Kind.DUE -> dueCards(context)
+            Kind.STREAK -> days.maxOfOrNull { streakUntilYesterday(it) } ?: 0
+        }
+        if (count == 0) return
         val prefs = preferences(context)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val title = prefs.getString("${kind.prefix}title", "Tutor")
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, prefs.getString("title", "Tutor"), NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_DEFAULT)
             )
             Notification.Builder(context, CHANNEL)
         } else {
             @Suppress("DEPRECATION") Notification.Builder(context)
         }
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)!!
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(EXTRA_OPEN, kind.target)
         val open = PendingIntent.getActivity(
-            context, 0, context.packageManager.getLaunchIntentForPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE
+            context, kind.ordinal, launch,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         manager.notify(
-            NOTIFICATION_ID,
+            NOTIFICATION_ID + kind.ordinal,
             builder.setSmallIcon(android.R.drawable.ic_popup_reminder)
-                .setContentTitle(prefs.getString("title", "Tutor"))
-                .setContentText(prefs.getString("body", "{count}")!!.replace("{count}", due.toString()))
+                .setContentTitle(title)
+                .setContentText(prefs.getString("${kind.prefix}body", "{count}")!!.replace("{count}", count.toString()))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build()
         )
     }
 
-    private fun dueCards(context: Context): Int = runCatching {
-        SQLiteDatabase.openDatabase(
-            context.getDatabasePath("tutor_learning.db").path, null, SQLiteDatabase.OPEN_READWRITE
-        ).use { db ->
-            db.rawQuery(
-                "SELECT COUNT(*) FROM flashcards WHERE due_at IS NULL OR due_at <= " + System.currentTimeMillis(), null
-            ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+    /** One database per learning language; the first one keeps the old name. */
+    private fun <T> fromEachDatabase(context: Context, read: (SQLiteDatabase) -> T): List<T> =
+        context.getDatabasePath(DATABASE).parentFile
+            ?.listFiles { file -> DATABASE_NAME.matches(file.name) }
+            .orEmpty()
+            .mapNotNull { file ->
+                runCatching {
+                    SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use(read)
+                }.getOrNull()
+            }
+
+    private fun dueCards(context: Context): Int = fromEachDatabase(context) { db ->
+        db.rawQuery(
+            "SELECT COUNT(*) FROM flashcards WHERE due_at IS NULL OR due_at <= " + System.currentTimeMillis(), null
+        ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+    }.sum()
+
+    private fun learningDays(context: Context): List<Set<String>> = fromEachDatabase(context) { db ->
+        db.rawQuery("SELECT day FROM learning_days", null).use { rows ->
+            buildSet { while (rows.moveToNext()) add(rows.getString(0)) }
         }
-    }.getOrDefault(0)
+    }
+
+    private fun streakUntilYesterday(days: Set<String>): Int {
+        val day = Calendar.getInstance()
+        var length = 0
+        while (true) {
+            day.add(Calendar.DAY_OF_MONTH, -1)
+            if (dayKey(day) !in days) return length
+            length++
+        }
+    }
+
+    /** The same `yyyy-MM-dd` key the app stores. */
+    private fun dayKey(day: Calendar) = String.format(
+        Locale.ROOT, "%04d-%02d-%02d",
+        day.get(Calendar.YEAR), day.get(Calendar.MONTH) + 1, day.get(Calendar.DAY_OF_MONTH)
+    )
 
     companion object {
         private const val CHANNEL = "study_reminder"
         private const val NOTIFICATION_ID = 7301
+        private const val DATABASE = "tutor_learning.db"
+        private val DATABASE_NAME = Regex("tutor_learning(_[a-z]+)?\\.db")
+        const val EXTRA_OPEN = "open"
 
         fun preferences(context: Context) = context.getSharedPreferences("reminder", Context.MODE_PRIVATE)
 
         /** Sets the alarm for the next chosen time, or removes it when the reminder is off. */
-        fun schedule(context: Context) {
+        fun schedule(context: Context, kind: Kind) {
             val prefs = preferences(context)
             val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val pending = PendingIntent.getBroadcast(
-                context, 0, Intent(context, ReminderReceiver::class.java),
+                context, kind.ordinal,
+                Intent(context, ReminderReceiver::class.java).putExtra("kind", kind.name.lowercase(Locale.ROOT)),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            if (!prefs.getBoolean("enabled", false)) {
+            if (!prefs.getBoolean("${kind.prefix}enabled", false)) {
                 alarms.cancel(pending)
                 return
             }
             val next = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, prefs.getInt("hour", 18))
-                set(Calendar.MINUTE, prefs.getInt("minute", 0))
+                set(Calendar.HOUR_OF_DAY, prefs.getInt("${kind.prefix}hour", kind.hour))
+                set(Calendar.MINUTE, prefs.getInt("${kind.prefix}minute", 0))
                 set(Calendar.SECOND, 0)
                 if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_MONTH, 1)
             }

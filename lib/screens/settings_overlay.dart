@@ -633,7 +633,12 @@ class _FrostedPanel extends StatelessWidget {
                   onChanged: onHapticsChanged ?? (_) {},
                 ),
               ),
-              const _ReminderRows(),
+              const _ReminderRows(ReminderKind.due, label: 'Daily reminder'),
+              _ReminderRows(
+                ReminderKind.streak,
+                label: 'Streak reminder',
+                allowed: streakEnabled,
+              ),
               _SettingsRow(
                 label: l10n.t('Enable Streak Tracking'),
                 trailing: AnimatedToggle(
@@ -1409,9 +1414,15 @@ class _LearnerProfileDialogState extends State<_LearnerProfileDialog> {
   }
 }
 
-/// Turns the daily reminder on and picks its time.
+/// Turns one daily reminder on and picks its time.
 class _ReminderRows extends StatefulWidget {
-  const _ReminderRows();
+  const _ReminderRows(this.kind, {required this.label, this.allowed = true});
+
+  final ReminderKind kind;
+  final String label;
+
+  /// False while what it reminds of is switched off, which switches it off too.
+  final bool allowed;
 
   @override
   State<_ReminderRows> createState() => _ReminderRowsState();
@@ -1424,15 +1435,23 @@ class _ReminderRowsState extends State<_ReminderRows> {
   @override
   void initState() {
     super.initState();
-    ReminderChannel.load().then((value) async {
+    ReminderChannel.load(widget.kind).then((value) async {
       if (value == null || !mounted) return;
       setState(() {
         _enabled = value.enabled;
         _time = value.time;
       });
       // Saved again so the notification follows the app language.
-      if (value.enabled) await _save(enabled: true, time: value.time);
+      if (value.enabled) await _save(enabled: widget.allowed, time: value.time);
     });
+  }
+
+  @override
+  void didUpdateWidget(_ReminderRows old) {
+    super.didUpdateWidget(old);
+    if (old.allowed && !widget.allowed && _enabled) {
+      _save(enabled: false, time: _time);
+    }
   }
 
   Future<void> _save({required bool enabled, required TimeOfDay time}) async {
@@ -1444,6 +1463,7 @@ class _ReminderRowsState extends State<_ReminderRows> {
       context,
       enabled: enabled,
       time: time,
+      kind: widget.kind,
     );
     if (!allowed && mounted) {
       setState(() => _enabled = false);
@@ -1458,34 +1478,36 @@ class _ReminderRowsState extends State<_ReminderRows> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      _SettingsRow(
-        label: context.l10n.t('Daily reminder'),
-        trailing: AnimatedToggle(
-          value: _enabled,
-          onChanged: (value) => _save(enabled: value, time: _time),
-        ),
-      ),
-      if (_enabled)
-        _SettingsRow(
-          label: context.l10n.t('Reminder time'),
-          trailing: _ActionPill(
-            label: _time.format(context),
-            onTap: () async {
-              final picked = await showTimePicker(
-                context: context,
-                initialTime: _time,
-              );
-              if (picked != null && mounted) {
-                await _save(enabled: true, time: picked);
-              }
-            },
-          ),
-        ),
-    ],
-  );
+  Widget build(BuildContext context) => !widget.allowed
+      ? const SizedBox.shrink()
+      : Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SettingsRow(
+              label: context.l10n.t(widget.label),
+              trailing: AnimatedToggle(
+                value: _enabled,
+                onChanged: (value) => _save(enabled: value, time: _time),
+              ),
+            ),
+            if (_enabled)
+              _SettingsRow(
+                label: context.l10n.t('Reminder time'),
+                trailing: _ActionPill(
+                  label: _time.format(context),
+                  onTap: () async {
+                    final picked = await showTimePicker(
+                      context: context,
+                      initialTime: _time,
+                    );
+                    if (picked != null && mounted) {
+                      await _save(enabled: true, time: picked);
+                    }
+                  },
+                ),
+              ),
+          ],
+        );
 }
 
 Future<void> _exportLog(BuildContext context) async {

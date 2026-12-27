@@ -77,6 +77,7 @@ import 'widgets/model_setup_dialog.dart';
 import 'widgets/model_too_big_dialog.dart';
 import 'widgets/page_morph.dart';
 import 'widgets/problem_details.dart';
+import 'widgets/reminder_rows.dart';
 
 class TutorShell extends StatefulWidget {
   const TutorShell({this.themeController, this.languageController, super.key});
@@ -243,6 +244,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       case AppLifecycleState.resumed:
         _inForeground = true;
         unawaited(_lessonRunner?.run());
+        unawaited(_openFromNotification());
       case AppLifecycleState.hidden ||
           AppLifecycleState.paused ||
           AppLifecycleState.detached:
@@ -453,6 +455,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _streakCount = streakCount;
       });
       StartupTrace.mark('storage ready');
+      unawaited(_openFromNotification());
       // Before anything can load a model again.
       final killed = await _modelThatKilledTheApp();
       if (killed != null) await _setBlockedModel(killed);
@@ -1064,6 +1067,18 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _pendingStudySetId = setId;
       _showMenu = false;
     });
+  }
+
+  Future<void> _openFromNotification() async {
+    if (_store == null || _showOnboarding) return;
+    final target = await ReminderChannel.takeOpened();
+    if (target == null || !mounted) return;
+    if (target == 'streak') return _openStreak();
+    setState(() {
+      _showSettings = false;
+      _showStreak = false;
+    });
+    _openTool('Flashcards');
   }
 
   void _openTool(String tool) {

@@ -4,14 +4,21 @@ import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 
-/// The daily reminder as Android stores it.
+/// The daily notifications, each with its own switch and time.
+enum ReminderKind { due, streak }
+
+/// The reminders as Android stores them.
 class ReminderChannel {
   static const MethodChannel _channel = MethodChannel('app.tutor/reminder');
 
   /// `null` where there is no reminder, as in tests and on desktop.
-  static Future<({bool enabled, TimeOfDay time})?> load() async {
+  static Future<({bool enabled, TimeOfDay time})?> load([
+    ReminderKind kind = ReminderKind.due,
+  ]) async {
     try {
-      final value = await _channel.invokeMapMethod<String, Object?>('get');
+      final value = await _channel.invokeMapMethod<String, Object?>('get', {
+        'kind': kind.name,
+      });
       if (value == null) return null;
       return (
         enabled: value['enabled'] == true,
@@ -25,20 +32,37 @@ class ReminderChannel {
     }
   }
 
+  /// `flashcards` or `streak` when a notification was tapped, otherwise null.
+  static Future<String?> takeOpened() async {
+    try {
+      return await _channel.invokeMethod<String>('takeOpened');
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// Returns `false` when notifications are not allowed.
   static Future<bool> save(
     BuildContext context, {
     required bool enabled,
     required TimeOfDay time,
+    ReminderKind kind = ReminderKind.due,
   }) async {
     final l10n = context.l10n;
+    final due = kind == ReminderKind.due;
     return await _channel.invokeMethod<bool>('set', {
+          'kind': kind.name,
           'enabled': enabled,
           'hour': time.hour,
           'minute': time.minute,
-          'title': l10n.t('Time to review'),
+          'title': l10n.t(due ? 'Time to review' : 'Your streak ends tonight'),
           // Filled in by Android when the notification is shown.
-          'body': l10n.t('Flashcards due: {count}', {'count': '{count}'}),
+          'body': l10n.t(
+            due
+                ? 'Flashcards due: {count}'
+                : 'Learn something today to keep your streak. Days so far: {count}',
+            {'count': '{count}'},
+          ),
         }) ??
         false;
   }
