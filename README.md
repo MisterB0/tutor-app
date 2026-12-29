@@ -2,6 +2,10 @@
 
 ![Tutor: learn Japanese, Korean, Spanish and English](docs/images/hero.png)
 
+A language learning app for Android with an AI tutor that runs on your phone. Learn Japanese, Korean, Spanish or English.
+
+No account and no cloud needed. Once the model is downloaded, you can learn offline. An external AI is optional.
+
 **Your look:** seven themes in this picture, plus your own colours.
 
 ![One chat page in seven themes: Sakura, OLED, Sea, Olive, Rose, Mocha and Sunset](docs/images/themes.png)
@@ -15,6 +19,18 @@
 ![Learning path, lesson, streak and XP, kanji writing, flashcards and a quiz](docs/images/features.png)
 
 <sub>Edited screenshots of the app with sample chats and progress.</sub>
+
+## Installation
+
+1. Open the [latest release](https://github.com/MisterB0/tutor-app/releases/latest) on your Android phone and download the `.apk` file.
+2. Open the file. If Android asks, allow your browser or file manager to install unknown apps.
+3. Start Tutor. The setup checks your device and suggests a model.
+4. Download the model (Wi-Fi recommended) and start chatting. If you skip this, Tutor reminds you on the main page that installing a model unlocks chat, quizzes and flashcards, and takes you straight to the model picker.
+
+| Model | Download size | Best for |
+| --- | --- | --- |
+| Gemma 4 E2B | about 2.5 GB | more devices |
+| Gemma 4 E4B | about 3.6 GB | best answers, needs a stronger phone |
 
 ## What's new in 2.2
 
@@ -103,24 +119,6 @@ Tutor is now two apps in one. Next to the free chat there is a guided **learning
 
 **Design**
 - One top bar for everything, morphing transitions, a streak page that grows out of its bubble, a tidier settings page and short error messages with details on request.
-
-> Get it from the [latest release](https://github.com/MisterB0/tutor-app/releases/latest).
-
-A language learning app for Android with an AI tutor that runs on your phone. Learn Japanese, Korean, Spanish or English.
-
-No account and no cloud needed. Once the model is downloaded, you can learn offline. An external AI is optional.
-
-## Installation
-
-1. Open the [latest release](https://github.com/MisterB0/tutor-app/releases/latest) on your Android phone and download the `.apk` file.
-2. Open the file. If Android asks, allow your browser or file manager to install unknown apps.
-3. Start Tutor. The setup checks your device and suggests a model.
-4. Download the model (Wi-Fi recommended) and start chatting. If you skip this, Tutor reminds you on the main page that installing a model unlocks chat, quizzes and flashcards, and takes you straight to the model picker.
-
-| Model | Download size | Best for |
-| --- | --- | --- |
-| Gemma 4 E2B | about 2.5 GB | more devices |
-| Gemma 4 E4B | about 3.6 GB | best answers, needs a stronger phone |
 
 ## Features
 
