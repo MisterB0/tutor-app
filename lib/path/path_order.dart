@@ -1,8 +1,25 @@
 import 'path_models.dart';
+import 'placement.dart';
 
-/// The units every learner does first: both kana scripts, greetings and
-/// introducing oneself.
-const int _basics = 4;
+/// The units every learner does first: greetings and introducing oneself, in
+/// the Japanese course also both kana scripts.
+int basicUnits(PathCurriculum curriculum) =>
+    Placement.hasKana(curriculum) ? 4 : 2;
+
+/// The same topic in the courses without kana, as the number of their unit. The
+/// topics below are written with the Japanese ids.
+const _elsewhere = {
+  'u5': 3,
+  'u6': 4,
+  'u7': 6,
+  'u8': 7,
+  'u9': 5,
+  'u10': 8,
+  'u11': 9,
+  'u12': 10,
+  'u13': 11,
+  'u14': 12,
+};
 
 /// What a goal is recognised by (English from the placement chat, German from a
 /// hand-written profile) and how much it wants each of the later units.
@@ -22,24 +39,42 @@ const _topics = <(String, Map<String, int>)>[
   (r'health|doctor|sick|gesund|arzt', {'u14': 3}),
 ];
 
-/// [curriculum] with the units that fit [goal] moved forward, numbered in their
-/// new order. Without a recognised goal the order stays.
-PathCurriculum orderForGoal(PathCurriculum curriculum, String goal) {
+/// [curriculum] with the units that fit the learner moved forward, numbered in
+/// their new order. [planned] is what the model decided; without it, [goal] is
+/// searched for known words. Without either the order stays.
+PathCurriculum orderForGoal(
+  PathCurriculum curriculum,
+  String goal, [
+  List<String> planned = const [],
+]) {
+  final basics = basicUnits(curriculum);
   final text = goal.toLowerCase();
+  final kana = Placement.hasKana(curriculum);
+  final prefix = curriculum.units.isEmpty
+      ? ''
+      : curriculum.units.first.id.replaceAll(RegExp(r'\d'), '');
   final score = <String, int>{};
   for (final (words, units) in _topics) {
     if (!RegExp('\\b($words)').hasMatch(text)) continue;
     for (final MapEntry(:key, :value) in units.entries) {
-      score[key] = (score[key] ?? 0) + value;
+      final id = kana ? key : '$prefix${_elsewhere[key]}';
+      score[id] = (score[id] ?? 0) + value;
     }
   }
-  if (score.isEmpty) return curriculum;
-  final later = curriculum.units.skip(_basics).toList()
+  if (score.isEmpty && planned.isEmpty) return curriculum;
+  int place(PathUnit unit) {
+    final index = planned.indexOf(unit.id);
+    return index < 0 ? planned.length : index;
+  }
+
+  final later = curriculum.units.skip(basics).toList()
     ..sort((a, b) {
+      final byPlan = place(a) - place(b);
+      if (byPlan != 0) return byPlan;
       final byScore = (score[b.id] ?? 0) - (score[a.id] ?? 0);
       return byScore != 0 ? byScore : a.order - b.order;
     });
-  final units = [...curriculum.units.take(_basics), ...later];
+  final units = [...curriculum.units.take(basics), ...later];
   return PathCurriculum(
     language: curriculum.language,
     units: [

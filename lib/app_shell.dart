@@ -37,6 +37,7 @@ import 'path/path_job_runner.dart';
 import 'path/path_mastery.dart';
 import 'path/path_models.dart';
 import 'path/path_order.dart';
+import 'path/path_planner.dart';
 import 'path/path_pace.dart';
 import 'path/path_progress.dart';
 import 'path/path_settings.dart';
@@ -366,6 +367,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         ...PathPreferences.settingKeys,
         'path_kana_marks_added',
         'path_paced',
+        'path_unit_order',
         'path_kana_reviews',
         'path_cards_linked',
         'path_model_id',
@@ -416,12 +418,14 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         await store.setSetting('path_content_language', contentLanguage);
       }
       _writtenCurriculum = await _loadPathCurriculum(contentLanguage);
+      _pathUnitOrder = _decodeOrder(settings['path_unit_order']);
       final pathCurriculum = _writtenCurriculum == null
           ? null
           : pacePath(
               orderForGoal(
                 _writtenCurriculum!,
                 '${loadedProfile.targetGoal} ${pathPreferences.interests.join(' ')}',
+                _pathUnitOrder,
               ),
             );
       // Once, for learners from before the voiced and combined kana rows. The
@@ -537,6 +541,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
           _installedModelIds.contains(killed)) {
         unawaited(_explainModelTooBig(killed));
       }
+      unawaited(_planPathOrder());
       final awaited = _awaitedModel;
       if (awaited != null) {
         if (_installedModelIds.contains(awaited)) {
@@ -589,6 +594,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       orderForGoal(
         written,
         '${_learnerProfile.targetGoal} ${_pathPreferences.interests.join(' ')}',
+        _pathUnitOrder,
       ),
     );
     _lessonRunner?.curriculum = curriculum;
@@ -762,6 +768,81 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     setState(() {
       _activeTool = null;
     });
+    unawaited(_planPathOrder());
+  }
+
+  /// The order of the path's units the model decided on, if it has.
+  List<String> _pathUnitOrder = const [];
+  bool _planningPath = false;
+
+  static List<String> _decodeOrder(String? stored) =>
+      (stored ?? '').split(',').where((id) => id.isNotEmpty).toList();
+
+  /// Has the model sort the units for what the learner said about themselves.
+  /// Asked once per answer; without a model the fixed rules stay in charge.
+  /// When the chat needs the model in between, the next start tries again.
+  Future<void> _planPathOrder() async {
+    final store = _store;
+    final written = _writtenCurriculum;
+    if (store == null || written == null || _planningPath) return;
+    _planningPath = true;
+    try {
+      final settings = await store.getSettings(const [
+        'path_interests',
+        'path_notes',
+        'path_order_for',
+      ]);
+      final goal = _learnerProfile.targetGoal.trim();
+      final interests = PathPreferences.fromSettings(settings).interests;
+      final notes = settings['path_notes'] ?? '';
+      if (goal.isEmpty && interests.isEmpty && notes.isEmpty) return;
+      // The unit count is part of it, so new units get their place too.
+      final asked = [
+        goal,
+        interests.join(','),
+        notes,
+        written.units.length,
+      ].join('|');
+      if (settings['path_order_for'] == asked) return;
+      await _startupLoad.future;
+      if (_availableModelIds.isEmpty) return;
+      await _coordinator.runForChat(_waitForModelReady);
+      final model = _loadedModelId;
+      if (model == null || !mounted || !_inForeground) return;
+      final reply = await _coordinator.runInBackground(
+        modelId: model,
+        systemPrompt: PathPlanner.systemPrompt,
+        body: (ask) => ask(
+          PathPlanner.prompt(
+            written,
+            learning: LearningLanguage.current,
+            goal: goal,
+            interests: interests,
+            notes: notes,
+          ),
+        ),
+      );
+      final order = PathPlanner.parse(reply, written);
+      // Reset while the model was thinking: the answer is about the past.
+      if (order == null || !mounted || written != _writtenCurriculum) return;
+      _pathUnitOrder = order;
+      await store.setSetting('path_unit_order', order.join(','));
+      await store.setSetting('path_order_for', asked);
+      // A lesson or a tool refreshes the path when it closes.
+      if (_activeTool == null) await _refreshPath();
+      if (!mounted || _homeMode != HomeMode.path) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(context.l10n.t('Your path now fits your goal.')),
+        ),
+      );
+    } catch (error) {
+      // Interrupted or failed: the rules keep the path usable.
+      debugPrint('[path] planning failed: $error');
+    } finally {
+      _planningPath = false;
+    }
   }
 
   /// Runs [action] while no lesson is being prepared.
@@ -771,6 +852,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   Future<void> _resetPathMode() async {
     Haptics.success();
     await _withoutLessonJobs(() async => _store?.resetPathMode());
+    _pathUnitOrder = const [];
     await _store?.setSetting('home_mode', 'path');
     setState(() {
       _pathPreferences = _pathPreferences.copyWith(
@@ -892,6 +974,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _backToModelChoice = false;
       });
       _offerStart();
+      unawaited(_planPathOrder());
       _maybeShowModelSetupPrompt();
     }
   }
@@ -1656,6 +1739,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     await _store?.saveLearnerProfile(profile);
     // The path puts the units that fit the goal first.
     await _refreshPath();
+    unawaited(_planPathOrder());
   }
 
   Future<void> _saveLearnerProfile(LearnerProfileNotes profile) async {

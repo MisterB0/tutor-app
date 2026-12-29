@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tutor_app/path/curriculum.dart';
 import 'package:tutor_app/path/path_order.dart';
+import 'package:tutor_app/path/path_planner.dart';
 
 void main() {
   final curriculum = Curriculum.parse(
@@ -12,6 +13,30 @@ void main() {
     for (final unit in orderForGoal(curriculum, goal).units) unit.id,
   ];
   const basics = ['u1', 'u2', 'u3', 'u4'];
+
+  test('the courses without kana follow the goal too', () {
+    final korean = Curriculum.parse(
+      File('assets/path/curriculum_ko.json').readAsStringSync(),
+    );
+    final ids = [for (final unit in orderForGoal(korean, 'travel').units) unit.id];
+    expect(ids.take(6), ['ko1', 'ko2', 'ko7', 'ko3', 'ko4', 'ko9']);
+  });
+
+  test('the model decides the order but cannot move the basics', () {
+    final order = PathPlanner.parse(
+      'Sure: {"order":["u14","u9","u1","nonsense","u6","u9"]}',
+      curriculum,
+    )!;
+    expect(order, ['u14', 'u9', 'u6']);
+    final ids = [
+      for (final unit in orderForGoal(curriculum, 'travel', order).units) unit.id,
+    ];
+    expect(ids.take(7), [...basics, 'u14', 'u9', 'u6']);
+    // What it left out still follows the goal.
+    expect(ids[7], 'u8');
+    expect(ids.toSet().length, curriculum.units.length);
+    expect(PathPlanner.parse('no idea', curriculum), isNull);
+  });
 
   test('the goal brings its units forward and the basics stay first', () {
     final written = [for (var i = 5; i <= 14; i++) 'u$i'];
