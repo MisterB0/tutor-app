@@ -475,20 +475,17 @@ class _ResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final x = ExpressiveColors.of(context);
-    final unit = result.startUnit;
-    final first = orderForGoal(
-      curriculum,
-      '${result.goal} ${result.interests.join(' ')}',
-      result.order,
-    );
-    // The topics the order brought forward, shown so the learner sees it.
-    final topics = identical(first, curriculum)
-        ? const <String>[]
-        : [
-            for (final unit
-                in first.units.skip(basicUnits(curriculum)).take(3))
-              unit.title,
-          ];
+    final ahead = unitsAhead(curriculum, result);
+    final unit = ahead.firstOrNull ?? result.startUnit;
+    // The topics that follow, shown so the learner sees the order fits them.
+    final basics = {
+      for (final unit in curriculum.units.take(basicUnits(curriculum))) unit.id,
+    };
+    final topics = [
+      for (final unit
+          in ahead.skip(1).where((unit) => !basics.contains(unit.id)).take(3))
+        unit.title,
+    ];
     return Container(
       margin: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingM),
       padding: const EdgeInsets.all(ExpressiveMetrics.pageHorizontal),
@@ -513,7 +510,7 @@ class _ResultCard extends StatelessWidget {
           if (topics.isNotEmpty) ...[
             const SizedBox(height: ExpressiveMetrics.spacingM),
             Text(
-              l10n.t('Up first for you: {topics}', {
+              l10n.t('After that: {topics}', {
                 'topics': topics.join(', '),
               }),
               style: ExpressiveMetrics.subtitle(context),

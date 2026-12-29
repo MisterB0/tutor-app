@@ -1581,7 +1581,9 @@ Future<void> _exportLog(BuildContext context) async {
   String message;
   try {
     if (!await AppLog.export()) return;
-    message = l10n.t('Log saved.');
+    message = l10n.t(
+      'Log saved. It includes what you wrote in the start chat.',
+    );
   } catch (error) {
     message = '$error';
   }

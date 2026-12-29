@@ -48,6 +48,7 @@ class PlacementResult {
     required this.total,
     this.goal = '',
     this.notes = '',
+    this.said = '',
     this.order = const [],
   });
 
@@ -59,6 +60,14 @@ class PlacementResult {
 
   /// Why the learner wants to learn, if they said so.
   final String goal;
+
+  /// What the learner wrote in the start chat, word for word. A small model
+  /// forgets wishes in its summary; here they are not lost.
+  final String said;
+
+  /// All that is known about why they learn. This is what orders the path.
+  String get wish =>
+      [goal, said].where((part) => part.isNotEmpty).join('; ');
 
   /// Short English notes on the learner's difficulties. The lesson generator
   /// gets them together with the interests.
@@ -77,6 +86,7 @@ class PlacementResult {
     total: total,
     goal: goal,
     notes: notes,
+    said: said,
     order: order,
   );
 }
@@ -109,7 +119,7 @@ abstract final class Placement {
   static bool hasKana(PathCurriculum curriculum) =>
       curriculum.units.any((unit) => unit.nodes.any((node) => node.isKana));
 
-  static int _selfOrder(PlacementLevel level, bool kana) => switch (level) {
+  static int selfOrder(PlacementLevel level, bool kana) => switch (level) {
     PlacementLevel.beginner => 1,
     PlacementLevel.kana => 2,
     PlacementLevel.basics => kana ? 5 : 4,
@@ -137,7 +147,7 @@ abstract final class Placement {
   }) {
     final kana = hasKana(curriculum);
     final order = total <= 0
-        ? _selfOrder(selfLevel, kana)
+        ? selfOrder(selfLevel, kana)
         : _scoreOrder(correct, total, kana);
     var unit = curriculum.units.first;
     for (final candidate in curriculum.units) {

@@ -19,7 +19,7 @@ abstract final class PathPlanner {
   }) {
     String line(String text) {
       final flat = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-      return flat.length <= 200 ? flat : flat.substring(0, 200);
+      return flat.length <= 400 ? flat : flat.substring(0, 400);
     }
 
     return [

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../ai/ai_json.dart';
 import '../study/learning_language.dart';
 import 'path_models.dart';
+import 'path_order.dart';
 import 'path_planner.dart';
 import 'placement.dart';
 
@@ -134,7 +135,15 @@ class PlacementInterview extends ChangeNotifier {
       final json =
           await request(prompt) ?? await request('$prompt$jsonRepairSuffix');
       if (json == null) throw const FormatException('No summary');
-      final result = resultFrom(curriculum, json);
+      final result = resultFrom(
+        curriculum,
+        json,
+        asked: [
+          for (final check in checksFor(curriculum))
+            if (_answerTo(check.word) != null) check.word.writing,
+        ],
+        said: _said,
+      );
       _result = result.withOrder(await _arrange(result));
       _set(InterviewPhase.finished);
     } catch (error) {
@@ -146,7 +155,7 @@ class PlacementInterview extends ChangeNotifier {
   /// Part of the conversation, so the path is right when it is first shown.
   /// Without an answer the fixed rules order it.
   Future<List<String>> _arrange(PlacementResult result) async {
-    if (result.goal.isEmpty &&
+    if (result.wish.isEmpty &&
         result.interests.isEmpty &&
         result.notes.isEmpty) {
       return const [];
@@ -159,7 +168,7 @@ class PlacementInterview extends ChangeNotifier {
         prompt: PathPlanner.prompt(
           curriculum,
           learning: learning,
-          goal: result.goal,
+          goal: result.wish,
           interests: result.interests,
           notes: result.notes,
         ),
@@ -176,10 +185,15 @@ class PlacementInterview extends ChangeNotifier {
   /// Turns the reported facts into a starting point. Anything missing or
   /// unknown counts as not known, so a bad summary starts too early rather than
   /// too late.
+  ///
+  /// [asked] are the check words the learner was asked about, [said] is what
+  /// they wrote.
   static PlacementResult resultFrom(
     PathCurriculum curriculum,
-    Map<String, dynamic> json,
-  ) {
+    Map<String, dynamic> json, {
+    List<String> asked = const [],
+    String said = '',
+  }) {
     final rawKnown = json['known_words'];
     final known = {
       if (rawKnown is List)
@@ -192,13 +206,30 @@ class PlacementInterview extends ChangeNotifier {
         vocabularyUpTo = check.unit.order;
       }
     }
+    String fact(String key) => '${json[key] ?? ''}'.trim().toLowerCase();
+    final advanced = fact('level') == 'advanced';
+    // What the learner says about their level counts too. The check words can
+    // be missing, when the chat ended early. A wrong answer limits the claim,
+    // but nobody who knows the language is sent back to the greetings.
+    final basics = basicUnits(curriculum);
+    final claimed = switch (fact('level')) {
+      'advanced' when asked.every(known.contains) =>
+        Placement.selfOrder(
+              PlacementLevel.advanced,
+              Placement.hasKana(curriculum),
+            ) -
+            1,
+      'advanced' || 'some' => basics,
+      _ => 0,
+    };
+    final knownUpTo = claimed > vocabularyUpTo ? claimed : vocabularyUpTo;
     bool knowsAll(String script) =>
-        '${json[script] ?? ''}'.trim().toLowerCase() == 'all';
+        fact(script) == 'all' || advanced && fact(script) != 'some';
 
     bool isKnown(PathUnit unit) {
       final kana = unit.nodes.where((node) => node.isKana).firstOrNull;
       return kana == null
-          ? unit.order <= vocabularyUpTo
+          ? unit.order <= knownUpTo
           : knowsAll(kana.kanaScript ?? 'hiragana');
     }
 
@@ -230,6 +261,7 @@ class PlacementInterview extends ChangeNotifier {
       correct: 0,
       total: 0,
       goal: text('goal', 100),
+      said: _oneLine(said, 300),
       notes: [
         if (struggles.isNotEmpty) 'Finds difficult: $struggles',
         if (style.isNotEmpty) 'Learns best with: $style',
@@ -339,6 +371,18 @@ Facts: $_facts''';
     return null;
   }
 
+  /// The learner's messages without the answers to check words.
+  String get _said => [
+    for (final (index, message) in _messages.indexed)
+      if (message.fromLearner &&
+          !checksFor(curriculum).any(
+            (check) =>
+                index > 0 &&
+                _messages[index - 1].text.contains(check.word.writing),
+          ))
+        message.text,
+  ].join('; ');
+
   String get _transcript => _messages.isEmpty
       ? 'The conversation starts now.'
       : [
@@ -364,11 +408,12 @@ Facts: $_facts''';
 ${_checkAnswers.isEmpty ? 'none' : _checkAnswers.join('\n')}
 
 Summarise the learner as JSON with this structure:
-{${learning.isJapanese ? '"hiragana":"none|some|all","katakana":"none|some|all",' : ''}"known_words":[],"goal":"","interests":[""],"difficulties":"","learning_style":""}
+{${learning.isJapanese ? '"hiragana":"none|some|all","katakana":"none|some|all",' : ''}"level":"none|some|advanced","known_words":[],"goal":"","interests":[""],"difficulties":"","learning_style":""}
 
-${learning.isJapanese ? '- "hiragana" and "katakana": "all" only if the learner said they can read it completely.\n' : ''}- "known_words": the words from the check questions whose answer gives the right meaning. An answer like "no idea" is wrong. Empty if there are none.
-- "goal", "difficulties", "learning_style": a few English words from what the learner said, or "".
-- "interests": up to 5 topics in English, one or two words each.''';
+${learning.isJapanese ? '- "hiragana" and "katakana": "all" only if the learner said they can read it completely.\n' : ''}- "level": what the learner says about themselves. "none" if they are new, "some" if they learned for a while, "advanced" if they say they are already far along.
+- "known_words": the words from the check questions whose answer gives the right meaning. An answer like "no idea" is wrong. Empty if there are none.
+- "goal", "difficulties", "learning_style": a few English words from what the learner said, or "". The goal is why they learn, such as a trip.
+- "interests": up to 5 topics in English, one or two words each. Only what the learner said, not the examples of the tutor.''';
 
   static String _oneLine(String text, int length) {
     final line = text.replaceAll(RegExp(r'\s+'), ' ').trim();

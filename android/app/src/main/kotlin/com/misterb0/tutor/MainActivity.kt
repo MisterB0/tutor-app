@@ -383,6 +383,10 @@ class MainActivity : FlutterActivity() {
                         CrashLog.add(this, call.arguments as? String ?: "")
                         result.success(null)
                     }
+                    "pathLog" -> {
+                        CrashLog.add(this, call.arguments as? String ?: "", CrashLog.PATH)
+                        result.success(null)
+                    }
                     "exportLog" -> exportLog(result)
                     "memoryKill" -> result.success(MemoryGuard.killedModel(this))
                     "answerSound" -> {

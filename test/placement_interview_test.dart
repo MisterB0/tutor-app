@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tutor_app/path/curriculum.dart';
 import 'package:tutor_app/path/path_generator.dart';
 import 'package:tutor_app/path/path_models.dart';
+import 'package:tutor_app/path/path_order.dart';
 import 'package:tutor_app/path/placement.dart';
 import 'package:tutor_app/path/placement_interview.dart';
 import 'package:tutor_app/screens/placement_chat_screen.dart';
@@ -154,6 +155,42 @@ void main() {
       );
     });
 
+    test('counts what the learner says about their level', () {
+      final korean = Curriculum.parse(
+        File('assets/path/curriculum_ko.json').readAsStringSync(),
+      );
+      List<String> ahead(
+        PathCurriculum course,
+        Map<String, dynamic> json, {
+        List<String> asked = const [],
+        String said = '',
+      }) => [
+        for (final unit in unitsAhead(
+          course,
+          PlacementInterview.resultFrom(course, json, asked: asked, said: said),
+        ))
+          unit.id,
+      ];
+      const trip = 'Ich will nach Korea reisen';
+      // The summary forgot the trip, the learner's own words still have it.
+      expect(
+        ahead(korean, {'level': 'advanced'}, said: trip).take(2),
+        ['ko13', 'ko14'],
+      );
+      expect(ahead(korean, {'level': 'none'}, said: trip).take(3), [
+        'ko1',
+        'ko2',
+        'ko7',
+      ]);
+      // A wrong answer limits the claim, but not back to the greetings.
+      expect(
+        ahead(korean, {'level': 'advanced'}, asked: ['x']).first,
+        'ko3',
+      );
+      expect(start({'level': 'advanced'}), 'u7');
+      expect(start({'level': 'advanced', 'hiragana': 'some'}), 'u1');
+    });
+
     test('ends at the last unit', () {
       final result = resultFrom({
         'hiragana': 'ALL',
@@ -250,7 +287,8 @@ void main() {
       tutor.replies.add('{}');
       await interview.finish();
       expect(
-        tutor.prompts.last,
+        // The last one asks for the order of the path.
+        tutor.prompts[tutor.prompts.length - 2],
         contains('わたし means "I". The learner answered: "Ich"'),
       );
     });

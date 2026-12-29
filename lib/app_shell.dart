@@ -594,7 +594,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   ) => pacePath(
     orderForGoal(
       written,
-      '${profile.targetGoal} $_pathGoal ${preferences.interests.join(' ')}',
+      '${_goalFor(profile)} ${preferences.interests.join(' ')}',
       _pathUnitOrder,
       {
         for (final lesson in lessons.values)
@@ -736,12 +736,20 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       try {
         if (!_inForeground) throw const GenerationInterrupted();
         onText?.call('');
-        return await _coordinator.runInBackground(
+        final watch = Stopwatch()..start();
+        final reply = await _coordinator.runInBackground(
           modelId: model,
           systemPrompt: systemPrompt,
           body: (ask) => ask(prompt, onText: onText),
         );
+        AppLog.path(
+          'START CHAT, ${LearningLanguage.current.englishName}, $model, '
+          '${watch.elapsed.inSeconds} s\n--- system\n$systemPrompt\n'
+          '--- prompt\n$prompt\n--- reply\n$reply',
+        );
+        return reply;
       } on GenerationInterrupted {
+        AppLog.path('Start chat interrupted, try ${tries + 1}');
         await Future<void>.delayed(const Duration(milliseconds: 400));
       }
     }
@@ -770,11 +778,12 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     unawaited(_syncEffectiveSystemPrompt());
 
     // What was said just now counts, also beside an older goal in the profile.
-    _pathGoal = result.goal;
-    await _store?.setSetting('path_goal', result.goal);
+    _pathGoal = result.wish;
+    await _store?.setSetting('path_goal', result.wish);
+    // An order from an earlier start is about other answers.
+    _pathUnitOrder = result.order;
+    await _store?.setSetting('path_unit_order', result.order.join(','));
     if (result.order.isNotEmpty) {
-      _pathUnitOrder = result.order;
-      await _store?.setSetting('path_unit_order', result.order.join(','));
       if (_store case final store?) {
         final asked = (await _planInput(store, _writtenCurriculum!)).asked;
         await store.setSetting('path_order_for', asked);
@@ -795,6 +804,12 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       await _markPassedKanaReviews(_store!, _pathCurriculum!);
       await _refreshPath();
     }
+    AppLog.path(
+      'RESULT start=${result.startUnit.id} level=${result.level.storageValue} '
+      'test=${result.correct}/${result.total}\ngoal: ${result.goal}\n'
+      'said: ${result.said}\ninterests: ${result.interests.join(', ')}\n'
+      'notes: ${result.notes}\n${_orderForLog()}',
+    );
     setState(() {
       _activeTool = null;
     });
@@ -813,6 +828,23 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
 
   static List<String> _decodeOrder(String? stored) =>
       (stored ?? '').split(',').where((id) => id.isNotEmpty).toList();
+
+  String _orderForLog() =>
+      'sorted by: ${_pathUnitOrder.isEmpty ? 'keywords only' : 'model picks ${_pathUnitOrder.join(', ')} and keywords'}\n'
+      'goal used: ${_goalFor(_learnerProfile)}\n'
+      'path: ${_pathCurriculum?.units.map((unit) => '${unit.id} ${unit.title}').join(' > ')}';
+
+  /// What was said in the start chat is about this language and newer than the
+  /// profile, so an old goal there does not mix in.
+  String _goalFor(LearnerProfileNotes profile) =>
+      _pathGoal.trim().isEmpty ? profile.targetGoal.trim() : _pathGoal.trim();
+
+  /// A goal changed in the profile afterwards wins again.
+  Future<void> _useNewGoal(LearnerProfileNotes profile) async {
+    if (profile.targetGoal.trim() == _learnerProfile.targetGoal.trim()) return;
+    _pathGoal = '';
+    await _store?.setSetting('path_goal', '');
+  }
 
   /// Has the model sort the units for what the learner said about themselves.
   /// Asked once per answer; without a model the fixed rules stay in charge.
@@ -867,6 +899,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       }
       if (reply == null) return;
       final order = PathPlanner.parse(reply, written);
+      AppLog.path(
+        'PLANNED LATER\ngoal: $goal\ninterests: ${interests.join(', ')}\n'
+        '--- reply\n$reply\n--- picks: ${order?.join(', ') ?? 'not usable'}',
+      );
       if (order == null || !mounted) return;
       // Changed or reset while the model was thinking: the order is about the
       // past.
@@ -879,6 +915,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       await store.setSetting('path_order_for', asked);
       // A lesson or a tool refreshes the path when it closes.
       if (_activeTool == null) await _refreshPath();
+      AppLog.path(_orderForLog());
       if (!mounted || _homeMode != HomeMode.path) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
@@ -889,6 +926,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     } catch (error) {
       // Interrupted or failed: the rules keep the path usable.
       debugPrint('[path] planning failed: $error');
+      AppLog.path('Planning failed: $error');
     } finally {
       _planningPath = false;
       if (_planPathAgain) {
@@ -906,10 +944,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       'path_interests',
       'path_notes',
     ]);
-    final goal = [
-      _learnerProfile.targetGoal.trim(),
-      _pathGoal.trim(),
-    ].where((part) => part.isNotEmpty).toSet().join('; ');
+    final goal = _goalFor(_learnerProfile);
     final interests = PathPreferences.fromSettings(settings).interests;
     final notes = settings['path_notes'] ?? '';
     return (
@@ -1818,6 +1853,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       targetGoal: goal.isEmpty ? null : goal,
       currentLevel: level.isEmpty ? null : level,
     );
+    await _useNewGoal(profile);
     setState(() => _learnerProfile = profile);
     await _store?.saveLearnerProfile(profile);
     // The path puts the units that fit the goal first.
@@ -1830,6 +1866,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     final store = _store;
     if (store == null) return;
     await store.saveLearnerProfile(profile);
+    await _useNewGoal(profile);
     if (mounted) {
       setState(() => _learnerProfile = profile);
       _showMessage(l10n.t('Learner profile updated.'));
@@ -1842,6 +1879,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     final store = _store;
     if (store == null) return;
     final updated = await store.loadLearnerProfile();
+    await _useNewGoal(updated);
     if (mounted && updated != _learnerProfile) {
       setState(() => _learnerProfile = updated);
       _showMessage(context.l10n.t('Learner profile updated.'));

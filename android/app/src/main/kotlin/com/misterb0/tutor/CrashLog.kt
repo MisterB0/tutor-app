@@ -12,26 +12,27 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * The log the learner can export after a crash. Never write prompts, answers or
- * keys into it. Native crashes leave no Java exception, so the report also asks
+ * The log the learner can export after a crash. Never write keys into it, and
+ * prompts or answers only into [PATH], the record of the start chat. Native crashes leave no Java exception, so the report also asks
  * Android why earlier processes ended and includes the app's own logcat.
  */
 object CrashLog {
     private const val MAX_BYTES = 200_000
+    const val PATH = "pathlog.txt"
     private var installed = false
 
-    private fun file(context: Context) = File(context.filesDir, "applog.txt")
+    private fun file(context: Context, name: String = "applog.txt") = File(context.filesDir, name)
 
     private fun time(millis: Long) =
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date(millis))
 
     /** Written at once, so the line survives a crash right after it. */
     @Synchronized
-    fun add(context: Context, line: String) {
+    fun add(context: Context, line: String, name: String = "applog.txt") {
         runCatching {
-            val log = file(context)
+            val log = file(context, name)
             if (log.length() > MAX_BYTES) log.writeText(log.readText().takeLast(MAX_BYTES / 2))
-            log.appendText("${time(System.currentTimeMillis())} ${line.take(8000)}\n")
+            log.appendText("${time(System.currentTimeMillis())} ${line.take(12_000)}\n")
         }
     }
 
@@ -60,6 +61,9 @@ object CrashLog {
         appendLine("RAM: ${memory.availMem / mb} of ${memory.totalMem / mb} MB free")
         appendLine("Storage: ${StatFs(context.filesDir.path).availableBytes / mb} MB free")
         ModelStorage.dir(context).listFiles()?.forEach { appendLine("Model file: ${it.name}, ${it.length() / mb} MB") }
+
+        appendLine("\n=== Start chat and path ===")
+        appendLine(runCatching { file(context, PATH).readText() }.getOrDefault("empty"))
 
         appendLine("\n=== Why the app ended before ===")
         if (Build.VERSION.SDK_INT >= 30) {

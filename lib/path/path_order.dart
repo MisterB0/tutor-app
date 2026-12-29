@@ -1,4 +1,5 @@
 import 'path_models.dart';
+import 'path_progress.dart';
 import 'placement.dart';
 
 /// The units every learner does first: greetings and introducing oneself, in
@@ -32,7 +33,7 @@ const _topics = <(String, Map<String, int>)>[
     {'u8': 3, 'u15': 3, 'u16': 3, 'u5': 2, 'u17': 2, 'u6': 1, 'u11': 1},
   ),
   (r'food|eat|cook|restaurant|drink|essen|kochen', {'u6': 3, 'u5': 1}),
-  (r'shop|buy|cloth|fashion|einkauf|kaufen|kleidung|mode', {'u12': 3, 'u5': 3}),
+  (r'shop|buy|cloth|fashion|einkauf|kaufen|kleidung|mode\b', {'u12': 3, 'u5': 3}),
   (
     r'work|job|daily|friend|talk|convers|anime|manga|game|arbeit|alltag|freund',
     {'u7': 3, 'u10': 1},
@@ -41,6 +42,23 @@ const _topics = <(String, Map<String, int>)>[
   (r'hobb|sport|music|musik|anime|manga|game|freund|friend', {'u13': 2}),
   (r'health|doctor|sick|gesund|arzt', {'u14': 3, 'u17': 2}),
 ];
+
+/// The units still open after the start chat, in the order the path will have.
+List<PathUnit> unitsAhead(PathCurriculum curriculum, PlacementResult result) {
+  final skipped = PathProgress.nodesBeforeUnit(
+    curriculum,
+    result.startUnit.id,
+  ).toSet();
+  return [
+    for (final unit in orderForGoal(
+      curriculum,
+      '${result.wish} ${result.interests.join(' ')}',
+      result.order,
+      skipped,
+    ).units)
+      if (!unit.nodes.any((node) => skipped.contains(node.id))) unit,
+  ];
+}
 
 /// [curriculum] with the units that fit the learner moved forward, numbered in
 /// their new order. [planned] is what the model decided; without it, [goal] is
