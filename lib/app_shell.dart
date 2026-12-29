@@ -1261,8 +1261,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _modelOpen = false;
       _pendingAttachments.clear();
       _chatViewRevision++;
+      _homeMode = HomeMode.chat;
+      _pathPreferences = _pathPreferences.copyWith(homeMode: HomeMode.chat);
       _navDirection = 1;
     });
+    unawaited(_store?.setSetting('home_mode', 'chat') ?? Future.value());
     if (_isGenerating) {
       _pendingConversationReset = true;
     } else {
@@ -1315,8 +1318,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _modelOpen = false;
       _pendingAttachments.clear();
       _chatViewRevision++;
+      _homeMode = HomeMode.chat;
+      _pathPreferences = _pathPreferences.copyWith(homeMode: HomeMode.chat);
       _navDirection = 1;
     });
+    unawaited(_store?.setSetting('home_mode', 'chat') ?? Future.value());
   }
 
   void _lookUpWords(String text) {
