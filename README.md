@@ -1,5 +1,21 @@
 # Tutor
 
+![Tutor: learn Japanese, Korean, Spanish and English](docs/images/hero.png)
+
+**Your look:** seven themes in this picture, plus your own colours.
+
+![One chat page in seven themes: Sakura, OLED, Sea, Olive, Rose, Mocha and Sunset](docs/images/themes.png)
+
+**Four languages:** ask the same question in each of them.
+
+![How to order a coffee in Japanese, Korean, Spanish and English](docs/images/languages.png)
+
+**More than a chat:** a learning path, lessons, writing, flashcards, quizzes and streaks.
+
+![Learning path, lesson, streak and XP, kanji writing, flashcards and a quiz](docs/images/features.png)
+
+<sub>Edited screenshots of the app with sample chats and progress.</sub>
+
 ## What's new in 2.2
 
 - **A path that fits your goal:** at the end of the start chat the AI puts the topics in order for you. Going on a trip? Hotel, airport and finding the way come first. Without a model, fixed rules do the sorting.
