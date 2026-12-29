@@ -162,7 +162,7 @@ By default the AI runs on your device, and your chats, cards and progress are st
 - [x] Dual Mode Switcher (Chat Mode | Path Mode) with full offline support and optional AI personalization
 - [x] Korean, Spanish and English with their own learning paths (2.0.0)
 - [ ] Courses for Korean, Spanish and English checked by native speakers
-- [ ] A better keyboard layout in landscape
+- [x] A better keyboard layout in landscape
 
 ## Tech stack
 

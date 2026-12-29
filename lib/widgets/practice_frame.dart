@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import 'expressive_components.dart';
 import 'expressive_progress.dart';
+import 'tight_space.dart';
 
 /// Common layout frame for practice exercises (Lessons, Placement, etc.).
 ///
@@ -60,6 +61,7 @@ class PracticeFrame extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     final bar = bottomBar;
+    final tight = TightSpace.of(context);
 
     return Scaffold(
       backgroundColor: scheme.surface,
@@ -70,88 +72,94 @@ class PracticeFrame extends StatelessWidget {
             child: Column(
               children: [
                 // Header Row: Close Button + Wavy Progress Indicator + Romaji Toggle (right)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ExpressiveMetrics.spacingM,
-                    vertical: ExpressiveMetrics.spacingS,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          // Close button with 48x48 min target
-                          SizedBox(
-                            width: ExpressiveMetrics.minTouchTarget,
-                            height: ExpressiveMetrics.minTouchTarget,
-                            child: IconButton(
-                              icon: const Icon(Icons.close_rounded),
-                              onPressed: onClose,
-                              tooltip: MaterialLocalizations.of(
-                                context,
-                              ).closeButtonTooltip,
-                            ),
-                          ),
-                          const SizedBox(width: ExpressiveMetrics.spacingS),
-                          // Wavy progress bar
-                          Expanded(
-                            child: WavyProgressIndicator(
-                              value: progress.clamp(0.0, 1.0),
-                              color: scheme.primary,
-                              trackColor: x.tileAlt,
-                              height: 14,
-                            ),
-                          ),
-                          // Romaji toggle on the right
-                          if (showRomaji != null && onRomajiToggle != null) ...[
-                            const SizedBox(width: ExpressiveMetrics.spacingS),
-                            _RomajiToggle(
-                              showRomaji: showRomaji!,
-                              onToggle: onRomajiToggle!,
-                            ),
-                          ],
-                        ],
-                      ),
-                      // Short screens (landscape) keep the room for the exercise.
-                  if (title != null && !_isShort(context)) ...[
-                        const SizedBox(height: ExpressiveMetrics.spacingS),
+                if (tight)
+                  const SizedBox.shrink()
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ExpressiveMetrics.spacingM,
+                      vertical: ExpressiveMetrics.spacingS,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         Row(
                           children: [
-                            // Same left edge as the step content below.
-                            const SizedBox(
-                              width:
-                                  ExpressiveMetrics.pageHorizontal -
-                                  ExpressiveMetrics.spacingM,
-                            ),
-                            Expanded(
-                              child: Text(
-                                title!,
-                                style: ExpressiveMetrics.subtitle(context),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                            // Close button with 48x48 min target
+                            SizedBox(
+                              width: ExpressiveMetrics.minTouchTarget,
+                              height: ExpressiveMetrics.minTouchTarget,
+                              child: IconButton(
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: onClose,
+                                tooltip: MaterialLocalizations.of(
+                                  context,
+                                ).closeButtonTooltip,
                               ),
                             ),
-                            if (headerChips != null &&
-                                headerChips!.isNotEmpty) ...[
+                            const SizedBox(width: ExpressiveMetrics.spacingS),
+                            // Wavy progress bar
+                            Expanded(
+                              child: WavyProgressIndicator(
+                                value: progress.clamp(0.0, 1.0),
+                                color: scheme.primary,
+                                trackColor: x.tileAlt,
+                                height: 14,
+                              ),
+                            ),
+                            // Romaji toggle on the right
+                            if (showRomaji != null &&
+                                onRomajiToggle != null) ...[
                               const SizedBox(width: ExpressiveMetrics.spacingS),
-                              Flexible(
-                                child: SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  reverse: true,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: headerChips!,
-                                  ),
-                                ),
+                              _RomajiToggle(
+                                showRomaji: showRomaji!,
+                                onToggle: onRomajiToggle!,
                               ),
                             ],
                           ],
                         ),
+                        // Short screens (landscape) keep the room for the exercise.
+                        if (title != null && !_isShort(context)) ...[
+                          const SizedBox(height: ExpressiveMetrics.spacingS),
+                          Row(
+                            children: [
+                              // Same left edge as the step content below.
+                              const SizedBox(
+                                width:
+                                    ExpressiveMetrics.pageHorizontal -
+                                    ExpressiveMetrics.spacingM,
+                              ),
+                              Expanded(
+                                child: Text(
+                                  title!,
+                                  style: ExpressiveMetrics.subtitle(context),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (headerChips != null &&
+                                  headerChips!.isNotEmpty) ...[
+                                const SizedBox(
+                                  width: ExpressiveMetrics.spacingS,
+                                ),
+                                Flexible(
+                                  child: SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    reverse: true,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: headerChips!,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                const Divider(height: 1, thickness: 1),
+                Divider(height: tight ? 0 : 1, thickness: tight ? 0 : 1),
 
                 // Content Area with smooth step transition
                 Expanded(

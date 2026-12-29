@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import 'figma_asset.dart';
 import 'model_picker.dart';
 import 'thinking_light.dart';
+import 'tight_space.dart';
 
 /// Height of the bottom composer pill for the current input state.
 ///
@@ -19,7 +20,11 @@ import 'thinking_light.dart';
 double composerPillHeight({
   required bool expanded,
   required bool hasAttachments,
-}) => (expanded ? 66.0 : 48.0) + 18.0 + (hasAttachments ? 68.0 : 0.0);
+  bool tight = false,
+}) =>
+    (expanded ? 66.0 : 48.0) +
+    (tight ? 2.0 : 18.0) +
+    (hasAttachments ? 68.0 : 0.0);
 
 /// The bottom bar that morphs between the prompt input and the menu's Settings
 /// button, with the model picker tucked above it.
@@ -77,9 +82,12 @@ class BottomMorph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tight = TightSpace.of(context);
+    final bottom = tight ? 6.0 : 18.0;
     final inputHeight = composerPillHeight(
       expanded: promptExpanded,
       hasAttachments: attachments.isNotEmpty,
+      tight: tight,
     );
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final morphDuration = reduceMotion
@@ -136,7 +144,7 @@ class BottomMorph extends StatelessWidget {
           curve: Curves.easeInOutCubic,
           left: 20,
           right: 20,
-          bottom: 18,
+          bottom: bottom,
           height: inputHeight,
           child: ThinkingLight(active: isGenerating && !isMenu),
         ),
@@ -146,7 +154,7 @@ class BottomMorph extends StatelessWidget {
           curve: Curves.easeInOutCubic,
           left: isMenu ? 75 : 20,
           right: isMenu ? 20 : 20,
-          bottom: 18,
+          bottom: bottom,
           height: isMenu ? 45 : inputHeight,
           child: GestureDetector(
             onTap: isMenu ? onOpenSettings : null,

@@ -6,8 +6,7 @@ import 'widgets/learning_language_sheet.dart';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'
-    show MethodChannel, MissingPluginException;
+import 'package:flutter/services.dart';
 
 import 'ai/ai_json.dart';
 import 'ai/external_api.dart';
@@ -82,6 +81,7 @@ import 'widgets/page_morph.dart';
 import 'widgets/problem_details.dart';
 import 'study/progress.dart';
 import 'widgets/reminder_rows.dart';
+import 'widgets/tight_space.dart';
 import 'widgets/welcome_dialog.dart';
 
 class TutorShell extends StatefulWidget {
@@ -3102,6 +3102,22 @@ ${profileLines.join('\n')}
     );
   }
 
+  bool _statusBarHidden = false;
+
+  /// The status bar takes a third of what a sideways keyboard leaves.
+  void _hideStatusBar(bool hidden) {
+    if (hidden == _statusBarHidden) return;
+    _statusBarHidden = hidden;
+    unawaited(
+      hidden
+          ? SystemChrome.setEnabledSystemUIMode(
+              SystemUiMode.manual,
+              overlays: const [SystemUiOverlay.bottom],
+            )
+          : SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
@@ -3131,6 +3147,8 @@ ${profileLines.join('\n')}
                 designHeight < ShellMetrics.crampedHeight &&
                 _activeTool == null &&
                 _homeMode == HomeMode.chat;
+            final tight = keyboard && designHeight < ShellMetrics.tightHeight;
+            _hideStatusBar(tight);
             // Lessons and the start keep the whole screen for themselves.
             final hasPanel =
                 wide &&
@@ -3142,9 +3160,10 @@ ${profileLines.join('\n')}
             final composerHeight = composerPillHeight(
               expanded: _promptExpanded,
               hasAttachments: _pendingAttachments.isNotEmpty,
+              tight: tight,
             );
 
-            return SizedBox.expand(
+            final page = SizedBox.expand(
               child: FittedBox(
                 fit: BoxFit.fill,
                 alignment: Alignment.topLeft,
@@ -3155,7 +3174,7 @@ ${profileLines.join('\n')}
                   child: Row(
                     children: [
                       SidePanel(
-                        open: hasPanel && _panelOpen && !cramped,
+                        open: hasPanel && _panelOpen && !cramped && !tight,
                         height: designHeight,
                         menu: hasPanel
                             ? MenuScreen(
@@ -3528,7 +3547,7 @@ ${profileLines.join('\n')}
                                   reduceMotion,
                                   menuPage: menuPage,
                                   wide: wide,
-                                  cramped: cramped,
+                                  cramped: cramped || tight,
                                 ),
                               ],
                             ),
@@ -3540,6 +3559,7 @@ ${profileLines.join('\n')}
                 ),
               ),
             );
+            return TightSpace(tight: tight, child: page);
           },
         ),
       ),

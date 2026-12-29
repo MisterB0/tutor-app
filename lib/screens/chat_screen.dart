@@ -18,6 +18,7 @@ import '../theme/expressive_metrics.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/streaming_markdown_text.dart';
 import '../widgets/slow_hint.dart';
+import '../widgets/tight_space.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
@@ -57,7 +58,11 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   /// Room below the message list for the model picker above the input.
-  double get _underList => widget.cramped ? 26 : 79;
+  double get _underList => TightSpace.of(context)
+      ? 10
+      : widget.cramped
+      ? 26
+      : 79;
 
   final ScrollController _scrollController = ScrollController();
   StreamingTextController? _listenedStream;
@@ -139,6 +144,14 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  /// The keyboard or a turned phone changes the room: stay at the newest line.
+  bool _onResize(ScrollMetricsNotification notification) {
+    if (_follow && notification.metrics.extentAfter > 0) {
+      _queueScroll(animate: false);
+    }
+    return false;
+  }
+
   bool _onScroll(ScrollNotification notification) {
     if (notification.depth != 0) return false;
     if (notification is ScrollStartNotification &&
@@ -214,8 +227,12 @@ class _ChatScreenState extends State<ChatScreen> {
             right: 0,
             top: widget.cramped ? 0 : 62,
             bottom: widget.composerHeight + _underList,
-            child: NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
+            child: NotificationListener<Notification>(
+              onNotification: (notification) => switch (notification) {
+                ScrollNotification() => _onScroll(notification),
+                ScrollMetricsNotification() => _onResize(notification),
+                _ => false,
+              },
               child: ListView.builder(
                 controller: _scrollController,
                 scrollCacheExtent: const ScrollCacheExtent.pixels(800),

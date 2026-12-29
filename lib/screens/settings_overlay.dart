@@ -19,6 +19,7 @@ import '../widgets/expressive_components.dart';
 import '../widgets/external_api_form.dart';
 import '../widgets/figma_asset.dart';
 import '../widgets/language_picker.dart';
+import '../widgets/tight_space.dart';
 import '../widgets/wheel_picker.dart';
 
 class SettingsOverlay extends StatefulWidget {
@@ -473,6 +474,8 @@ class _SystemPromptDialogState extends State<_SystemPromptDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
+      scrollable: true,
+      insetPadding: TightSpace.dialogInsets(context),
       title: Text(l10n.t('Tutor system prompt')),
       content: SizedBox(
         width: 520,
@@ -1428,47 +1431,47 @@ class _LearnerProfileDialogState extends State<_LearnerProfileDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
+      scrollable: true,
+      insetPadding: TightSpace.dialogInsets(context),
       title: Text(l10n.t('Learner Profile')),
       content: SizedBox(
         width: 460,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: _goalController,
-                decoration: InputDecoration(
-                  labelText: l10n.t('Target goal'),
-                  hintText: l10n.t('e.g. Exam prep, daily conversation'),
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _goalController,
+              decoration: InputDecoration(
+                labelText: l10n.t('Target goal'),
+                hintText: l10n.t('e.g. Exam prep, daily conversation'),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _levelController,
-                decoration: InputDecoration(
-                  labelText: l10n.t('Current level'),
-                  hintText: l10n.t('e.g. B1, 10th grade'),
-                ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _levelController,
+              decoration: InputDecoration(
+                labelText: l10n.t('Current level'),
+                hintText: l10n.t('e.g. B1, 10th grade'),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _grammarController,
-                decoration: InputDecoration(
-                  labelText: l10n.t('Grammar focus'),
-                  hintText: l10n.t('e.g. Conditionals, past tenses'),
-                ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _grammarController,
+              decoration: InputDecoration(
+                labelText: l10n.t('Grammar focus'),
+                hintText: l10n.t('e.g. Conditionals, past tenses'),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _mistakesController,
-                maxLines: 2,
-                decoration: InputDecoration(
-                  labelText: l10n.t('Recurring mistakes'),
-                  hintText: l10n.t('e.g. Prepositions, word order'),
-                ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _mistakesController,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: l10n.t('Recurring mistakes'),
+                hintText: l10n.t('e.g. Prepositions, word order'),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
       actions: [

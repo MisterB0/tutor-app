@@ -30,6 +30,9 @@ class ShellMetrics {
   /// Below this design height the chat drops everything but text and input.
   static const double crampedHeight = 420;
 
+  /// Below this one with the keyboard up, every page shows only its text field.
+  static const double tightHeight = 300;
+
   /// Device pixels per design point.
   final double scale;
 

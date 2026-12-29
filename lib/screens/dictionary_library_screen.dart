@@ -13,6 +13,7 @@ import '../theme/app_theme.dart';
 import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
 import '../widgets/deck_picker_sheet.dart';
+import '../widgets/tight_space.dart';
 
 class DictionaryLibraryScreen extends StatefulWidget {
   const DictionaryLibraryScreen({
@@ -180,16 +181,23 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
+    final tight = TightSpace.of(context);
     return ColoredBox(
       color: scheme.surface,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned(left: 17, right: 17, top: 8, height: 38, child: _header()),
+          Positioned(
+            left: 17,
+            right: 17,
+            top: 8,
+            height: 38,
+            child: tight ? const SizedBox.shrink() : _header(),
+          ),
           Positioned(
             left: 20,
             right: 20,
-            top: 64,
+            top: tight ? 4 : 64,
             height: 52,
             child: TextField(
               controller: _controller,
@@ -220,28 +228,35 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
               ),
             ),
           ),
-          Positioned(left: 20, right: 20, top: 128, bottom: 66, child: _body()),
           Positioned(
             left: 20,
             right: 20,
-            bottom: 3,
-            child: Center(
-              child: TextButton(
-                onPressed: _showCredits,
-                child: Text(
-                  context.l10n.t(
-                    _japanese
-                        ? 'JMdict source & license'
-                        : 'Wiktionary source & license',
-                  ),
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 11,
+            top: tight ? 62 : 128,
+            bottom: tight ? 0 : 66,
+            child: _body(),
+          ),
+          if (!tight)
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 3,
+              child: Center(
+                child: TextButton(
+                  onPressed: _showCredits,
+                  child: Text(
+                    context.l10n.t(
+                      _japanese
+                          ? 'JMdict source & license'
+                          : 'Wiktionary source & license',
+                    ),
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

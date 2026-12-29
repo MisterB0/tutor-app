@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import 'tight_space.dart';
 
 /// Asks for one short text per label and returns them trimmed, or null when
 /// cancelled. Saving needs every field filled.
@@ -56,6 +57,8 @@ class _TextFieldsDialogState extends State<_TextFieldsDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    insetPadding: TightSpace.dialogInsets(context),
     title: Text(widget.title),
     content: Column(
       mainAxisSize: MainAxisSize.min,

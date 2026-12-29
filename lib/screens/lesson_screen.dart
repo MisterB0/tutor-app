@@ -30,6 +30,7 @@ import '../widgets/japanese_text.dart';
 import '../widgets/quiz_widgets.dart';
 import '../widgets/speak_back_button.dart';
 import '../widgets/result_view.dart';
+import '../widgets/tight_space.dart';
 import '../widgets/xp_earned_card.dart';
 
 class LessonScreen extends StatefulWidget {
@@ -1138,25 +1139,37 @@ class _LessonScreenState extends State<LessonScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildExerciseHeader(
-              context,
-              context.l10n.t(
-                LearningLanguage.current.isJapanese
-                    ? 'Type it in Japanese'
-                    : 'Type it in the new language',
+            // Beside a sideways keyboard only the word to type fits.
+            if (TightSpace.of(context))
+              Text(
+                word.meaning,
+                textAlign: TextAlign.center,
+                style: ExpressiveMetrics.titleLarge(context),
+              )
+            else
+              _buildExerciseHeader(
+                context,
+                context.l10n.t(
+                  LearningLanguage.current.isJapanese
+                      ? 'Type it in Japanese'
+                      : 'Type it in the new language',
+                ),
+                text: word.meaning,
+                detail: switch (LearningLanguage.current) {
+                  LearningLanguage.japanese => context.l10n.t(
+                    'Kana or romaji both work.',
+                  ),
+                  LearningLanguage.korean => context.l10n.t(
+                    'Hangul or romanization both work.',
+                  ),
+                  _ => null,
+                },
               ),
-              text: word.meaning,
-              detail: switch (LearningLanguage.current) {
-                LearningLanguage.japanese => context.l10n.t(
-                  'Kana or romaji both work.',
-                ),
-                LearningLanguage.korean => context.l10n.t(
-                  'Hangul or romanization both work.',
-                ),
-                _ => null,
-              },
+            SizedBox(
+              height: TightSpace.of(context)
+                  ? ExpressiveMetrics.spacingS
+                  : ExpressiveMetrics.spacingXL,
             ),
-            const SizedBox(height: ExpressiveMetrics.spacingXL),
             _TypedAnswer(
               key: ValueKey('typed_${_currentIndex}_${exercise.id}'),
               enabled: !_answered,
@@ -2015,13 +2028,20 @@ class _TypedAnswerState extends State<_TypedAnswer> {
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _submit(),
         style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-        decoration: const InputDecoration(
-          border: OutlineInputBorder(
+        decoration: InputDecoration(
+          border: const OutlineInputBorder(
             borderRadius: ExpressiveMetrics.borderRadiusL,
           ),
+          suffixIcon: widget.enabled && TightSpace.of(context)
+              ? IconButton(
+                  tooltip: context.l10n.t('Check'),
+                  onPressed: _submit,
+                  icon: const Icon(Icons.check_rounded),
+                )
+              : null,
         ),
       ),
-      if (widget.enabled) ...[
+      if (widget.enabled && !TightSpace.of(context)) ...[
         const SizedBox(height: ExpressiveMetrics.spacingM),
         FilledButton(onPressed: _submit, child: Text(context.l10n.t('Check'))),
         TextButton(

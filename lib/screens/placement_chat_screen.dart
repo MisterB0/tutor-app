@@ -15,6 +15,7 @@ import '../util/haptics.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/practice_frame.dart';
 import '../widgets/slow_hint.dart';
+import '../widgets/tight_space.dart';
 
 /// Path onboarding as a chat with the tutor.
 class PlacementChatScreen extends StatefulWidget {
@@ -198,7 +199,9 @@ class _PlacementChatScreenState extends State<PlacementChatScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (interview.answers == 0)
+        if (TightSpace.of(context))
+          const SizedBox.shrink()
+        else if (interview.answers == 0)
           _TextAction(
             label: l10n.t('Take the quick test instead'),
             onPressed: widget.onUseQuickTest,
@@ -208,7 +211,9 @@ class _PlacementChatScreenState extends State<PlacementChatScreen> {
             label: l10n.t('Finish now'),
             onPressed: () => unawaited(interview.finish()),
           ),
+        // Keeps the keyboard while the line above comes and goes.
         _Composer(
+          key: const ValueKey('composer'),
           controller: _input,
           enabled: interview.phase == InterviewPhase.waiting,
           onSend: _send,
@@ -356,15 +361,22 @@ class _TypingDotsState extends State<_TypingDots>
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2.5),
               child: ScaleTransition(
-                scale: TweenSequence<double>([
-                  TweenSequenceItem(tween: Tween(begin: 0.6, end: 1), weight: 1),
-                  TweenSequenceItem(tween: Tween(begin: 1, end: 0.6), weight: 1),
-                ]).animate(
-                  CurvedAnimation(
-                    parent: _controller,
-                    curve: Interval(index * 0.2, 0.6 + index * 0.2),
-                  ),
-                ),
+                scale:
+                    TweenSequence<double>([
+                      TweenSequenceItem(
+                        tween: Tween(begin: 0.6, end: 1),
+                        weight: 1,
+                      ),
+                      TweenSequenceItem(
+                        tween: Tween(begin: 1, end: 0.6),
+                        weight: 1,
+                      ),
+                    ]).animate(
+                      CurvedAnimation(
+                        parent: _controller,
+                        curve: Interval(index * 0.2, 0.6 + index * 0.2),
+                      ),
+                    ),
                 child: SizedBox.square(
                   dimension: 9,
                   child: DecoratedBox(
@@ -387,6 +399,7 @@ class _Composer extends StatelessWidget {
     required this.controller,
     required this.enabled,
     required this.onSend,
+    super.key,
   });
 
   final TextEditingController controller;
@@ -403,7 +416,9 @@ class _Composer extends StatelessWidget {
         ExpressiveMetrics.pageHorizontal,
         ExpressiveMetrics.spacingS,
         ExpressiveMetrics.pageHorizontal,
-        MediaQuery.paddingOf(context).bottom + ExpressiveMetrics.spacingM,
+        TightSpace.of(context)
+            ? ExpressiveMetrics.spacingXS
+            : MediaQuery.paddingOf(context).bottom + ExpressiveMetrics.spacingM,
       ),
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
@@ -510,9 +525,7 @@ class _ResultCard extends StatelessWidget {
           if (topics.isNotEmpty) ...[
             const SizedBox(height: ExpressiveMetrics.spacingM),
             Text(
-              l10n.t('After that: {topics}', {
-                'topics': topics.join(', '),
-              }),
+              l10n.t('After that: {topics}', {'topics': topics.join(', ')}),
               style: ExpressiveMetrics.subtitle(context),
             ),
           ],
