@@ -10,5 +10,8 @@ void main() {
     expect(same('コーヒー', 'こーひー'), isTrue);
     expect(same('ねこ', 'いぬ'), isFalse);
     expect(SpeechInput.matches('ねこ', const []), isFalse);
+    expect(same('일', '1'), isTrue);
+    expect(same('일', '2'), isFalse);
+    expect(same('화장실이 어디예요?', '화장실이 어디에요'), isTrue);
   });
 }

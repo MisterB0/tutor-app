@@ -145,6 +145,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onStop() {
         super.onStop()
+        // The microphone never stays open behind another app.
+        speech.cancel()
         applyIcon()
         // Their tap targets point at the launcher entry, which may just have changed.
         TutorWidget.updateAll(this)
@@ -413,6 +415,14 @@ class MainActivity : FlutterActivity() {
                     )
                     "openFile" -> openFile(result)
                     "listen" -> speech.listen(call.argument<String>("language").orEmpty(), result)
+                    "finishListening" -> {
+                        speech.finish()
+                        result.success(null)
+                    }
+                    "cancelListening" -> {
+                        speech.cancel()
+                        result.success(null)
+                    }
                     "speechStatus" -> speech.status(call.argument<String>("language").orEmpty(), result)
                     "downloadSpeech" -> result.success(speech.download(call.argument<String>("language").orEmpty()))
                     "restart" -> restartApp()

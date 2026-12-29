@@ -78,6 +78,9 @@ class SpeakBackPanel extends StatefulWidget {
 
 class _SpeakBackPanelState extends State<SpeakBackPanel> {
   bool _listening = false;
+
+  /// Tapped a second time: the answer is on its way.
+  bool _checking = false;
   bool _right = false;
   bool _missingPack = false;
   String? _message;
@@ -87,6 +90,23 @@ class _SpeakBackPanelState extends State<SpeakBackPanel> {
     super.initState();
     if (!widget.autoListen) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_listen()));
+  }
+
+  @override
+  void dispose() {
+    if (_listening) unawaited(SpeechInput.cancel());
+    super.dispose();
+  }
+
+  void _tapped() {
+    if (_checking) return;
+    Haptics.tap();
+    if (!_listening) {
+      unawaited(_listen());
+      return;
+    }
+    setState(() => _checking = true);
+    unawaited(SpeechInput.finish());
   }
 
   Future<void> _listen() async {
@@ -125,6 +145,7 @@ class _SpeakBackPanelState extends State<SpeakBackPanel> {
     if (right) Haptics.select();
     setState(() {
       _listening = false;
+      _checking = false;
       _right = right;
       _missingPack = missingPack;
       _message = message;
@@ -180,7 +201,12 @@ class _SpeakBackPanelState extends State<SpeakBackPanel> {
         Semantics(
           liveRegion: true,
           child: Text(
-            _message ?? (_listening ? l10n.t('I am listening') : ''),
+            _message ??
+                (_checking
+                    ? l10n.t('Checking the answer...')
+                    : _listening
+                    ? l10n.t('I am listening. Tap when you are done.')
+                    : ''),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
           ),
@@ -214,12 +240,12 @@ class _SpeakBackPanelState extends State<SpeakBackPanel> {
             ],
           ),
           child: IconButton(
-            onPressed: _listening ? null : () => unawaited(_listen()),
-            tooltip: l10n.t('Repeat it'),
+            onPressed: _checking ? null : _tapped,
+            tooltip: l10n.t(_listening ? 'Check' : 'Repeat it'),
             color: scheme.onPrimary,
             disabledColor: scheme.onPrimary,
             iconSize: 36,
-            icon: const Icon(Icons.mic_rounded),
+            icon: Icon(_listening ? Icons.check_rounded : Icons.mic_rounded),
           ),
         ),
         const SizedBox(height: 12),

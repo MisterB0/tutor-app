@@ -14,6 +14,22 @@ abstract final class SpeechInput {
       }) ??
       const [];
 
+  /// The learner is done: [listen] answers with what was said so far.
+  static Future<void> finish() => _send('finishListening');
+
+  /// Closes the microphone and forgets what was said.
+  static Future<void> cancel() => _send('cancelListening');
+
+  static Future<void> _send(String method) async {
+    try {
+      await _channel.invokeMethod<void>(method);
+    } on PlatformException {
+      // Nothing was listening.
+    } on MissingPluginException {
+      // No speech input on this platform.
+    }
+  }
+
   /// `installed`, `pending`, `missing`, `unsupported`, or `unknown` where the
   /// phone does not say.
   static Future<String> status(String languageTag) async {
@@ -48,13 +64,34 @@ abstract final class SpeechInput {
   /// whether the recognizer wrote kana or kanji.
   static bool matches(String expected, List<String> heard) {
     final wanted = _plain(expected);
-    return wanted.isNotEmpty && heard.any((guess) => _plain(guess) == wanted);
+    return wanted.isNotEmpty &&
+        heard.any((guess) {
+          final plain = _plain(guess);
+          return plain == wanted ||
+              (_numbers[plain]?.contains(wanted) ?? false);
+        });
   }
+
+  /// Recognizers write a spoken number as digits.
+  static const _numbers = {
+    '1': ['일', '하나', 'いち', 'uno', 'one'],
+    '2': ['이', '둘', 'に', 'dos', 'two'],
+    '3': ['삼', '셋', 'さん', 'tres', 'three'],
+    '4': ['사', '넷', 'よん', 'し', 'cuatro', 'four'],
+    '5': ['오', '다섯', 'ご', 'cinco', 'five'],
+    '6': ['육', '여섯', 'ろく', 'seis', 'six'],
+    '7': ['칠', '일곱', 'なな', 'しち', 'siete', 'seven'],
+    '8': ['팔', '여덟', 'はち', 'ocho', 'eight'],
+    '9': ['구', '아홉', 'きゅう', 'く', 'nueve', 'nine'],
+    '10': ['십', '열', 'じゅう', 'diez', 'ten'],
+  };
 
   static final _noise = RegExp(r'''[\s。、？！?!.,'"…・¿¡]+''');
 
   static String _plain(String text) {
     var plain = text.toLowerCase().replaceAll(_noise, '');
+    // Both sound the same, and the recognizer mixes them up.
+    plain = plain.replaceAll('예요', '에요');
     // Longest kanji first, so 学校 is not read as two single characters.
     for (final MapEntry(:key, :value) in _byKanji) {
       plain = plain.replaceAll(value, key);
