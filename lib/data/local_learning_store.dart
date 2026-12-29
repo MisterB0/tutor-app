@@ -1225,22 +1225,61 @@ class LocalLearningStore {
   Future<void> markFlashcard(String id, {required bool known}) =>
       reviewFlashcard(id, known ? ReviewRating.good : ReviewRating.again);
 
-  /// Puts a card back exactly as it was before an undone rating.
-  Future<void> restoreFlashcardState(String id, Map<String, Object?> card) =>
-      _db.update(
-        'flashcards',
-        {
-          'known': card['known'],
-          'due_at': card['due_at'],
-          'interval_days': card['interval_days'],
-          'ease': card['ease'],
-          'reps': card['reps'],
-          'lapses': card['lapses'],
-          'reviewed_at': card['reviewed_at'],
-        },
-        where: 'id = ?',
-        whereArgs: [id],
+  /// Rates a card for [xp] points and returns what takes all of it back: the
+  /// card, the same word in other sets, its progress on the path and the points.
+  Future<Future<void> Function()> reviewFlashcardWithUndo(
+    String id,
+    ReviewRating rating, {
+    required int xp,
+  }) async {
+    final card = await _db.query('flashcards', where: 'id = ?', whereArgs: [id]);
+    final wordId = card.firstOrNull?['word_id'] as String?;
+    final cards = wordId == null
+        ? card
+        : await _db.query(
+            'flashcards',
+            where: 'word_id = ?',
+            whereArgs: [wordId],
+          );
+    final words = wordId == null
+        ? const <Map<String, Object?>>[]
+        : await _db.query(
+            'path_word_stats',
+            where: 'word_id = ?',
+            whereArgs: [wordId],
+          );
+    await reviewFlashcard(id, rating);
+    final day = DateTime.now();
+    await addXp(xp, day);
+    return () => _db.transaction((txn) async {
+      const schedule = ['due_at', 'interval_days', 'ease', 'reps', 'lapses'];
+      for (final row in cards) {
+        await txn.update(
+          'flashcards',
+          {
+            for (final key in [...schedule, 'known', 'reviewed_at'])
+              key: row[key],
+          },
+          where: 'id = ?',
+          whereArgs: [row['id']],
+        );
+      }
+      for (final row in words) {
+        await txn.update(
+          'path_word_stats',
+          {
+            for (final key in [...schedule, 'last_seen_at']) key: row[key],
+          },
+          where: 'word_id = ?',
+          whereArgs: [wordId],
+        );
+      }
+      await txn.rawUpdate(
+        'UPDATE xp_days SET xp = MAX(0, xp - ?) WHERE day = ?',
+        [xp, streakDayKey(day)],
       );
+    });
+  }
 
   Future<String> saveQuizSet({
     required String? conversationId,

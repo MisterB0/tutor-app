@@ -105,6 +105,9 @@ class _LessonScreenState extends State<LessonScreen> {
   bool _answeredCorrectly = false;
   bool _isRepeatRun = false;
 
+  /// Where the repeats at the end begin, once they run.
+  int? _repeatStart;
+
   final List<String> _selectedSentenceTiles = [];
   List<String> _availableSentenceTiles = [];
 
@@ -225,15 +228,38 @@ class _LessonScreenState extends State<LessonScreen> {
         _exercises = _buildExercises();
       }
       var index = (saved['currentIndex'] as num?)?.toInt() ?? 0;
+      List<String> ids(String key) => [
+        for (final id in saved[key] as List<dynamic>? ?? const []) '$id',
+      ];
+      final repeats = [
+        for (final id in ids('repeats'))
+          ?_exercises.where((exercise) => exercise.id == id).firstOrNull,
+      ];
+      // In the round of repeats at the end, the place there counts.
+      final repeatStart = (saved['repeatStart'] as num?)?.toInt();
+      final place = repeatStart == null ? -1 : index - repeatStart;
+      final repeating = place >= 0 && place < repeats.length;
       final savedExerciseId = saved['exerciseId'] as String?;
-      if (savedExerciseId != null) {
+      if (repeating) {
+        index = _exercises.length + place;
+      } else if (savedExerciseId != null) {
         final match = _exercises.indexWhere(
           (exercise) => exercise.id == savedExerciseId,
         );
         if (match >= 0) index = match;
       }
-      if (index <= 0 || index >= _exercises.length) return;
+      if (index < 0 || !repeating && index >= _exercises.length) return;
       setState(() {
+        _firstAttemptMistakes = (saved['mistakes'] as num?)?.toInt() ?? 0;
+        _totalMistakes = (saved['totalMistakes'] as num?)?.toInt() ?? 0;
+        _missedWordIds.addAll(ids('missedWords'));
+        if (repeating) {
+          _repeatStart = _exercises.length;
+          _exercises = [..._exercises, ...repeats];
+          _isRepeatRun = true;
+        } else {
+          _repeatQueue.addAll(repeats);
+        }
         _currentIndex = index;
         _initExerciseState();
       });
@@ -307,6 +333,18 @@ class _LessonScreenState extends State<LessonScreen> {
         'total': _exercises.length,
         'exerciseId': exercise?.id,
         'attemptCount': _attemptCount,
+        // Without these a lesson continued later would forget its mistakes.
+        'mistakes': _firstAttemptMistakes,
+        'totalMistakes': _totalMistakes,
+        'missedWords': _missedWordIds.toList(),
+        'repeats': [
+          for (final repeat
+              in _repeatStart == null
+                  ? _repeatQueue
+                  : _exercises.skip(_repeatStart!))
+            repeat.id,
+        ],
+        'repeatStart': _repeatStart,
       });
     } catch (_) {
       // Session persistence is best-effort.
@@ -393,6 +431,9 @@ class _LessonScreenState extends State<LessonScreen> {
     }
     return null;
   }
+
+  @visibleForTesting
+  (int, int) get debugPlace => (_currentIndex, _exercises.length);
 
   double get _progress {
     final total = _exercises.length + (_isRepeatRun ? 0 : _repeatQueue.length);
@@ -1576,6 +1617,7 @@ class _LessonScreenState extends State<LessonScreen> {
     } else if (!_isRepeatRun && _repeatQueue.isNotEmpty) {
       setState(() {
         _isRepeatRun = true;
+        _repeatStart = _exercises.length;
         _exercises.addAll(_repeatQueue);
         _repeatQueue.clear();
         _currentIndex++;
@@ -1690,6 +1732,7 @@ class _LessonScreenState extends State<LessonScreen> {
       _completed = false;
       _saving = false;
       _isRepeatRun = false;
+      _repeatStart = null;
       _repeatQueue.clear();
       _missedWordIds.clear();
       _missedWords = const [];
@@ -1722,6 +1765,7 @@ class _LessonScreenState extends State<LessonScreen> {
       _completed = false;
       _saving = false;
       _isRepeatRun = false;
+      _repeatStart = null;
       _repeatQueue.clear();
       _missedWordIds.clear();
       _missedWords = const [];

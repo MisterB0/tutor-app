@@ -16,11 +16,7 @@ abstract final class KanaModes {
   static const String write = 'write';
 }
 
-enum KanaQuestionType {
-  charToRomaji,
-  romajiToChar,
-  audioToChar,
-}
+enum KanaQuestionType { charToRomaji, romajiToChar, audioToChar }
 
 class KanaQuestion {
   const KanaQuestion({
@@ -37,13 +33,15 @@ class KanaQuestion {
 }
 
 class KanaSessionItem {
-  KanaSessionItem({
-    required this.question,
-  });
+  KanaSessionItem({required this.question, this.isRepeat = false})
+    : isFirstAttemptCorrect = !isRepeat;
 
   final KanaQuestion question;
+
+  /// Asked again after a wrong answer: no longer a first try.
+  final bool isRepeat;
   int attempts = 0;
-  bool isFirstAttemptCorrect = true;
+  bool isFirstAttemptCorrect;
   bool isCompleted = false;
 }
 
@@ -153,10 +151,13 @@ abstract final class KanaSessionManager {
 
       final selectedDistractors = <String>[];
       void collect(Iterable<Kana> pool) {
-        final shuffled = pool
-            .where((k) => k.char != target.char && k.romaji != target.romaji)
-            .toList()
-          ..shuffle(rand);
+        final shuffled =
+            pool
+                .where(
+                  (k) => k.char != target.char && k.romaji != target.romaji,
+                )
+                .toList()
+              ..shuffle(rand);
         for (final d in shuffled) {
           if (selectedDistractors.length >= 3) return;
           final value = isCharTarget ? d.char : d.romaji;

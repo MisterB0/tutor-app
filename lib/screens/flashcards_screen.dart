@@ -45,7 +45,7 @@ class FlashcardsScreen extends StatefulWidget {
 enum _Phase { list, detail, session, summary }
 
 class _Rating {
-  const _Rating(this.cardId, this.previousKnown, this.known, this.snapshot);
+  _Rating(this.cardId, this.previousKnown, this.known, this.snapshot);
 
   final String cardId;
   final bool previousKnown;
@@ -53,6 +53,9 @@ class _Rating {
 
   /// The card row before the rating, so undo can restore its exact schedule.
   final Map<String, Object?> snapshot;
+
+  /// Takes the stored rating back. Set once it is written.
+  Future<void> Function()? takeBack;
 }
 
 class _FlashcardsScreenState extends State<FlashcardsScreen>
@@ -77,6 +80,15 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
   int _missed = 0;
   final List<String> _missedIds = [];
   final List<_Rating> _history = [];
+
+  /// Ratings and undos reach the database one after the other, however fast the
+  /// learner is.
+  Future<void> _writes = Future<void>.value();
+
+  Future<void> _queueWrite(Future<void> Function() write) =>
+      _writes = _writes.then((_) => write()).catchError((Object error) {
+        debugPrint('Could not store a card rating: $error');
+      });
   bool _shuffle = true;
   bool _flipped = false;
   bool _busy = false;
@@ -481,7 +493,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     final id = card['id'] as String;
     final previous = _knownById[id] ?? false;
     final correct = rating != ReviewRating.again;
-    _history.add(_Rating(id, previous, correct, Map.of(card)));
+    final entry = _Rating(id, previous, correct, Map.of(card));
+    _history.add(entry);
     _knownById[id] = correct;
     final finished = _index + 1 >= _queue.length;
     _resetMotion();
@@ -497,9 +510,14 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
       if (finished) _phase = _Phase.summary;
     });
     if (!finished) _playEntrance();
-    final write = widget.store.reviewFlashcard(id, rating);
+    final write = _queueWrite(() async {
+      entry.takeBack = await widget.store.reviewFlashcardWithUndo(
+        id,
+        rating,
+        xp: Xp.card,
+      );
+    });
     unawaited(widget.store.recordLearningActivity());
-    unawaited(widget.store.addXp(Xp.card));
     if (finished) {
       // Wait for the write so the refreshed due count cannot race the summary.
       await write;
@@ -515,7 +533,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     if (_busy || _history.isEmpty) return;
     final last = _history.removeLast();
     _knownById[last.cardId] = last.previousKnown;
-    unawaited(widget.store.restoreFlashcardState(last.cardId, last.snapshot));
+    unawaited(_queueWrite(() async => last.takeBack?.call()));
     final queued = _queue.indexWhere((card) => card['id'] == last.cardId);
     if (queued >= 0) _queue[queued] = Map.of(last.snapshot);
     _resetMotion();

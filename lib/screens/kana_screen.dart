@@ -470,12 +470,16 @@ class _KanaScreenState extends State<KanaScreen> {
         ? ReviewRating.good
         : ReviewRating.again;
     final isListening = item.question.type == KanaQuestionType.audioToChar;
-    await widget.store.saveKanaReview(
-      char: item.question.target.char,
-      mode: isListening ? KanaModes.listening : KanaModes.recognize,
-      rating: rating,
-    );
-    if (isListening) {
+    // The miss is already stored. Getting it right right after changes nothing.
+    final store = !item.isRepeat || !isCorrect;
+    if (store) {
+      await widget.store.saveKanaReview(
+        char: item.question.target.char,
+        mode: isListening ? KanaModes.listening : KanaModes.recognize,
+        rating: rating,
+      );
+    }
+    if (store && isListening) {
       await widget.store.saveKanaReview(
         char: item.question.target.char,
         mode: KanaModes.recognize,
@@ -486,12 +490,18 @@ class _KanaScreenState extends State<KanaScreen> {
     // Give the learner a moment to see the result before moving on.
     await Future<void>.delayed(Duration(milliseconds: isCorrect ? 700 : 1100));
 
-    if (!mounted) return;
+    // Left in the meantime, maybe for a new round: this answer is history.
+    if (!mounted ||
+        _mode != _KanaScreenMode.quiz ||
+        _quizIndex >= _quizItems.length ||
+        !identical(_quizItems[_quizIndex], item)) {
+      return;
+    }
     item.isCompleted = true;
 
     if (!isCorrect) {
       // Re-queue the missed character at the end of the session.
-      _quizItems.add(KanaSessionItem(question: item.question));
+      _quizItems.add(KanaSessionItem(question: item.question, isRepeat: true));
     }
 
     if (_quizIndex + 1 < _quizItems.length) {
@@ -519,7 +529,8 @@ class _KanaScreenState extends State<KanaScreen> {
       _writeCharDone = true;
     });
 
-    final kana = _writeItems[_writeIndex];
+    final round = _writeItems;
+    final kana = round[_writeIndex];
     final rating = KanaSessionManager.writeRatingForErrors(errors);
     await widget.store.saveKanaReview(
       char: kana.char,
@@ -527,6 +538,7 @@ class _KanaScreenState extends State<KanaScreen> {
       rating: rating,
     );
 
+    if (!mounted || !identical(round, _writeItems)) return;
     _writeErrorTotal += errors;
     if (errors == 0) _writeFirstTryCount++;
 
@@ -537,12 +549,16 @@ class _KanaScreenState extends State<KanaScreen> {
       ifAbsent: () => 1,
     );
     if (_lessonWriting && errors > 0 && tries < _maxWriteTries) {
-      _writeItems.add(kana);
+      round.add(kana);
     }
 
     // Let the finished character stay on screen for a moment.
     await Future<void>.delayed(const Duration(milliseconds: 750));
-    if (!mounted) return;
+    if (!mounted ||
+        _mode != _KanaScreenMode.write ||
+        !identical(round, _writeItems)) {
+      return;
+    }
 
     if (_writeIndex + 1 < _writeItems.length) {
       setState(() {

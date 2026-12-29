@@ -323,6 +323,33 @@ void main() {
       expect(find.text('Kana Practice'), findsOneWidget);
     });
 
+    testWidgets('an answer left behind does not move the next round', (
+      tester,
+    ) async {
+      await _pumpKanaScreen(tester);
+      Future<void> practice() async {
+        await tester.tap(find.byTooltip('Kana Practice'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 700));
+      }
+
+      await practice();
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(GridView),
+              matching: find.byType(Text),
+            )
+            .first,
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.byTooltip('Back').first);
+      await tester.pump(const Duration(milliseconds: 400));
+      await practice();
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.textContaining(RegExp(r'^1 / ')), findsOneWidget);
+    });
+
     testWidgets('write action opens the tracing canvas', (tester) async {
       await _pumpKanaScreen(tester);
       await tester.tap(find.byTooltip('Write'));
