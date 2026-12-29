@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../ai/ai_json.dart';
+import '../study/learning_language.dart';
 import 'path_models.dart';
 import 'placement.dart';
 
@@ -34,6 +35,7 @@ class PlacementInterview extends ChangeNotifier {
     required this.curriculum,
     required this.language,
     required this.ask,
+    this.learning = LearningLanguage.japanese,
   });
 
   final PathCurriculum curriculum;
@@ -41,6 +43,9 @@ class PlacementInterview extends ChangeNotifier {
   /// English name of the language the tutor speaks.
   final String language;
   final AskInterviewer ask;
+
+  /// The language the learner is starting.
+  final LearningLanguage learning;
 
   /// Answers after which the interview ends.
   static const int maxAnswers = 6;
@@ -180,7 +185,10 @@ class PlacementInterview extends ChangeNotifier {
     final style = text('learning_style', 80);
     return PlacementResult(
       startUnit: start,
-      level: Placement.levelForOrder(start.order),
+      level: Placement.levelForOrder(
+        start.order,
+        kana: Placement.hasKana(curriculum),
+      ),
       interests: List.unmodifiable(interests.take(5)),
       correct: 0,
       total: 0,
@@ -192,34 +200,54 @@ class PlacementInterview extends ChangeNotifier {
     );
   }
 
-  /// The words the interview asks about, from easy to hard. Every second
-  /// core unit has one, so three questions cover them. The shorter topic units
-  /// after them are not tested.
+  /// The words the interview asks about, from easy to hard. In the Japanese
+  /// course every second core unit has one and the shorter topic units after
+  /// them are not tested. The other courses have short units only, so every
+  /// third one is asked about.
   static List<({PathUnit unit, PathWord word})> checksFor(
     PathCurriculum curriculum,
   ) {
+    final kana = Placement.hasKana(curriculum);
     final all = [
       for (final unit in curriculum.units)
-        if (unit.nodes.where((node) => node.isLesson).length >= 4)
+        if (unit.nodes.where((node) => node.isLesson).length >= (kana ? 4 : 1))
           if (unit.nodes.firstWhere((node) => node.isLesson).lesson
               case final lesson? when lesson.words.isNotEmpty)
           (unit: unit, word: lesson.words.first),
     ];
-    return [for (var index = 1; index < all.length; index += 2) all[index]];
+    final step = kana ? 2 : 3;
+    return [for (var index = 1; index < all.length; index += step) all[index]];
   }
 
   String get _systemPrompt =>
-      '''You are Tutor, a warm Japanese teacher meeting a new learner. You chat in $language to find out where the learner should start.
+      '''You are Tutor, a warm ${learning.englishName} teacher meeting a new learner. You chat in $language to find out where the learner should start.
 
 Rules:
 - Write in $language, informally, like to a friend.
 - If the learner asked something, answer that first in one sentence.
 - Then react to what they said, and ask exactly one question.
-- At most three short sentences in total. No lists, no markdown, no romaji.
+- At most three short sentences in total. No lists, no markdown, no romanization.
 - Never ask a question again that you have already asked.
 - Never name a level or a lesson. The app decides that later.
 
-Facts: There are 46 basic hiragana and 46 basic katakana, 92 characters together. The app teaches both step by step and has many example sentences.''';
+Facts: $_facts''';
+
+  String get _facts => switch (learning) {
+    LearningLanguage.japanese =>
+      'There are 46 basic hiragana and 46 basic katakana, 92 characters together. The app teaches both step by step and has many example sentences.',
+    LearningLanguage.korean =>
+      'Korean is written in Hangul, which has 40 letters. The app has a Hangul trainer and short lessons with example sentences.',
+    _ => 'The app teaches short lessons step by step with example sentences.',
+  };
+
+  String get _scriptQuestion => switch (learning) {
+    LearningLanguage.japanese =>
+      'Ask what they already know, and whether they can read hiragana and '
+          'katakana completely.',
+    LearningLanguage.korean =>
+      'Ask what they already know, and whether they can read Hangul.',
+    _ => 'Ask what they already know and how they learned it.',
+  };
 
   /// What to do after 0, 1, 2 … answers. The app picks the check words, so it
   /// knows the right answers and the questions get harder in a fixed way.
@@ -228,7 +256,8 @@ Facts: There are 46 basic hiragana and 46 basic katakana, 92 characters together
     String ask(int index, String otherwise) {
       final check = checks.elementAtOrNull(index);
       if (check == null) return otherwise;
-      return 'If the learner knows no Japanese yet, do not test them. $otherwise '
+      return 'If the learner knows no ${learning.englishName} yet, do not test '
+          'them. $otherwise '
           'Otherwise ask what the word ${check.word.writing} means, without '
           'giving away the meaning.';
     }
@@ -242,10 +271,10 @@ Facts: There are 46 basic hiragana and 46 basic katakana, 92 characters together
     }
 
     return switch (answers) {
-      0 => 'Greet the learner and ask why they want to learn Japanese.',
-      1 =>
-        'Ask what they already know, and whether they can read hiragana and '
-            'katakana completely.',
+      0 =>
+        'Greet the learner and ask why they want to learn '
+            '${learning.englishName}.',
+      1 => _scriptQuestion,
       2 => ask(0, 'Ask what they look forward to most.'),
       3 => judge(0) + ask(1, 'Ask what they expect to be hard.'),
       4 => judge(1) + ask(2, 'Ask how they like to learn.'),
@@ -295,10 +324,9 @@ Facts: There are 46 basic hiragana and 46 basic katakana, 92 characters together
 ${_checkAnswers.isEmpty ? 'none' : _checkAnswers.join('\n')}
 
 Summarise the learner as JSON with this structure:
-{"hiragana":"none|some|all","katakana":"none|some|all","known_words":[],"goal":"","interests":[""],"difficulties":"","learning_style":""}
+{${learning.isJapanese ? '"hiragana":"none|some|all","katakana":"none|some|all",' : ''}"known_words":[],"goal":"","interests":[""],"difficulties":"","learning_style":""}
 
-- "hiragana" and "katakana": "all" only if the learner said they can read it completely.
-- "known_words": the words from the check questions whose answer gives the right meaning. An answer like "no idea" is wrong. Empty if there are none.
+${learning.isJapanese ? '- "hiragana" and "katakana": "all" only if the learner said they can read it completely.\n' : ''}- "known_words": the words from the check questions whose answer gives the right meaning. An answer like "no idea" is wrong. Empty if there are none.
 - "goal", "difficulties", "learning_style": a few English words from what the learner said, or "".
 - "interests": up to 5 topics in English, one or two words each.''';
 

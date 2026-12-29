@@ -11,6 +11,7 @@ import 'package:tutor_app/path/path_models.dart';
 import 'package:tutor_app/path/placement.dart';
 import 'package:tutor_app/path/placement_interview.dart';
 import 'package:tutor_app/screens/placement_chat_screen.dart';
+import 'package:tutor_app/study/learning_language.dart';
 import 'package:tutor_app/theme/app_theme.dart';
 
 /// Answers requests in order. An Exception in the list is thrown.
@@ -45,6 +46,61 @@ void main() {
 
   PlacementResult resultFrom(Map<String, dynamic> json) =>
       PlacementInterview.resultFrom(curriculum, json);
+
+  group('courses without kana', () {
+    for (final learning in LearningLanguage.values) {
+      if (learning.isJapanese) continue;
+      late PathCurriculum course;
+      setUp(() {
+        course = Curriculum.parse(
+          File(Curriculum.assetFor(learning)).readAsStringSync(),
+        );
+      });
+
+      test('${learning.englishName} can be placed by test and chat', () {
+        final questions = Placement.questions(course);
+        expect(questions.length, 8);
+        for (final question in questions) {
+          expect(question.options.toSet().length, 4);
+        }
+        PlacementResult tested(int correct) => Placement.result(
+          curriculum: course,
+          selfLevel: PlacementLevel.basics,
+          interests: const [],
+          correct: correct,
+          total: 8,
+        );
+        expect(tested(0).startUnit.order, 1);
+        expect(tested(8).startUnit.order, 8);
+        expect(tested(8).level, PlacementLevel.advanced);
+
+        final checks = PlacementInterview.checksFor(course);
+        expect(checks.map((check) => check.unit.order).take(3), [2, 5, 8]);
+        final known = PlacementInterview.resultFrom(course, {
+          'known_words': [checks[1].word.writing],
+        });
+        expect(known.startUnit.order, 6);
+      });
+
+      test('the ${learning.englishName} chat asks about that language', () async {
+        final tutor = _FakeTutor();
+        final interview = PlacementInterview(
+          curriculum: course,
+          language: 'English',
+          learning: learning,
+          ask: tutor.ask,
+        );
+        await interview.start();
+        await interview.answer('travel');
+        expect(tutor.prompts.first, contains(learning.englishName));
+        for (final text in [...tutor.prompts, ...tutor.systemPrompts]) {
+          expect(text, isNot(contains('Japanese')));
+          expect(text, isNot(contains('hiragana')));
+        }
+        interview.dispose();
+      });
+    }
+  });
 
   group('starting point', () {
     String start(Map<String, dynamic> json) => resultFrom(json).startUnit.id;

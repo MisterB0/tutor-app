@@ -30,9 +30,15 @@ class SpeakBackButton extends StatelessWidget {
           showModalBottomSheet<void>(
             context: context,
             isScrollControlled: true,
-            builder: (_) => _SpeakBackSheet(
-              text,
-              language ?? LearningLanguage.current.speechTag,
+            builder: (_) => SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: SpeakBackPanel(
+                  text,
+                  language ?? LearningLanguage.current.speechTag,
+                  autoListen: true,
+                ),
+              ),
             ),
           ),
         );
@@ -48,18 +54,29 @@ class SpeakBackButton extends StatelessWidget {
 }
 
 /// The word large, a microphone with light around it and what was understood.
-/// It listens as soon as it opens.
-class _SpeakBackSheet extends StatefulWidget {
-  const _SpeakBackSheet(this.text, this.language);
+class SpeakBackPanel extends StatefulWidget {
+  const SpeakBackPanel(
+    this.text,
+    this.language, {
+    this.autoListen = false,
+    this.onTried,
+    super.key,
+  });
 
   final String text;
   final String language;
 
+  /// Listens as soon as it appears.
+  final bool autoListen;
+
+  /// Called after every try, whether something was understood or not.
+  final VoidCallback? onTried;
+
   @override
-  State<_SpeakBackSheet> createState() => _SpeakBackSheetState();
+  State<SpeakBackPanel> createState() => _SpeakBackPanelState();
 }
 
-class _SpeakBackSheetState extends State<_SpeakBackSheet> {
+class _SpeakBackPanelState extends State<SpeakBackPanel> {
   bool _listening = false;
   bool _right = false;
   bool _missingPack = false;
@@ -68,6 +85,7 @@ class _SpeakBackSheetState extends State<_SpeakBackSheet> {
   @override
   void initState() {
     super.initState();
+    if (!widget.autoListen) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_listen()));
   }
 
@@ -111,6 +129,7 @@ class _SpeakBackSheetState extends State<_SpeakBackSheet> {
       _missingPack = missingPack;
       _message = message;
     });
+    widget.onTried?.call();
   }
 
   Future<void> _download() async {
@@ -134,84 +153,77 @@ class _SpeakBackSheetState extends State<_SpeakBackSheet> {
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 500);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // The card turns green and round when the word was understood.
-            AnimatedContainer(
-              duration: duration,
-              curve: Curves.easeOutBack,
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
-              decoration: BoxDecoration(
-                color: _right ? context.x.knowContainer : scheme.primaryContainer,
-                borderRadius: BorderRadius.circular(_right ? 90 : 36),
-              ),
-              child: Text(
-                widget.text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 56,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // The card turns green and round when the word was understood.
+        AnimatedContainer(
+          duration: duration,
+          curve: Curves.easeOutBack,
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+          decoration: BoxDecoration(
+            color: _right ? context.x.knowContainer : scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(_right ? 90 : 36),
+          ),
+          child: Text(
+            widget.text,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              // Sentences need less size than a single word.
+              fontSize: widget.text.length > 8 ? 30 : 56,
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(height: 16),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _message ?? (_listening ? l10n.t('I am listening') : ''),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            if (_missingPack)
-              TextButton(
-                onPressed: () => unawaited(_download()),
-                child: Text(l10n.t('Download')),
-              ),
-            const SizedBox(height: 28),
-            AnimatedContainer(
-              duration: duration,
-              curve: Curves.easeOutCubic,
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                // A circle at rest, a squircle while the phone listens.
-                borderRadius: BorderRadius.circular(_listening ? 28 : 44),
-                boxShadow: [
-                  for (final (color, offset) in [
-                    (scheme.secondary, const Offset(-28, 0)),
-                    (context.x.accent, const Offset(28, 0)),
-                  ])
-                    BoxShadow(
-                      color: color.withValues(alpha: _listening ? 0.9 : 0),
-                      offset: offset,
-                      blurRadius: 36,
-                      spreadRadius: 8,
-                    ),
-                ],
-              ),
-              child: IconButton(
-                onPressed: _listening ? null : () => unawaited(_listen()),
-                tooltip: l10n.t('Repeat it'),
-                color: scheme.onPrimary,
-                disabledColor: scheme.onPrimary,
-                iconSize: 36,
-                icon: const Icon(Icons.mic_rounded),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: 16),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            _message ?? (_listening ? l10n.t('I am listening') : ''),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+        ),
+        if (_missingPack)
+          TextButton(
+            onPressed: () => unawaited(_download()),
+            child: Text(l10n.t('Download')),
+          ),
+        const SizedBox(height: 28),
+        AnimatedContainer(
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          width: 88,
+          height: 88,
+          decoration: BoxDecoration(
+            color: scheme.primary,
+            // A circle at rest, a squircle while the phone listens.
+            borderRadius: BorderRadius.circular(_listening ? 28 : 44),
+            boxShadow: [
+              for (final (color, offset) in [
+                (scheme.secondary, const Offset(-28, 0)),
+                (context.x.accent, const Offset(28, 0)),
+              ])
+                BoxShadow(
+                  color: color.withValues(alpha: _listening ? 0.9 : 0),
+                  offset: offset,
+                  blurRadius: 36,
+                  spreadRadius: 8,
+                ),
+            ],
+          ),
+          child: IconButton(
+            onPressed: _listening ? null : () => unawaited(_listen()),
+            tooltip: l10n.t('Repeat it'),
+            color: scheme.onPrimary,
+            disabledColor: scheme.onPrimary,
+            iconSize: 36,
+            icon: const Icon(Icons.mic_rounded),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
     );
   }
 }

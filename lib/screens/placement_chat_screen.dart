@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../path/path_models.dart';
 import '../path/placement.dart';
 import '../path/placement_interview.dart';
+import '../study/learning_language.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
@@ -49,6 +50,7 @@ class _PlacementChatScreenState extends State<PlacementChatScreen> {
       curriculum: widget.curriculum,
       language: context.l10n.language.englishName,
       ask: widget.ask,
+      learning: LearningLanguage.current,
     )..addListener(() => setState(() {}));
     // The first notification must not arrive during this build.
     scheduleMicrotask(() {

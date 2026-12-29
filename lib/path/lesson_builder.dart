@@ -7,7 +7,17 @@ import 'path_models.dart';
 
 /// One step of a path lesson. Exercises are built by [LessonBuilder] from the
 /// fixed content only, so a lesson works without a model or a network.
-enum PathExerciseKind { wordCards, match, choice, listen, sentence, cloze, dialogue, type }
+enum PathExerciseKind {
+  wordCards,
+  match,
+  choice,
+  listen,
+  sentence,
+  cloze,
+  dialogue,
+  type,
+  speak,
+}
 
 sealed class PathExercise {
   const PathExercise({
@@ -36,14 +46,13 @@ sealed class PathExercise {
     PathExerciseKind.cloze => PathSkill.production,
     PathExerciseKind.type => PathSkill.production,
     PathExerciseKind.dialogue => null,
+    PathExerciseKind.speak => null,
   };
 }
 
 class PathWordCardsExercise extends PathExercise {
-  const PathWordCardsExercise({
-    required super.id,
-    required this.words,
-  }) : super(kind: PathExerciseKind.wordCards, wordIds: const [], graded: false);
+  const PathWordCardsExercise({required super.id, required this.words})
+    : super(kind: PathExerciseKind.wordCards, wordIds: const [], graded: false);
 
   final List<PathWord> words;
 }
@@ -92,8 +101,11 @@ class PathChoiceExercise extends PathExercise {
 
 /// A word the learner already knows: typed from memory, in kana or romaji.
 class PathTypeExercise extends PathExercise {
-  PathTypeExercise({required super.id, required this.word, this.synonyms = const []})
-    : super(kind: PathExerciseKind.type, wordIds: [word.id]);
+  PathTypeExercise({
+    required super.id,
+    required this.word,
+    this.synonyms = const [],
+  }) : super(kind: PathExerciseKind.type, wordIds: [word.id]);
 
   final PathWord word;
 
@@ -125,7 +137,13 @@ class PathTypeExercise extends PathExercise {
 
   /// Accents and ¿¡ are not asked of the phone keyboard.
   static const Map<String, String> _accents = {
-    'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n',
+    'á': 'a',
+    'é': 'e',
+    'í': 'i',
+    'ó': 'o',
+    'ú': 'u',
+    'ü': 'u',
+    'ñ': 'n',
   };
 
   static String _plain(String text) => hiraganaToKatakana(
@@ -206,6 +224,21 @@ class PathDialogueExercise extends PathExercise {
   final List<PathDialogueLine> lines;
 }
 
+/// Say a word or sentence aloud. Never scored: the phone's recognition is too
+/// unsure to take stars away.
+class PathSpeakExercise extends PathExercise {
+  const PathSpeakExercise({
+    required super.id,
+    required this.text,
+    required this.reading,
+    required this.meaning,
+  }) : super(kind: PathExerciseKind.speak, wordIds: const [], graded: false);
+
+  final String text;
+  final String reading;
+  final String meaning;
+}
+
 /// Builds a deterministic exercise list for a lesson node.
 ///
 /// Determinism matters: after an app restart the same list is rebuilt so the
@@ -223,6 +256,7 @@ abstract final class LessonBuilder {
     required List<PathWord> knownWords,
     required bool listeningAvailable,
     List<PathDrill> drills = const [],
+    bool speakingAvailable = false,
     int attemptCount = 0,
     Map<String, PathWordStat> wordStats = const {},
     DateTime? now,
@@ -231,9 +265,7 @@ abstract final class LessonBuilder {
     // Attempts get a fresh shuffle so repeating a lesson does not become a
     // matter of remembering option positions, while the same attempt remains
     // deterministic for session resume.
-    final random = math.Random(
-      node.id.hashCode ^ (attemptCount * 7919),
-    );
+    final random = math.Random(node.id.hashCode ^ (attemptCount * 7919));
     final exercises = <PathExercise>[];
     if (words.isEmpty && sentences.isEmpty && dialogue.isEmpty) {
       return exercises;
@@ -318,6 +350,32 @@ abstract final class LessonBuilder {
         PathDialogueExercise(id: '${node.id}_dialogue', lines: dialogue),
       );
     }
+    // Last: one word and one sentence to say aloud.
+    if (speakingAvailable) {
+      if (orderedWords
+              .where((word) => word.writing.trim().isNotEmpty)
+              .firstOrNull
+          case final word?) {
+        exercises.add(
+          PathSpeakExercise(
+            id: '${node.id}_speak_word',
+            text: word.writing,
+            reading: word.reading,
+            meaning: word.meaning,
+          ),
+        );
+      }
+      if (orderedSentences.firstOrNull case final sentence?) {
+        exercises.add(
+          PathSpeakExercise(
+            id: '${node.id}_speak_sentence',
+            text: sentence.ja,
+            reading: sentence.reading,
+            meaning: sentence.en,
+          ),
+        );
+      }
+    }
     return exercises;
   }
 
@@ -372,8 +430,7 @@ abstract final class LessonBuilder {
   ) {
     final stat = wordStats[word.id];
     if (stat == null || stat.seen <= 0) return 0;
-    return stat.priorityAt(now) +
-        (1 - stat.skillMasteryAt(skill, now)) * 40;
+    return stat.priorityAt(now) + (1 - stat.skillMasteryAt(skill, now)) * 40;
   }
 
   static List<PathSentence> _prioritizeSentences(
@@ -478,31 +535,31 @@ abstract final class LessonBuilder {
     List<PathWord> knownWords,
     math.Random random,
   ) {
-      final answer = toJapanese ? word.writing : word.meaning;
-      final known = knownWords.where((candidate) => candidate.id != word.id);
-      final options = _distractors(
-        answer: answer,
-        candidates: [
-          for (final candidate in pool)
-            toJapanese ? candidate.writing : candidate.meaning,
-        ],
-        preferredCandidates: [
-          for (final candidate in known)
-            toJapanese ? candidate.writing : candidate.meaning,
-        ],
-        random: random,
-      );
-      if (options == null) return null;
-      final all = [...options, answer]..shuffle(random);
-      return PathChoiceExercise(
-        id: id,
-        prompt: toJapanese ? word.meaning : word.writing,
-        promptReading: toJapanese ? null : word.reading,
-        japanesePrompt: !toJapanese,
-        options: List.unmodifiable(all),
-        answerIndex: all.indexOf(answer),
-        wordIds: [word.id],
-      );
+    final answer = toJapanese ? word.writing : word.meaning;
+    final known = knownWords.where((candidate) => candidate.id != word.id);
+    final options = _distractors(
+      answer: answer,
+      candidates: [
+        for (final candidate in pool)
+          toJapanese ? candidate.writing : candidate.meaning,
+      ],
+      preferredCandidates: [
+        for (final candidate in known)
+          toJapanese ? candidate.writing : candidate.meaning,
+      ],
+      random: random,
+    );
+    if (options == null) return null;
+    final all = [...options, answer]..shuffle(random);
+    return PathChoiceExercise(
+      id: id,
+      prompt: toJapanese ? word.meaning : word.writing,
+      promptReading: toJapanese ? null : word.reading,
+      japanesePrompt: !toJapanese,
+      options: List.unmodifiable(all),
+      answerIndex: all.indexOf(answer),
+      wordIds: [word.id],
+    );
   }
 
   static List<PathExercise> _listeningExercises(
@@ -616,12 +673,7 @@ abstract final class LessonBuilder {
         if (word.writing.isEmpty) continue;
         if (!_find(word.writing).hasMatch(sentence.ja)) continue;
         if (targetWord == null ||
-            _skillPriority(
-                  word,
-                  PathSkill.production,
-                  wordStats,
-                  reference,
-                ) >
+            _skillPriority(word, PathSkill.production, wordStats, reference) >
                 _skillPriority(
                   targetWord,
                   PathSkill.production,
@@ -635,9 +687,7 @@ abstract final class LessonBuilder {
       if (target == null) continue;
       final options = _distractors(
         answer: target,
-        candidates: [
-          for (final candidate in pool) candidate.writing,
-        ],
+        candidates: [for (final candidate in pool) candidate.writing],
         preferredCandidates: [
           for (final candidate in knownWords)
             if (candidate.id != targetWord?.id) candidate.writing,
@@ -699,8 +749,7 @@ abstract final class LessonBuilder {
       for (final candidate in source) {
         final value = candidate.trim();
         if (value.isEmpty || value == answerTrimmed) continue;
-        if (value.contains(answerTrimmed) ||
-            answerTrimmed.contains(value)) {
+        if (value.contains(answerTrimmed) || answerTrimmed.contains(value)) {
           continue;
         }
         if (seen.add(value)) unique.add(value);
@@ -710,10 +759,9 @@ abstract final class LessonBuilder {
 
     final preferred = uniqueCandidates(preferredCandidates)..shuffle(random);
     final preferredSet = preferred.toSet();
-    final rest = uniqueCandidates(candidates)
-        .where((value) => !preferredSet.contains(value))
-        .toList()
-      ..shuffle(random);
+    final rest = uniqueCandidates(
+      candidates,
+    ).where((value) => !preferredSet.contains(value)).toList()..shuffle(random);
     // Prefer words the learner already knows as plausible distractors, then
     // fill up from the lesson pool when there are not enough known words.
     final pool = [...preferred, ...rest];

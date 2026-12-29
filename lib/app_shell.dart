@@ -398,7 +398,14 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       );
       final streakCount = await store.currentStreak();
       StartupTrace.mark('streak');
-      final pathPreferences = PathPreferences.fromSettings(settings);
+      var pathPreferences = PathPreferences.fromSettings(settings);
+      // These courses got their start later: whoever is already on the path
+      // is not asked where to begin.
+      if (!LearningLanguage.current.isJapanese &&
+          !pathPreferences.placementDone &&
+          (await store.getPathLessons()).isNotEmpty) {
+        pathPreferences = pathPreferences.copyWith(placementDone: true);
+      }
       // Flashcards follow the lessons' kanji switch.
       Furigana.enabled = pathPreferences.showKanji;
       final contentLanguage = _contentLanguage(
@@ -641,9 +648,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     }
   }
 
-  /// The placement test is Japanese; other courses start at the beginning.
-  bool get _needsPlacement =>
-      LearningLanguage.current.isJapanese && !_pathPreferences.placementDone;
+  bool get _needsPlacement => !_pathPreferences.placementDone;
 
   PathNode? _activeLessonNode;
 
@@ -766,11 +771,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _showMenu = false;
       _homeMode = HomeMode.path;
       _navDirection = 1;
-      if (LearningLanguage.current.isJapanese) {
-        _returnToPathAfterTool = true;
-        _activeTool = 'Placement';
-        _useQuickPlacement = false;
-      }
+      _returnToPathAfterTool = true;
+      _activeTool = 'Placement';
+      _useQuickPlacement = false;
     });
     await _refreshPath();
   }

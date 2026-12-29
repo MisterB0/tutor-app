@@ -83,11 +83,30 @@ void main() {
                 [...exercise.answer]..sort(),
               );
               expect(exercise.answer.join(' '), exercise.sentence.ja);
-            case PathWordCardsExercise() || PathDialogueExercise():
+            case PathWordCardsExercise() ||
+                PathDialogueExercise() ||
+                PathSpeakExercise():
               fail('${exercise.id} should not be graded');
           }
         }
       }
+    });
+
+    test('speaking comes last, is not scored and only when possible', () {
+      final node = curriculum.nodes.firstWhere((node) => node.id == 'u2_l1');
+      List<PathExercise> build(bool speaking) => LessonBuilder.build(
+        node: node,
+        words: curriculum.wordsFor(node),
+        sentences: curriculum.sentencesFor(node),
+        dialogue: curriculum.dialogueFor(node),
+        knownWords: curriculum.knownWordsBefore(node),
+        listeningAvailable: true,
+        speakingAvailable: speaking,
+      );
+      expect(build(false).whereType<PathSpeakExercise>(), isEmpty);
+      final spoken = build(true).skip(build(false).length).toList();
+      expect(spoken, hasLength(2));
+      expect(spoken.every((e) => e is PathSpeakExercise && !e.graded), isTrue);
     });
 
     test('options never merely contain the answer', () {

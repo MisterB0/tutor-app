@@ -206,19 +206,21 @@ class _PlacementScreenState extends State<PlacementScreen> {
     final scheme = Theme.of(context).colorScheme;
     final x = ExpressiveColors.of(context);
     final l10n = context.l10n;
+    final kana = Placement.hasKana(widget.curriculum);
     final levels = [
       (
         PlacementLevel.beginner,
         'Complete beginner',
-        'Starting with Hiragana',
+        kana ? 'Starting with Hiragana' : 'Starting from the beginning',
         Icons.spa_outlined,
       ),
-      (
-        PlacementLevel.kana,
-        'I know Kana',
-        'Hiragana & Katakana mastered',
-        Icons.abc_outlined,
-      ),
+      if (kana)
+        (
+          PlacementLevel.kana,
+          'I know Kana',
+          'Hiragana & Katakana mastered',
+          Icons.abc_outlined,
+        ),
       (
         PlacementLevel.basics,
         'Know basics',
@@ -242,7 +244,7 @@ class _PlacementScreenState extends State<PlacementScreen> {
         ),
         const SizedBox(height: ExpressiveMetrics.spacingS),
         Text(
-          l10n.t('Choose your current Japanese level to tailor your path.'),
+          l10n.t('Choose your current level to tailor your path.'),
           style: ExpressiveMetrics.bodyMedium(context),
         ),
         const SizedBox(height: ExpressiveMetrics.spacingXL),

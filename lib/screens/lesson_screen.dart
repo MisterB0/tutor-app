@@ -89,6 +89,14 @@ class _LessonScreenState extends State<LessonScreen> {
   Future<void> _romajiSaveQueue = Future<void>.value();
   bool _closeDialogOpen = false;
 
+  /// Listening or speaking exercises left out for a while ("not now").
+  final Set<PathExerciseKind> _paused = {};
+
+  static const _pauseLength = Duration(minutes: 30);
+
+  static String _pauseKey(PathExerciseKind kind) =>
+      'path_${kind.name}_paused_until';
+
   int? _selectedChoiceIndex;
   bool _answered = false;
   bool _answeredCorrectly = false;
@@ -124,7 +132,8 @@ class _LessonScreenState extends State<LessonScreen> {
       dialogue: content.dialogue,
       drills: widget.curriculum.drillsFor(_activeNode),
       knownWords: widget.curriculum.distractorWordsFor(_activeNode),
-      listeningAvailable: true,
+      listeningAvailable: !_paused.contains(PathExerciseKind.listen),
+      speakingAvailable: !_paused.contains(PathExerciseKind.speak),
       attemptCount: _attemptCount,
       wordStats: _activeWordStats,
     );
@@ -138,6 +147,11 @@ class _LessonScreenState extends State<LessonScreen> {
       !widget.curriculum
           .sentencesFor(_activeNode)
           .any((fixed) => fixed.ja == sentence.ja),
+    PathSpeakExercise(:final text) =>
+      exercise.id.endsWith('_sentence') &&
+          !widget.curriculum
+              .sentencesFor(_activeNode)
+              .any((fixed) => fixed.ja == text),
     PathDialogueExercise(:final lines) => !identical(
       lines,
       widget.curriculum.dialogueFor(_activeNode),
@@ -199,6 +213,7 @@ class _LessonScreenState extends State<LessonScreen> {
   /// exercise where the learner left off.
   Future<void> _restoreSession() async {
     try {
+      await _loadPauses();
       final saved = await widget.store.getPathSession(_activeNode.id);
       if (!mounted || saved == null || _completed || _answered) return;
       final savedAttempt = (saved['attemptCount'] as num?)?.toInt();
@@ -221,6 +236,61 @@ class _LessonScreenState extends State<LessonScreen> {
       });
     } catch (_) {
       // A missing or corrupt session simply starts the lesson from the top.
+    }
+  }
+
+  Future<void> _loadPauses() async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final kind in [PathExerciseKind.listen, PathExerciseKind.speak]) {
+      final until = await widget.store.getSetting(_pauseKey(kind));
+      if ((int.tryParse(until ?? '') ?? 0) > now) _paused.add(kind);
+    }
+    if (_paused.isEmpty || !mounted || _currentIndex > 0 || _answered) return;
+    setState(() => _exercises = _buildExercises());
+  }
+
+  /// Leaves every exercise of [kind] out, here and in lessons of the next half
+  /// hour.
+  void _pause(PathExerciseKind kind) {
+    if (_saving) return;
+    Haptics.tap();
+    _paused.add(kind);
+    final until = DateTime.now().add(_pauseLength).millisecondsSinceEpoch;
+    unawaited(widget.store.setSetting(_pauseKey(kind), '$until'));
+    var stepGone = false;
+    setState(() {
+      _repeatQueue.removeWhere((exercise) => exercise.kind == kind);
+      _exercises = [
+        ..._exercises.take(_currentIndex),
+        ..._exercises
+            .skip(_currentIndex)
+            .where((exercise) => exercise.kind != kind),
+      ];
+      if (_currentIndex >= _exercises.length) {
+        stepGone = true;
+        _currentIndex = _exercises.length - 1;
+      } else {
+        _initExerciseState();
+      }
+    });
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            context.l10n.t(
+              kind == PathExerciseKind.listen
+                  ? 'No listening exercises for 30 minutes.'
+                  : 'No speaking exercises for 30 minutes.',
+            ),
+          ),
+        ),
+      );
+    if (stepGone) {
+      _onNext();
+    } else {
+      unawaited(_saveSession());
     }
   }
 
@@ -460,6 +530,28 @@ class _LessonScreenState extends State<LessonScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildExerciseContent(context, exercise),
+              // Quiet on purpose: for the bus, not an invitation to skip.
+              if (!_answered &&
+                  (exercise.kind == PathExerciseKind.listen ||
+                      exercise.kind == PathExerciseKind.speak))
+                TextButton(
+                  onPressed: () => _pause(exercise.kind),
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.scheme.onSurfaceVariant,
+                    minimumSize: const Size(
+                      ExpressiveMetrics.minTouchTarget,
+                      ExpressiveMetrics.minTouchTarget,
+                    ),
+                    textStyle: const TextStyle(fontSize: 13),
+                  ),
+                  child: Text(
+                    context.l10n.t(
+                      exercise.kind == PathExerciseKind.listen
+                          ? 'Can’t listen now'
+                          : 'Can’t speak now',
+                    ),
+                  ),
+                ),
               if (_isGenerated(exercise))
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
@@ -488,6 +580,10 @@ class _LessonScreenState extends State<LessonScreen> {
   Widget? _buildBottomBar(BuildContext context, PathExercise exercise) {
     final l10n = context.l10n;
     final buttonLabel = _isLastStep ? l10n.t('Finish') : l10n.t('Continue');
+
+    // Speaking offers to go on after the first try; before that there is only
+    // the quiet "not now".
+    if (exercise is PathSpeakExercise && !_answered) return null;
 
     final ungraded =
         !exercise.graded ||
@@ -1306,6 +1402,45 @@ class _LessonScreenState extends State<LessonScreen> {
                           ),
                   ),
               ],
+            ),
+          ],
+        );
+
+      case PathSpeakExercise(:final text, :final reading, :final meaning):
+        final romaji = _showRomaji && _hasRomanization
+            ? _romajiForReading(text, reading)
+            : '';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildExerciseHeader(
+              context,
+              context.l10n.t('Say it out loud'),
+              text: meaning,
+              detail: romaji.isEmpty || romaji == text ? null : romaji,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    onPressed: () =>
+                        unawaited(JapaneseTts.instance.speak(text)),
+                    tooltip: context.l10n.t('Pronounce'),
+                    icon: const Icon(Icons.volume_up_rounded),
+                  ),
+                  SlowSpeakButton(text, small: true),
+                ],
+              ),
+            ),
+            const SizedBox(height: ExpressiveMetrics.spacingL),
+            SpeakBackPanel(
+              text,
+              LearningLanguage.current.speechTag,
+              key: ValueKey(exercise.id),
+              onTried: () {
+                if (mounted && _currentExercise?.id == exercise.id) {
+                  setState(() => _answered = true);
+                }
+              },
             ),
           ],
         );
