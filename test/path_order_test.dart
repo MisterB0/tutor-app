@@ -19,7 +19,26 @@ void main() {
       File('assets/path/curriculum_ko.json').readAsStringSync(),
     );
     final ids = [for (final unit in orderForGoal(korean, 'travel').units) unit.id];
-    expect(ids.take(6), ['ko1', 'ko2', 'ko7', 'ko3', 'ko4', 'ko9']);
+    expect(ids.take(6), [
+      'ko1', 'ko2', 'ko7', 'ko13', 'ko14', 'ko3',
+    ]);
+    final ill = [
+      for (final unit in orderForGoal(korean, 'my doctor').units) unit.id,
+    ];
+    expect(ill.take(4), ['ko1', 'ko2', 'ko12', 'ko15']);
+  });
+
+  test('a unit the learner has started stays ahead of a new order', () {
+    final ids = [
+      for (final unit in orderForGoal(
+        curriculum,
+        'travel',
+        ['u14', 'u9', 'u8'],
+        {'u2_l1', 'u6_l1'},
+      ).units)
+        unit.id,
+    ];
+    expect(ids.take(6), [...basics, 'u6', 'u14']);
   });
 
   test('the model decides the order but cannot move the basics', () {
@@ -39,19 +58,21 @@ void main() {
   });
 
   test('the goal brings its units forward and the basics stay first', () {
-    final written = [for (var i = 5; i <= 14; i++) 'u$i'];
+    final written = [for (var i = 5; i <= 17; i++) 'u$i'];
     List<String> first(List<String> ids) => [
       ...basics,
       ...ids,
       ...written.where((id) => !ids.contains(id)),
     ];
-    expect(order('travel to Japan'), first(['u8', 'u5', 'u6', 'u11']));
+    expect(order('travel to Japan'), first(
+      ['u8', 'u15', 'u16', 'u5', 'u17', 'u6', 'u11'],
+    ));
     expect(order('food'), first(['u6', 'u5']));
     expect(order('Ich will Anime verstehen'), first(['u7', 'u13', 'u10']));
     expect(order('my family'), first(['u9']));
     expect(order(''), first([]));
     expect(orderForGoal(curriculum, 'travel').units.map((u) => u.order), [
-      for (var i = 1; i <= 14; i++) i,
+      for (var i = 1; i <= 17; i++) i,
     ]);
   });
 }

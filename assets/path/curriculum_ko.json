@@ -2313,6 +2313,617 @@
      ]
     }
    ]
+  },
+  {
+   "id": "ko13",
+   "order": 13,
+   "title": "Am Flughafen",
+   "subtitle": "Einchecken und abfliegen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "ko13_l1",
+     "kind": "lesson",
+     "title": "Beim Check-in",
+     "words": [
+      {
+       "id": "w_ko13_l1_1",
+       "writing": "공항",
+       "reading": "gonghang",
+       "meaning": "Flughafen"
+      },
+      {
+       "id": "w_ko13_l1_2",
+       "writing": "비행기",
+       "reading": "bihaenggi",
+       "meaning": "Flugzeug"
+      },
+      {
+       "id": "w_ko13_l1_3",
+       "writing": "여권",
+       "reading": "yeogwon",
+       "meaning": "Reisepass"
+      },
+      {
+       "id": "w_ko13_l1_4",
+       "writing": "짐",
+       "reading": "jim",
+       "meaning": "Gepäck"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "타요: fahren und fliegen",
+       "explanation": "Womit man fährt oder fliegt, bekommt 를 oder 을 vor 타요: 비행기를 타요."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "공항이 어디예요?",
+       "reading": "gonghangi eodiyeyo",
+       "en": "Wo ist der Flughafen?",
+       "word_ids": [
+        "w_ko13_l1_1"
+       ]
+      },
+      {
+       "ja": "비행기를 타요.",
+       "reading": "bihaenggireul tayo",
+       "en": "Ich nehme das Flugzeug.",
+       "word_ids": [
+        "w_ko13_l1_2"
+       ]
+      },
+      {
+       "ja": "여권 여기 있어요.",
+       "reading": "yeogwon yeogi isseoyo",
+       "en": "Hier ist mein Reisepass.",
+       "word_ids": [
+        "w_ko13_l1_3"
+       ]
+      },
+      {
+       "ja": "짐이 두 개예요.",
+       "reading": "jimi du gaeyeyo",
+       "en": "Ich habe zwei Gepäckstücke.",
+       "word_ids": [
+        "w_ko13_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "비행기＿ 타요.",
+       "options": [
+        "를",
+        "을",
+        "에서"
+       ],
+       "en": "Ich nehme das Flugzeug."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "여권 주세요.",
+       "reading": "yeogwon juseyo",
+       "en": "Ihren Reisepass, bitte."
+      },
+      {
+       "speaker": "B",
+       "ja": "네, 여기 있어요.",
+       "reading": "ne, yeogi isseoyo",
+       "en": "Ja, hier bitte."
+      }
+     ]
+    },
+    {
+     "id": "ko13_l2",
+     "kind": "lesson",
+     "title": "Am Gate",
+     "words": [
+      {
+       "id": "w_ko13_l2_1",
+       "writing": "탑승구",
+       "reading": "tapseunggu",
+       "meaning": "Gate"
+      },
+      {
+       "id": "w_ko13_l2_2",
+       "writing": "출발해요",
+       "reading": "chulbalhaeyo",
+       "meaning": "abfliegen, abfahren"
+      },
+      {
+       "id": "w_ko13_l2_3",
+       "writing": "도착해요",
+       "reading": "dochakaeyo",
+       "meaning": "ankommen"
+      },
+      {
+       "id": "w_ko13_l2_4",
+       "writing": "자리",
+       "reading": "jari",
+       "meaning": "Sitzplatz"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "에 für die Uhrzeit",
+       "explanation": "Die Uhrzeit bekommt 에: 세 시에 도착해요, die Ankunft ist um drei Uhr."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "탑승구가 어디예요?",
+       "reading": "tapseungguga eodiyeyo",
+       "en": "Wo ist das Gate?",
+       "word_ids": [
+        "w_ko13_l2_1"
+       ]
+      },
+      {
+       "ja": "몇 시에 출발해요?",
+       "reading": "myeot sie chulbalhaeyo",
+       "en": "Um wie viel Uhr ist der Abflug?",
+       "word_ids": [
+        "w_ko13_l2_2"
+       ]
+      },
+      {
+       "ja": "세 시에 도착해요.",
+       "reading": "se sie dochakaeyo",
+       "en": "Die Ankunft ist um drei Uhr.",
+       "word_ids": [
+        "w_ko13_l2_3"
+       ]
+      },
+      {
+       "ja": "창가 자리 주세요.",
+       "reading": "changga jari juseyo",
+       "en": "Einen Fensterplatz, bitte.",
+       "word_ids": [
+        "w_ko13_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "세 시＿ 도착해요.",
+       "options": [
+        "에",
+        "를",
+        "가"
+       ],
+       "en": "Die Ankunft ist um drei Uhr."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "비행기가 몇 시에 출발해요?",
+       "reading": "bihaenggiga myeot sie chulbalhaeyo",
+       "en": "Um wie viel Uhr fliegt das Flugzeug ab?"
+      },
+      {
+       "speaker": "B",
+       "ja": "네 시에 출발해요.",
+       "reading": "ne sie chulbalhaeyo",
+       "en": "Es fliegt um vier Uhr ab."
+      }
+     ]
+    },
+    {
+     "id": "ko13_r1",
+     "kind": "review",
+     "title": "Wiederholung: Am Flughafen",
+     "review_of": [
+      "ko13_l1",
+      "ko13_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ko14",
+   "order": 14,
+   "title": "Im Hotel",
+   "subtitle": "Einchecken und übernachten",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "ko14_l1",
+     "kind": "lesson",
+     "title": "An der Rezeption",
+     "words": [
+      {
+       "id": "w_ko14_l1_1",
+       "writing": "호텔",
+       "reading": "hotel",
+       "meaning": "Hotel"
+      },
+      {
+       "id": "w_ko14_l1_2",
+       "writing": "예약",
+       "reading": "yeyak",
+       "meaning": "Reservierung"
+      },
+      {
+       "id": "w_ko14_l1_3",
+       "writing": "방",
+       "reading": "bang",
+       "meaning": "Zimmer"
+      },
+      {
+       "id": "w_ko14_l1_4",
+       "writing": "열쇠",
+       "reading": "yeolsoe",
+       "meaning": "Schlüssel"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Vergangenheit mit 했어요",
+       "explanation": "Verben auf 하다 enden in der Vergangenheit auf 했어요: 예약했어요, ich habe reserviert."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "호텔이 어디에 있어요?",
+       "reading": "hoteri eodie isseoyo",
+       "en": "Wo ist das Hotel?",
+       "word_ids": [
+        "w_ko14_l1_1"
+       ]
+      },
+      {
+       "ja": "방을 예약했어요.",
+       "reading": "bangeul yeyakaesseoyo",
+       "en": "Ich habe ein Zimmer reserviert.",
+       "word_ids": [
+        "w_ko14_l1_2",
+        "w_ko14_l1_3"
+       ]
+      },
+      {
+       "ja": "방이 있어요?",
+       "reading": "bangi isseoyo",
+       "en": "Haben Sie ein Zimmer frei?",
+       "word_ids": [
+        "w_ko14_l1_3"
+       ]
+      },
+      {
+       "ja": "열쇠를 주세요.",
+       "reading": "yeolsoereul juseyo",
+       "en": "Den Schlüssel, bitte.",
+       "word_ids": [
+        "w_ko14_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "열쇠＿ 주세요.",
+       "options": [
+        "를",
+        "을",
+        "에"
+       ],
+       "en": "Den Schlüssel, bitte."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "예약하셨어요?",
+       "reading": "yeyakasyeosseoyo",
+       "en": "Haben Sie reserviert?"
+      },
+      {
+       "speaker": "B",
+       "ja": "네, 예약했어요.",
+       "reading": "ne, yeyakaesseoyo",
+       "en": "Ja, ich habe reserviert."
+      }
+     ]
+    },
+    {
+     "id": "ko14_l2",
+     "kind": "lesson",
+     "title": "Im Zimmer",
+     "words": [
+      {
+       "id": "w_ko14_l2_1",
+       "writing": "수건",
+       "reading": "sugeon",
+       "meaning": "Handtuch"
+      },
+      {
+       "id": "w_ko14_l2_2",
+       "writing": "에어컨",
+       "reading": "eeokeon",
+       "meaning": "Klimaanlage"
+      },
+      {
+       "id": "w_ko14_l2_3",
+       "writing": "아침 식사",
+       "reading": "achim siksa",
+       "meaning": "Frühstück"
+      },
+      {
+       "id": "w_ko14_l2_4",
+       "writing": "안 돼요",
+       "reading": "an dwaeyo",
+       "meaning": "funktioniert nicht"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "안 für „nicht“",
+       "explanation": "안 vor dem Verb verneint es: 안 돼요, es geht nicht."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "수건 하나 더 주세요.",
+       "reading": "sugeon hana deo juseyo",
+       "en": "Noch ein Handtuch, bitte.",
+       "word_ids": [
+        "w_ko14_l2_1"
+       ]
+      },
+      {
+       "ja": "에어컨이 안 돼요.",
+       "reading": "eeokeoni an dwaeyo",
+       "en": "Die Klimaanlage funktioniert nicht.",
+       "word_ids": [
+        "w_ko14_l2_2",
+        "w_ko14_l2_4"
+       ]
+      },
+      {
+       "ja": "아침 식사는 몇 시예요?",
+       "reading": "achim siksaneun myeot siyeyo",
+       "en": "Um wie viel Uhr gibt es Frühstück?",
+       "word_ids": [
+        "w_ko14_l2_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "에어컨이 ＿ 돼요.",
+       "options": [
+        "안",
+        "네",
+        "이것"
+       ],
+       "en": "Die Klimaanlage funktioniert nicht."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "와이파이가 안 돼요.",
+       "reading": "waipaiga an dwaeyo",
+       "en": "Das WLAN funktioniert nicht."
+      },
+      {
+       "speaker": "B",
+       "ja": "죄송합니다. 지금 갈게요.",
+       "reading": "joesonghamnida. jigeum galgeyo",
+       "en": "Es tut mir leid. Ich komme sofort."
+      }
+     ]
+    },
+    {
+     "id": "ko14_r1",
+     "kind": "review",
+     "title": "Wiederholung: Im Hotel",
+     "review_of": [
+      "ko14_l1",
+      "ko14_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ko15",
+   "order": 15,
+   "title": "Im Notfall",
+   "subtitle": "Hilfe holen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "ko15_l1",
+     "kind": "lesson",
+     "title": "Hilfe rufen",
+     "words": [
+      {
+       "id": "w_ko15_l1_1",
+       "writing": "도와주세요",
+       "reading": "dowajuseyo",
+       "meaning": "helfen Sie mir bitte"
+      },
+      {
+       "id": "w_ko15_l1_2",
+       "writing": "경찰",
+       "reading": "gyeongchal",
+       "meaning": "Polizei"
+      },
+      {
+       "id": "w_ko15_l1_3",
+       "writing": "구급차",
+       "reading": "gugeupcha",
+       "meaning": "Krankenwagen"
+      },
+      {
+       "id": "w_ko15_l1_4",
+       "writing": "불러 주세요",
+       "reading": "bulleo juseyo",
+       "meaning": "rufen Sie bitte"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Um Hilfe bitten",
+       "explanation": "Verb plus 아 oder 어 주세요 bittet jemanden, etwas zu tun: 불러 주세요, rufen Sie bitte."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "도와주세요!",
+       "reading": "dowajuseyo",
+       "en": "Helfen Sie mir bitte!",
+       "word_ids": [
+        "w_ko15_l1_1"
+       ]
+      },
+      {
+       "ja": "경찰을 불러 주세요.",
+       "reading": "gyeongchareul bulleo juseyo",
+       "en": "Rufen Sie bitte die Polizei.",
+       "word_ids": [
+        "w_ko15_l1_2",
+        "w_ko15_l1_4"
+       ]
+      },
+      {
+       "ja": "구급차를 불러 주세요.",
+       "reading": "gugeupchareul bulleo juseyo",
+       "en": "Rufen Sie bitte einen Krankenwagen.",
+       "word_ids": [
+        "w_ko15_l1_3",
+        "w_ko15_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "구급차를 ＿ 주세요.",
+       "options": [
+        "불러",
+        "먹어",
+        "마셔"
+       ],
+       "en": "Rufen Sie bitte einen Krankenwagen."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "사고가 났어요!",
+       "reading": "sagoga nasseoyo",
+       "en": "Es gab einen Unfall!"
+      },
+      {
+       "speaker": "B",
+       "ja": "구급차를 부를게요.",
+       "reading": "gugeupchareul bureulgeyo",
+       "en": "Ich rufe einen Krankenwagen."
+      }
+     ]
+    },
+    {
+     "id": "ko15_l2",
+     "kind": "lesson",
+     "title": "Etwas verloren",
+     "words": [
+      {
+       "id": "w_ko15_l2_1",
+       "writing": "지갑",
+       "reading": "jigap",
+       "meaning": "Geldbörse"
+      },
+      {
+       "id": "w_ko15_l2_2",
+       "writing": "휴대폰",
+       "reading": "hyudaepon",
+       "meaning": "Handy"
+      },
+      {
+       "id": "w_ko15_l2_3",
+       "writing": "잃어버렸어요",
+       "reading": "ireobeoryeosseoyo",
+       "meaning": "ich habe verloren"
+      },
+      {
+       "id": "w_ko15_l2_4",
+       "writing": "대사관",
+       "reading": "daesagwan",
+       "meaning": "Botschaft"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "없어요: es ist nicht da",
+       "explanation": "있어요 heißt „es ist da“, 없어요 heißt „es ist nicht da“: 휴대폰이 없어요."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "지갑을 잃어버렸어요.",
+       "reading": "jigabeul ireobeoryeosseoyo",
+       "en": "Ich habe meine Geldbörse verloren.",
+       "word_ids": [
+        "w_ko15_l2_1",
+        "w_ko15_l2_3"
+       ]
+      },
+      {
+       "ja": "휴대폰이 없어요.",
+       "reading": "hyudaeponi eopseoyo",
+       "en": "Mein Handy ist weg.",
+       "word_ids": [
+        "w_ko15_l2_2"
+       ]
+      },
+      {
+       "ja": "대사관이 어디예요?",
+       "reading": "daesagwani eodiyeyo",
+       "en": "Wo ist die Botschaft?",
+       "word_ids": [
+        "w_ko15_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "휴대폰이 ＿.",
+       "options": [
+        "없어요",
+        "가요",
+        "먹어요"
+       ],
+       "en": "Mein Handy ist weg."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "무슨 일이에요?",
+       "reading": "museun irieyo",
+       "en": "Was ist passiert?"
+      },
+      {
+       "speaker": "B",
+       "ja": "여권을 잃어버렸어요.",
+       "reading": "yeogwoneul ireobeoryeosseoyo",
+       "en": "Ich habe meinen Reisepass verloren."
+      }
+     ]
+    },
+    {
+     "id": "ko15_r1",
+     "kind": "review",
+     "title": "Wiederholung: Im Notfall",
+     "review_of": [
+      "ko15_l1",
+      "ko15_l2"
+     ]
+    }
+   ]
   }
  ]
 }

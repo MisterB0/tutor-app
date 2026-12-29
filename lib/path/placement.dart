@@ -85,6 +85,10 @@ abstract final class Placement {
     'games': 'Games',
   };
 
+  /// Units of the courses without kana that the test and the interview ask
+  /// about. The topics after them do not count towards the level.
+  static const int testedUnits = 12;
+
   /// Only the Japanese course has kana units. The others are word lessons from
   /// the first unit on, so they start at other units.
   static bool hasKana(PathCurriculum curriculum) =>
@@ -220,7 +224,7 @@ abstract final class Placement {
   /// the questions get harder along the course.
   static List<PlacementQuestion> _wordQuestions(PathCurriculum curriculum) {
     final words = [
-      for (final (index, unit) in curriculum.units.indexed)
+      for (final (index, unit) in curriculum.units.take(testedUnits).indexed)
         if (index % 3 != 0)
           ?unit.nodes
               .where((node) => node.isLesson)

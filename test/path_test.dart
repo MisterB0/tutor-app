@@ -24,11 +24,11 @@ void main() {
   });
 
   group('curriculum', () {
-    test('has fourteen ordered units with the expected lesson structure', () {
-      expect(curriculum.units.length, 14);
+    test('has seventeen ordered units with the expected lesson structure', () {
+      expect(curriculum.units.length, 17);
       expect(
         curriculum.units.map((unit) => unit.order),
-        orderedEquals([for (var i = 1; i <= 14; i++) i]),
+        orderedEquals([for (var i = 1; i <= 17; i++) i]),
       );
       expect(
         curriculum.units.map((unit) => unit.title),
@@ -278,7 +278,7 @@ void main() {
         },
       );
       expect(snapshot.current?.node.id, 'u5_l1');
-      expect(snapshot.nodes.where((node) => node.isLocked).length, 37);
+      expect(snapshot.nodes.where((node) => node.isLocked).length, 46);
     });
 
     test('unit progress counts completed nodes', () {

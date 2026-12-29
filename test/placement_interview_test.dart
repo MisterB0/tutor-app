@@ -75,7 +75,12 @@ void main() {
         expect(tested(8).level, PlacementLevel.advanced);
 
         final checks = PlacementInterview.checksFor(course);
-        expect(checks.map((check) => check.unit.order).take(3), [2, 5, 8]);
+        expect(checks.map((check) => check.unit.order), [2, 5, 8, 11]);
+        // Knowing every asked word does not lead into the travel topics.
+        final all = PlacementInterview.resultFrom(course, {
+          'known_words': [for (final check in checks) check.word.writing],
+        });
+        expect(all.startUnit.order, 12);
         final known = PlacementInterview.resultFrom(course, {
           'known_words': [checks[1].word.writing],
         });

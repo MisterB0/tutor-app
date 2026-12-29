@@ -2319,6 +2319,615 @@
      ]
     }
    ]
+  },
+  {
+   "id": "en13",
+   "order": 13,
+   "title": "Am Flughafen",
+   "subtitle": "Einchecken und abfliegen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en13_l1",
+     "kind": "lesson",
+     "title": "Beim Check-in",
+     "words": [
+      {
+       "id": "w_en13_l1_1",
+       "writing": "airport",
+       "reading": "airport",
+       "meaning": "Flughafen"
+      },
+      {
+       "id": "w_en13_l1_2",
+       "writing": "plane",
+       "reading": "plane",
+       "meaning": "Flugzeug"
+      },
+      {
+       "id": "w_en13_l1_3",
+       "writing": "passport",
+       "reading": "passport",
+       "meaning": "Reisepass"
+      },
+      {
+       "id": "w_en13_l1_4",
+       "writing": "suitcase",
+       "reading": "suitcase",
+       "meaning": "Koffer"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "At vor der Uhrzeit",
+       "explanation": "Die Uhrzeit steht mit „at“: at three."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Where is the airport?",
+       "reading": "Where is the airport?",
+       "en": "Wo ist der Flughafen?",
+       "word_ids": [
+        "w_en13_l1_1"
+       ]
+      },
+      {
+       "ja": "The plane leaves at three.",
+       "reading": "The plane leaves at three.",
+       "en": "Das Flugzeug fliegt um drei Uhr ab.",
+       "word_ids": [
+        "w_en13_l1_2"
+       ]
+      },
+      {
+       "ja": "Here is my passport.",
+       "reading": "Here is my passport.",
+       "en": "Hier ist mein Reisepass.",
+       "word_ids": [
+        "w_en13_l1_3"
+       ]
+      },
+      {
+       "ja": "I have one suitcase.",
+       "reading": "I have one suitcase.",
+       "en": "Ich habe einen Koffer.",
+       "word_ids": [
+        "w_en13_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "The plane leaves ＿ three.",
+       "options": [
+        "at",
+        "on",
+        "to"
+       ],
+       "en": "Das Flugzeug fliegt um drei Uhr ab."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Your passport, please.",
+       "reading": "Your passport, please.",
+       "en": "Ihren Reisepass, bitte."
+      },
+      {
+       "speaker": "B",
+       "ja": "Yes, here you are.",
+       "reading": "Yes, here you are.",
+       "en": "Ja, hier bitte."
+      }
+     ]
+    },
+    {
+     "id": "en13_l2",
+     "kind": "lesson",
+     "title": "Am Gate",
+     "words": [
+      {
+       "id": "w_en13_l2_1",
+       "writing": "gate",
+       "reading": "gate",
+       "meaning": "Gate"
+      },
+      {
+       "id": "w_en13_l2_2",
+       "writing": "flight",
+       "reading": "flight",
+       "meaning": "Flug"
+      },
+      {
+       "id": "w_en13_l2_3",
+       "writing": "departure",
+       "reading": "departure",
+       "meaning": "Abflug"
+      },
+      {
+       "id": "w_en13_l2_4",
+       "writing": "arrival",
+       "reading": "arrival",
+       "meaning": "Ankunft"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "What time",
+       "explanation": "„What time“ fragt nach der Uhrzeit: What time is the flight?"
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Where is the gate?",
+       "reading": "Where is the gate?",
+       "en": "Wo ist das Gate?",
+       "word_ids": [
+        "w_en13_l2_1"
+       ]
+      },
+      {
+       "ja": "My flight is at four.",
+       "reading": "My flight is at four.",
+       "en": "Mein Flug ist um vier Uhr.",
+       "word_ids": [
+        "w_en13_l2_2"
+       ]
+      },
+      {
+       "ja": "What time is the departure?",
+       "reading": "What time is the departure?",
+       "en": "Um wie viel Uhr ist der Abflug?",
+       "word_ids": [
+        "w_en13_l2_3"
+       ]
+      },
+      {
+       "ja": "The arrival is at ten.",
+       "reading": "The arrival is at ten.",
+       "en": "Die Ankunft ist um zehn Uhr.",
+       "word_ids": [
+        "w_en13_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "What ＿ is the departure?",
+       "options": [
+        "time",
+        "hour",
+        "clock"
+       ],
+       "en": "Um wie viel Uhr ist der Abflug?"
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "What time is your flight?",
+       "reading": "What time is your flight?",
+       "en": "Um wie viel Uhr ist Ihr Flug?"
+      },
+      {
+       "speaker": "B",
+       "ja": "It is at ten.",
+       "reading": "It is at ten.",
+       "en": "Er ist um zehn Uhr."
+      }
+     ]
+    },
+    {
+     "id": "en13_r1",
+     "kind": "review",
+     "title": "Wiederholung: Am Flughafen",
+     "review_of": [
+      "en13_l1",
+      "en13_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "en14",
+   "order": 14,
+   "title": "Im Hotel",
+   "subtitle": "Einchecken und übernachten",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en14_l1",
+     "kind": "lesson",
+     "title": "An der Rezeption",
+     "words": [
+      {
+       "id": "w_en14_l1_1",
+       "writing": "hotel",
+       "reading": "hotel",
+       "meaning": "Hotel"
+      },
+      {
+       "id": "w_en14_l1_2",
+       "writing": "reservation",
+       "reading": "reservation",
+       "meaning": "Reservierung"
+      },
+      {
+       "id": "w_en14_l1_3",
+       "writing": "room",
+       "reading": "room",
+       "meaning": "Zimmer"
+      },
+      {
+       "id": "w_en14_l1_4",
+       "writing": "key",
+       "reading": "key",
+       "meaning": "Schlüssel"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Can I have",
+       "explanation": "Höflich bittet man mit „can I have“: Can I have the key, please?"
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Where is the hotel?",
+       "reading": "Where is the hotel?",
+       "en": "Wo ist das Hotel?",
+       "word_ids": [
+        "w_en14_l1_1"
+       ]
+      },
+      {
+       "ja": "I have a reservation.",
+       "reading": "I have a reservation.",
+       "en": "Ich habe eine Reservierung.",
+       "word_ids": [
+        "w_en14_l1_2"
+       ]
+      },
+      {
+       "ja": "The room is big.",
+       "reading": "The room is big.",
+       "en": "Das Zimmer ist groß.",
+       "word_ids": [
+        "w_en14_l1_3"
+       ]
+      },
+      {
+       "ja": "The key, please.",
+       "reading": "The key, please.",
+       "en": "Den Schlüssel, bitte.",
+       "word_ids": [
+        "w_en14_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "＿ I have the key, please?",
+       "options": [
+        "Can",
+        "Am",
+        "Is"
+       ],
+       "en": "Kann ich bitte den Schlüssel haben?"
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Do you have a reservation?",
+       "reading": "Do you have a reservation?",
+       "en": "Haben Sie eine Reservierung?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Yes, my name is Anna.",
+       "reading": "Yes, my name is Anna.",
+       "en": "Ja, ich heiße Anna."
+      }
+     ]
+    },
+    {
+     "id": "en14_l2",
+     "kind": "lesson",
+     "title": "Im Zimmer",
+     "words": [
+      {
+       "id": "w_en14_l2_1",
+       "writing": "towel",
+       "reading": "towel",
+       "meaning": "Handtuch"
+      },
+      {
+       "id": "w_en14_l2_2",
+       "writing": "shower",
+       "reading": "shower",
+       "meaning": "Dusche"
+      },
+      {
+       "id": "w_en14_l2_3",
+       "writing": "breakfast",
+       "reading": "breakfast",
+       "meaning": "Frühstück"
+      },
+      {
+       "id": "w_en14_l2_4",
+       "writing": "does not work",
+       "reading": "does not work",
+       "meaning": "funktioniert nicht"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Does not",
+       "explanation": "Nach he, she und it verneint man mit „does not“: it does not work."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "I need a towel.",
+       "reading": "I need a towel.",
+       "en": "Ich brauche ein Handtuch.",
+       "word_ids": [
+        "w_en14_l2_1"
+       ]
+      },
+      {
+       "ja": "The shower does not work.",
+       "reading": "The shower does not work.",
+       "en": "Die Dusche funktioniert nicht.",
+       "word_ids": [
+        "w_en14_l2_2",
+        "w_en14_l2_4"
+       ]
+      },
+      {
+       "ja": "What time is breakfast?",
+       "reading": "What time is breakfast?",
+       "en": "Um wie viel Uhr gibt es Frühstück?",
+       "word_ids": [
+        "w_en14_l2_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "The shower ＿ not work.",
+       "options": [
+        "does",
+        "do",
+        "is"
+       ],
+       "en": "Die Dusche funktioniert nicht."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "The Wi-Fi does not work.",
+       "reading": "The Wi-Fi does not work.",
+       "en": "Das WLAN funktioniert nicht."
+      },
+      {
+       "speaker": "B",
+       "ja": "I am sorry. I will come right away.",
+       "reading": "I am sorry. I will come right away.",
+       "en": "Es tut mir leid. Ich komme sofort."
+      }
+     ]
+    },
+    {
+     "id": "en14_r1",
+     "kind": "review",
+     "title": "Wiederholung: Im Hotel",
+     "review_of": [
+      "en14_l1",
+      "en14_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "en15",
+   "order": 15,
+   "title": "Im Notfall",
+   "subtitle": "Hilfe holen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "en15_l1",
+     "kind": "lesson",
+     "title": "Hilfe rufen",
+     "words": [
+      {
+       "id": "w_en15_l1_1",
+       "writing": "help",
+       "reading": "help",
+       "meaning": "Hilfe"
+      },
+      {
+       "id": "w_en15_l1_2",
+       "writing": "police",
+       "reading": "police",
+       "meaning": "Polizei"
+      },
+      {
+       "id": "w_en15_l1_3",
+       "writing": "ambulance",
+       "reading": "ambulance",
+       "meaning": "Krankenwagen"
+      },
+      {
+       "id": "w_en15_l1_4",
+       "writing": "call",
+       "reading": "call",
+       "meaning": "rufen"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "An vor Vokalen",
+       "explanation": "Vor einem Vokal wird „a“ zu „an“: an ambulance, an accident."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "Help, please!",
+       "reading": "Help, please!",
+       "en": "Hilfe, bitte!",
+       "word_ids": [
+        "w_en15_l1_1"
+       ]
+      },
+      {
+       "ja": "Call the police.",
+       "reading": "Call the police.",
+       "en": "Rufen Sie die Polizei.",
+       "word_ids": [
+        "w_en15_l1_2",
+        "w_en15_l1_4"
+       ]
+      },
+      {
+       "ja": "I need an ambulance.",
+       "reading": "I need an ambulance.",
+       "en": "Ich brauche einen Krankenwagen.",
+       "word_ids": [
+        "w_en15_l1_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "I need ＿ ambulance.",
+       "options": [
+        "an",
+        "a",
+        "two"
+       ],
+       "en": "Ich brauche einen Krankenwagen."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "There was an accident!",
+       "reading": "There was an accident!",
+       "en": "Es gab einen Unfall!"
+      },
+      {
+       "speaker": "B",
+       "ja": "I will call an ambulance.",
+       "reading": "I will call an ambulance.",
+       "en": "Ich rufe einen Krankenwagen."
+      }
+     ]
+    },
+    {
+     "id": "en15_l2",
+     "kind": "lesson",
+     "title": "Etwas verloren",
+     "words": [
+      {
+       "id": "w_en15_l2_1",
+       "writing": "wallet",
+       "reading": "wallet",
+       "meaning": "Geldbörse"
+      },
+      {
+       "id": "w_en15_l2_2",
+       "writing": "phone",
+       "reading": "phone",
+       "meaning": "Handy"
+      },
+      {
+       "id": "w_en15_l2_3",
+       "writing": "I lost",
+       "reading": "I lost",
+       "meaning": "ich habe verloren"
+      },
+      {
+       "id": "w_en15_l2_4",
+       "writing": "embassy",
+       "reading": "embassy",
+       "meaning": "Botschaft"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Lost",
+       "explanation": "„Lost“ ist die Vergangenheit von „lose“: I lost my passport."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "I lost my wallet.",
+       "reading": "I lost my wallet.",
+       "en": "Ich habe meine Geldbörse verloren.",
+       "word_ids": [
+        "w_en15_l2_1",
+        "w_en15_l2_3"
+       ]
+      },
+      {
+       "ja": "I cannot find my phone.",
+       "reading": "I cannot find my phone.",
+       "en": "Ich finde mein Handy nicht.",
+       "word_ids": [
+        "w_en15_l2_2"
+       ]
+      },
+      {
+       "ja": "Where is the embassy?",
+       "reading": "Where is the embassy?",
+       "en": "Wo ist die Botschaft?",
+       "word_ids": [
+        "w_en15_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "I ＿ my wallet.",
+       "options": [
+        "lost",
+        "losed",
+        "losing"
+       ],
+       "en": "Ich habe meine Geldbörse verloren."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "What happened?",
+       "reading": "What happened?",
+       "en": "Was ist passiert?"
+      },
+      {
+       "speaker": "B",
+       "ja": "I lost my passport.",
+       "reading": "I lost my passport.",
+       "en": "Ich habe meinen Reisepass verloren."
+      }
+     ]
+    },
+    {
+     "id": "en15_r1",
+     "kind": "review",
+     "title": "Wiederholung: Im Notfall",
+     "review_of": [
+      "en15_l1",
+      "en15_l2"
+     ]
+    }
+   ]
   }
  ]
 }

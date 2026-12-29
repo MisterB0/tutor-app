@@ -2318,6 +2318,615 @@
      ]
     }
    ]
+  },
+  {
+   "id": "es13",
+   "order": 13,
+   "title": "Am Flughafen",
+   "subtitle": "Einchecken und abfliegen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es13_l1",
+     "kind": "lesson",
+     "title": "Beim Check-in",
+     "words": [
+      {
+       "id": "w_es13_l1_1",
+       "writing": "el aeropuerto",
+       "reading": "el aeropuerto",
+       "meaning": "der Flughafen"
+      },
+      {
+       "id": "w_es13_l1_2",
+       "writing": "el avión",
+       "reading": "el avión",
+       "meaning": "das Flugzeug"
+      },
+      {
+       "id": "w_es13_l1_3",
+       "writing": "el pasaporte",
+       "reading": "el pasaporte",
+       "meaning": "der Reisepass"
+      },
+      {
+       "id": "w_es13_l1_4",
+       "writing": "la maleta",
+       "reading": "la maleta",
+       "meaning": "der Koffer"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "A las plus Uhrzeit",
+       "explanation": "Die Uhrzeit steht mit a las: a las tres, um drei Uhr. Nur bei eins heißt es a la una."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "¿Dónde está el aeropuerto?",
+       "reading": "¿Dónde está el aeropuerto?",
+       "en": "Wo ist der Flughafen?",
+       "word_ids": [
+        "w_es13_l1_1"
+       ]
+      },
+      {
+       "ja": "El avión sale a las tres.",
+       "reading": "El avión sale a las tres.",
+       "en": "Das Flugzeug fliegt um drei Uhr ab.",
+       "word_ids": [
+        "w_es13_l1_2"
+       ]
+      },
+      {
+       "ja": "Aquí está el pasaporte.",
+       "reading": "Aquí está el pasaporte.",
+       "en": "Hier ist der Reisepass.",
+       "word_ids": [
+        "w_es13_l1_3"
+       ]
+      },
+      {
+       "ja": "¿Dónde está la maleta?",
+       "reading": "¿Dónde está la maleta?",
+       "en": "Wo ist der Koffer?",
+       "word_ids": [
+        "w_es13_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "El avión sale ＿ las tres.",
+       "options": [
+        "a",
+        "en",
+        "de"
+       ],
+       "en": "Das Flugzeug fliegt um drei Uhr ab."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "Su pasaporte, por favor.",
+       "reading": "Su pasaporte, por favor.",
+       "en": "Ihren Reisepass, bitte."
+      },
+      {
+       "speaker": "B",
+       "ja": "Sí, aquí está.",
+       "reading": "Sí, aquí está.",
+       "en": "Ja, hier bitte."
+      }
+     ]
+    },
+    {
+     "id": "es13_l2",
+     "kind": "lesson",
+     "title": "Am Gate",
+     "words": [
+      {
+       "id": "w_es13_l2_1",
+       "writing": "la puerta de embarque",
+       "reading": "la puerta de embarque",
+       "meaning": "das Gate"
+      },
+      {
+       "id": "w_es13_l2_2",
+       "writing": "el vuelo",
+       "reading": "el vuelo",
+       "meaning": "der Flug"
+      },
+      {
+       "id": "w_es13_l2_3",
+       "writing": "la salida",
+       "reading": "la salida",
+       "meaning": "der Abflug"
+      },
+      {
+       "id": "w_es13_l2_4",
+       "writing": "la llegada",
+       "reading": "la llegada",
+       "meaning": "die Ankunft"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Nach der Uhrzeit fragen",
+       "explanation": "¿A qué hora …? fragt, um wie viel Uhr etwas ist: ¿A qué hora es la salida?"
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "¿Dónde está la puerta de embarque?",
+       "reading": "¿Dónde está la puerta de embarque?",
+       "en": "Wo ist das Gate?",
+       "word_ids": [
+        "w_es13_l2_1"
+       ]
+      },
+      {
+       "ja": "El vuelo llega a las cuatro.",
+       "reading": "El vuelo llega a las cuatro.",
+       "en": "Der Flug kommt um vier Uhr an.",
+       "word_ids": [
+        "w_es13_l2_2"
+       ]
+      },
+      {
+       "ja": "¿A qué hora es la salida?",
+       "reading": "¿A qué hora es la salida?",
+       "en": "Um wie viel Uhr ist der Abflug?",
+       "word_ids": [
+        "w_es13_l2_3"
+       ]
+      },
+      {
+       "ja": "La llegada es a las diez.",
+       "reading": "La llegada es a las diez.",
+       "en": "Die Ankunft ist um zehn Uhr.",
+       "word_ids": [
+        "w_es13_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "¿A qué ＿ es la salida?",
+       "options": [
+        "hora",
+        "día",
+        "año"
+       ],
+       "en": "Um wie viel Uhr ist der Abflug?"
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿A qué hora sale el vuelo?",
+       "reading": "¿A qué hora sale el vuelo?",
+       "en": "Um wie viel Uhr geht der Flug?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Sale a las cuatro.",
+       "reading": "Sale a las cuatro.",
+       "en": "Er geht um vier Uhr."
+      }
+     ]
+    },
+    {
+     "id": "es13_r1",
+     "kind": "review",
+     "title": "Wiederholung: Am Flughafen",
+     "review_of": [
+      "es13_l1",
+      "es13_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es14",
+   "order": 14,
+   "title": "Im Hotel",
+   "subtitle": "Einchecken und übernachten",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es14_l1",
+     "kind": "lesson",
+     "title": "An der Rezeption",
+     "words": [
+      {
+       "id": "w_es14_l1_1",
+       "writing": "el hotel",
+       "reading": "el hotel",
+       "meaning": "das Hotel"
+      },
+      {
+       "id": "w_es14_l1_2",
+       "writing": "una reserva",
+       "reading": "una reserva",
+       "meaning": "eine Reservierung"
+      },
+      {
+       "id": "w_es14_l1_3",
+       "writing": "la habitación",
+       "reading": "la habitación",
+       "meaning": "das Zimmer"
+      },
+      {
+       "id": "w_es14_l1_4",
+       "writing": "la llave",
+       "reading": "la llave",
+       "meaning": "der Schlüssel"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Tengo und tiene",
+       "explanation": "tengo heißt „ich habe“, tiene heißt „Sie haben“: ¿Tiene una habitación?"
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "¿Dónde está el hotel?",
+       "reading": "¿Dónde está el hotel?",
+       "en": "Wo ist das Hotel?",
+       "word_ids": [
+        "w_es14_l1_1"
+       ]
+      },
+      {
+       "ja": "Tengo una reserva.",
+       "reading": "Tengo una reserva.",
+       "en": "Ich habe eine Reservierung.",
+       "word_ids": [
+        "w_es14_l1_2"
+       ]
+      },
+      {
+       "ja": "La habitación es grande.",
+       "reading": "La habitación es grande.",
+       "en": "Das Zimmer ist groß.",
+       "word_ids": [
+        "w_es14_l1_3"
+       ]
+      },
+      {
+       "ja": "La llave, por favor.",
+       "reading": "La llave, por favor.",
+       "en": "Den Schlüssel, bitte.",
+       "word_ids": [
+        "w_es14_l1_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "＿ una reserva.",
+       "options": [
+        "Tengo",
+        "Soy",
+        "Estoy"
+       ],
+       "en": "Ich habe eine Reservierung."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Tiene una reserva?",
+       "reading": "¿Tiene una reserva?",
+       "en": "Haben Sie eine Reservierung?"
+      },
+      {
+       "speaker": "B",
+       "ja": "Sí, me llamo Ana.",
+       "reading": "Sí, me llamo Ana.",
+       "en": "Ja, ich heiße Ana."
+      }
+     ]
+    },
+    {
+     "id": "es14_l2",
+     "kind": "lesson",
+     "title": "Im Zimmer",
+     "words": [
+      {
+       "id": "w_es14_l2_1",
+       "writing": "la toalla",
+       "reading": "la toalla",
+       "meaning": "das Handtuch"
+      },
+      {
+       "id": "w_es14_l2_2",
+       "writing": "la ducha",
+       "reading": "la ducha",
+       "meaning": "die Dusche"
+      },
+      {
+       "id": "w_es14_l2_3",
+       "writing": "el desayuno",
+       "reading": "el desayuno",
+       "meaning": "das Frühstück"
+      },
+      {
+       "id": "w_es14_l2_4",
+       "writing": "no funciona",
+       "reading": "no funciona",
+       "meaning": "funktioniert nicht"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "No für die Verneinung",
+       "explanation": "no steht direkt vor dem Verb: no funciona, es funktioniert nicht."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "La toalla está en el baño.",
+       "reading": "La toalla está en el baño.",
+       "en": "Das Handtuch ist im Bad.",
+       "word_ids": [
+        "w_es14_l2_1"
+       ]
+      },
+      {
+       "ja": "La ducha no funciona.",
+       "reading": "La ducha no funciona.",
+       "en": "Die Dusche funktioniert nicht.",
+       "word_ids": [
+        "w_es14_l2_2",
+        "w_es14_l2_4"
+       ]
+      },
+      {
+       "ja": "¿A qué hora es el desayuno?",
+       "reading": "¿A qué hora es el desayuno?",
+       "en": "Um wie viel Uhr gibt es Frühstück?",
+       "word_ids": [
+        "w_es14_l2_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "La ducha ＿ funciona.",
+       "options": [
+        "no",
+        "nada",
+        "nadie"
+       ],
+       "en": "Die Dusche funktioniert nicht."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "El wifi no funciona.",
+       "reading": "El wifi no funciona.",
+       "en": "Das WLAN funktioniert nicht."
+      },
+      {
+       "speaker": "B",
+       "ja": "Lo siento. Voy ahora mismo.",
+       "reading": "Lo siento. Voy ahora mismo.",
+       "en": "Es tut mir leid. Ich komme sofort."
+      }
+     ]
+    },
+    {
+     "id": "es14_r1",
+     "kind": "review",
+     "title": "Wiederholung: Im Hotel",
+     "review_of": [
+      "es14_l1",
+      "es14_l2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es15",
+   "order": 15,
+   "title": "Im Notfall",
+   "subtitle": "Hilfe holen",
+   "kind": "lessons",
+   "nodes": [
+    {
+     "id": "es15_l1",
+     "kind": "lesson",
+     "title": "Hilfe rufen",
+     "words": [
+      {
+       "id": "w_es15_l1_1",
+       "writing": "ayuda",
+       "reading": "ayuda",
+       "meaning": "Hilfe"
+      },
+      {
+       "id": "w_es15_l1_2",
+       "writing": "la policía",
+       "reading": "la policía",
+       "meaning": "die Polizei"
+      },
+      {
+       "id": "w_es15_l1_3",
+       "writing": "una ambulancia",
+       "reading": "una ambulancia",
+       "meaning": "ein Krankenwagen"
+      },
+      {
+       "id": "w_es15_l1_4",
+       "writing": "llame",
+       "reading": "llame",
+       "meaning": "rufen Sie"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "Llame a",
+       "explanation": "Wen man ruft, der steht mit a: llame a la policía."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "¡Ayuda, por favor!",
+       "reading": "¡Ayuda, por favor!",
+       "en": "Hilfe, bitte!",
+       "word_ids": [
+        "w_es15_l1_1"
+       ]
+      },
+      {
+       "ja": "Llame a la policía.",
+       "reading": "Llame a la policía.",
+       "en": "Rufen Sie die Polizei.",
+       "word_ids": [
+        "w_es15_l1_2",
+        "w_es15_l1_4"
+       ]
+      },
+      {
+       "ja": "Necesito una ambulancia.",
+       "reading": "Necesito una ambulancia.",
+       "en": "Ich brauche einen Krankenwagen.",
+       "word_ids": [
+        "w_es15_l1_3"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "Llame ＿ la policía.",
+       "options": [
+        "a",
+        "en",
+        "con"
+       ],
+       "en": "Rufen Sie die Polizei."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¡Ha habido un accidente!",
+       "reading": "¡Ha habido un accidente!",
+       "en": "Es gab einen Unfall!"
+      },
+      {
+       "speaker": "B",
+       "ja": "Llamo a una ambulancia.",
+       "reading": "Llamo a una ambulancia.",
+       "en": "Ich rufe einen Krankenwagen."
+      }
+     ]
+    },
+    {
+     "id": "es15_l2",
+     "kind": "lesson",
+     "title": "Etwas verloren",
+     "words": [
+      {
+       "id": "w_es15_l2_1",
+       "writing": "la cartera",
+       "reading": "la cartera",
+       "meaning": "die Geldbörse"
+      },
+      {
+       "id": "w_es15_l2_2",
+       "writing": "el móvil",
+       "reading": "el móvil",
+       "meaning": "das Handy"
+      },
+      {
+       "id": "w_es15_l2_3",
+       "writing": "he perdido",
+       "reading": "he perdido",
+       "meaning": "ich habe verloren"
+      },
+      {
+       "id": "w_es15_l2_4",
+       "writing": "la embajada",
+       "reading": "la embajada",
+       "meaning": "die Botschaft"
+      }
+     ],
+     "grammar": [
+      {
+       "title": "He perdido",
+       "explanation": "he plus perdido heißt „ich habe verloren“: he perdido el pasaporte."
+      }
+     ],
+     "sentences": [
+      {
+       "ja": "He perdido la cartera.",
+       "reading": "He perdido la cartera.",
+       "en": "Ich habe meine Geldbörse verloren.",
+       "word_ids": [
+        "w_es15_l2_1",
+        "w_es15_l2_3"
+       ]
+      },
+      {
+       "ja": "No encuentro el móvil.",
+       "reading": "No encuentro el móvil.",
+       "en": "Ich finde mein Handy nicht.",
+       "word_ids": [
+        "w_es15_l2_2"
+       ]
+      },
+      {
+       "ja": "¿Dónde está la embajada?",
+       "reading": "¿Dónde está la embajada?",
+       "en": "Wo ist die Botschaft?",
+       "word_ids": [
+        "w_es15_l2_4"
+       ]
+      }
+     ],
+     "drills": [
+      {
+       "prompt": "He ＿ la cartera.",
+       "options": [
+        "perdido",
+        "perder",
+        "pierdo"
+       ],
+       "en": "Ich habe meine Geldbörse verloren."
+      }
+     ],
+     "dialogue": [
+      {
+       "speaker": "A",
+       "ja": "¿Qué ha pasado?",
+       "reading": "¿Qué ha pasado?",
+       "en": "Was ist passiert?"
+      },
+      {
+       "speaker": "B",
+       "ja": "He perdido el pasaporte.",
+       "reading": "He perdido el pasaporte.",
+       "en": "Ich habe meinen Reisepass verloren."
+      }
+     ]
+    },
+    {
+     "id": "es15_r1",
+     "kind": "review",
+     "title": "Wiederholung: Im Notfall",
+     "review_of": [
+      "es15_l1",
+      "es15_l2"
+     ]
+    }
+   ]
   }
  ]
 }

@@ -2826,6 +2826,930 @@
           ]
         }
       ]
+    },
+    {
+      "id": "u15",
+      "order": 15,
+      "title": "Am Flughafen",
+      "subtitle": "Einchecken und abfliegen",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u15_l1",
+          "kind": "lesson",
+          "title": "Beim Check-in",
+          "words": [
+            {
+              "id": "w_u15_l1_1",
+              "writing": "くうこう",
+              "reading": "くうこう",
+              "meaning": "airport"
+            },
+            {
+              "id": "w_u15_l1_2",
+              "writing": "ひこうき",
+              "reading": "ひこうき",
+              "meaning": "airplane"
+            },
+            {
+              "id": "w_u15_l1_3",
+              "writing": "パスポート",
+              "reading": "パスポート",
+              "meaning": "passport"
+            },
+            {
+              "id": "w_u15_l1_4",
+              "writing": "にもつ",
+              "reading": "にもつ",
+              "meaning": "luggage"
+            },
+            {
+              "id": "w_u15_l1_5",
+              "writing": "まどがわ",
+              "reading": "まどがわ",
+              "meaning": "window side"
+            },
+            {
+              "id": "w_u15_l1_6",
+              "writing": "つうろがわ",
+              "reading": "つうろがわ",
+              "meaning": "aisle side"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Höflich um etwas bitten",
+              "explanation": "～を みせて ください heißt „Zeigen Sie mir bitte …“. ～を おねがいします heißt „…, bitte“."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "くうこうは どこですか。",
+              "reading": "くうこうは どこですか",
+              "en": "Where is the airport?",
+              "word_ids": [
+                "w_u15_l1_1"
+              ]
+            },
+            {
+              "ja": "ひこうきで いきます。",
+              "reading": "ひこうきで いきます",
+              "en": "I go by plane.",
+              "word_ids": [
+                "w_u15_l1_2"
+              ]
+            },
+            {
+              "ja": "パスポートを みせて ください。",
+              "reading": "パスポートを みせて ください",
+              "en": "Please show me your passport.",
+              "word_ids": [
+                "w_u15_l1_3"
+              ]
+            },
+            {
+              "ja": "にもつは ひとつです。",
+              "reading": "にもつは ひとつです",
+              "en": "I have one piece of luggage.",
+              "word_ids": [
+                "w_u15_l1_4"
+              ]
+            },
+            {
+              "ja": "まどがわの せきを おねがいします。",
+              "reading": "まどがわの せきを おねがいします",
+              "en": "A window seat, please.",
+              "word_ids": [
+                "w_u15_l1_5"
+              ]
+            },
+            {
+              "ja": "つうろがわの せきを おねがいします。",
+              "reading": "つうろがわの せきを おねがいします",
+              "en": "An aisle seat, please.",
+              "word_ids": [
+                "w_u15_l1_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "ひこうき＿ いきます。",
+              "options": [
+                "で",
+                "を",
+                "が"
+              ],
+              "en": "I go by plane."
+            },
+            {
+              "prompt": "パスポートを ＿ ください。",
+              "options": [
+                "みせて",
+                "みせる",
+                "みせます"
+              ],
+              "en": "Please show me your passport."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "パスポートを おねがいします。",
+              "reading": "パスポートを おねがいします",
+              "en": "Your passport, please."
+            },
+            {
+              "speaker": "B",
+              "ja": "はい、 どうぞ。",
+              "reading": "はい、 どうぞ",
+              "en": "Yes, here you are."
+            },
+            {
+              "speaker": "A",
+              "ja": "にもつは いくつですか。",
+              "reading": "にもつは いくつですか",
+              "en": "How many pieces of luggage do you have?"
+            },
+            {
+              "speaker": "B",
+              "ja": "ひとつです。",
+              "reading": "ひとつです",
+              "en": "Just one."
+            }
+          ]
+        },
+        {
+          "id": "u15_l2",
+          "kind": "lesson",
+          "title": "Am Gate",
+          "words": [
+            {
+              "id": "w_u15_l2_1",
+              "writing": "ゲート",
+              "reading": "ゲート",
+              "meaning": "gate"
+            },
+            {
+              "id": "w_u15_l2_2",
+              "writing": "びん",
+              "reading": "びん",
+              "meaning": "flight"
+            },
+            {
+              "id": "w_u15_l2_3",
+              "writing": "しゅっぱつ",
+              "reading": "しゅっぱつ",
+              "meaning": "departure"
+            },
+            {
+              "id": "w_u15_l2_4",
+              "writing": "とうちゃく",
+              "reading": "とうちゃく",
+              "meaning": "arrival"
+            },
+            {
+              "id": "w_u15_l2_5",
+              "writing": "のる",
+              "reading": "のる",
+              "meaning": "to get on"
+            },
+            {
+              "id": "w_u15_l2_6",
+              "writing": "おくれる",
+              "reading": "おくれる",
+              "meaning": "to be late"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Nach der Uhrzeit fragen",
+              "explanation": "～は なんじですか fragt nach der Uhrzeit: しゅっぱつは なんじですか = Um wie viel Uhr ist der Abflug?"
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "ゲートは なんばんですか。",
+              "reading": "ゲートは なんばんですか",
+              "en": "What is the gate number?",
+              "word_ids": [
+                "w_u15_l2_1"
+              ]
+            },
+            {
+              "ja": "この びんは とうきょうへ いきます。",
+              "reading": "この びんは とうきょうへ いきます",
+              "en": "This flight goes to Tokyo.",
+              "word_ids": [
+                "w_u15_l2_2"
+              ]
+            },
+            {
+              "ja": "しゅっぱつは なんじですか。",
+              "reading": "しゅっぱつは なんじですか",
+              "en": "What time is the departure?",
+              "word_ids": [
+                "w_u15_l2_3"
+              ]
+            },
+            {
+              "ja": "とうちゃくは ごじです。",
+              "reading": "とうちゃくは ごじです",
+              "en": "The arrival is at five o'clock.",
+              "word_ids": [
+                "w_u15_l2_4"
+              ]
+            },
+            {
+              "ja": "ひこうきに のります。",
+              "reading": "ひこうきに のります",
+              "en": "I get on the plane.",
+              "word_ids": [
+                "w_u15_l2_5"
+              ]
+            },
+            {
+              "ja": "ひこうきが おくれて います。",
+              "reading": "ひこうきが おくれて います",
+              "en": "The plane is delayed.",
+              "word_ids": [
+                "w_u15_l2_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "ひこうき＿ のります。",
+              "options": [
+                "に",
+                "を",
+                "で"
+              ],
+              "en": "I get on the plane."
+            },
+            {
+              "prompt": "しゅっぱつは ＿ですか。",
+              "options": [
+                "なんじ",
+                "だれ",
+                "いくら"
+              ],
+              "en": "What time is the departure?"
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "すみません。ゲートは どこですか。",
+              "reading": "すみません。ゲートは どこですか",
+              "en": "Excuse me. Where is the gate?"
+            },
+            {
+              "speaker": "B",
+              "ja": "さんばんゲートです。",
+              "reading": "さんばんゲートです",
+              "en": "It is gate three."
+            },
+            {
+              "speaker": "A",
+              "ja": "しゅっぱつは なんじですか。",
+              "reading": "しゅっぱつは なんじですか",
+              "en": "What time is the departure?"
+            },
+            {
+              "speaker": "B",
+              "ja": "じゅうじです。",
+              "reading": "じゅうじです",
+              "en": "It is at ten o'clock."
+            }
+          ]
+        },
+        {
+          "id": "u15_r1",
+          "kind": "review",
+          "title": "Wiederholung: Am Flughafen",
+          "review_of": [
+            "u15_l1",
+            "u15_l2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "u16",
+      "order": 16,
+      "title": "Im Hotel",
+      "subtitle": "Einchecken und übernachten",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u16_l1",
+          "kind": "lesson",
+          "title": "An der Rezeption",
+          "words": [
+            {
+              "id": "w_u16_l1_1",
+              "writing": "ホテル",
+              "reading": "ホテル",
+              "meaning": "hotel"
+            },
+            {
+              "id": "w_u16_l1_2",
+              "writing": "よやく",
+              "reading": "よやく",
+              "meaning": "reservation"
+            },
+            {
+              "id": "w_u16_l1_3",
+              "writing": "フロント",
+              "reading": "フロント",
+              "meaning": "front desk"
+            },
+            {
+              "id": "w_u16_l1_4",
+              "writing": "かぎ",
+              "reading": "かぎ",
+              "meaning": "key"
+            },
+            {
+              "id": "w_u16_l1_5",
+              "writing": "チェックイン",
+              "reading": "チェックイン",
+              "meaning": "check-in"
+            },
+            {
+              "id": "w_u16_l1_6",
+              "writing": "いっぱく",
+              "reading": "いっぱく",
+              "meaning": "one night"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Vergangenheit mit しました",
+              "explanation": "します heißt „machen“, しました heißt „habe gemacht“: よやくを しました = ich habe reserviert."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "この ホテルは えきから ちかいです。",
+              "reading": "この ホテルは えきから ちかいです",
+              "en": "This hotel is close to the station.",
+              "word_ids": [
+                "w_u16_l1_1"
+              ]
+            },
+            {
+              "ja": "よやくを しました。",
+              "reading": "よやくを しました",
+              "en": "I made a reservation.",
+              "word_ids": [
+                "w_u16_l1_2"
+              ]
+            },
+            {
+              "ja": "フロントは どこですか。",
+              "reading": "フロントは どこですか",
+              "en": "Where is the front desk?",
+              "word_ids": [
+                "w_u16_l1_3"
+              ]
+            },
+            {
+              "ja": "かぎを ください。",
+              "reading": "かぎを ください",
+              "en": "The key, please.",
+              "word_ids": [
+                "w_u16_l1_4"
+              ]
+            },
+            {
+              "ja": "チェックインを おねがいします。",
+              "reading": "チェックインを おねがいします",
+              "en": "Check-in, please.",
+              "word_ids": [
+                "w_u16_l1_5"
+              ]
+            },
+            {
+              "ja": "いっぱく いくらですか。",
+              "reading": "いっぱく いくらですか",
+              "en": "How much is one night?",
+              "word_ids": [
+                "w_u16_l1_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "よやく＿ しました。",
+              "options": [
+                "を",
+                "に",
+                "で"
+              ],
+              "en": "I made a reservation."
+            },
+            {
+              "prompt": "チェックインを ＿。",
+              "options": [
+                "おねがいします",
+                "あります",
+                "います"
+              ],
+              "en": "Check-in, please."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "いらっしゃいませ。",
+              "reading": "いらっしゃいませ",
+              "en": "Welcome."
+            },
+            {
+              "speaker": "B",
+              "ja": "チェックインを おねがいします。",
+              "reading": "チェックインを おねがいします",
+              "en": "Check-in, please."
+            },
+            {
+              "speaker": "A",
+              "ja": "おなまえを おねがいします。",
+              "reading": "おなまえを おねがいします",
+              "en": "Your name, please."
+            },
+            {
+              "speaker": "B",
+              "ja": "たなかです。",
+              "reading": "たなかです",
+              "en": "I am Tanaka."
+            }
+          ]
+        },
+        {
+          "id": "u16_l2",
+          "kind": "lesson",
+          "title": "Im Zimmer",
+          "words": [
+            {
+              "id": "w_u16_l2_1",
+              "writing": "タオル",
+              "reading": "タオル",
+              "meaning": "towel"
+            },
+            {
+              "id": "w_u16_l2_2",
+              "writing": "エアコン",
+              "reading": "エアコン",
+              "meaning": "air conditioner"
+            },
+            {
+              "id": "w_u16_l2_3",
+              "writing": "シャワー",
+              "reading": "シャワー",
+              "meaning": "shower"
+            },
+            {
+              "id": "w_u16_l2_4",
+              "writing": "おゆ",
+              "reading": "おゆ",
+              "meaning": "hot water"
+            },
+            {
+              "id": "w_u16_l2_5",
+              "writing": "ちょうしょく",
+              "reading": "ちょうしょく",
+              "meaning": "breakfast"
+            },
+            {
+              "id": "w_u16_l2_6",
+              "writing": "ワイファイ",
+              "reading": "ワイファイ",
+              "meaning": "Wi-Fi"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Wenn etwas nicht geht",
+              "explanation": "Die höfliche Verneinung endet auf ～ません: エアコンが つきません = die Klimaanlage geht nicht an."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "タオルを もう いちまい ください。",
+              "reading": "タオルを もう いちまい ください",
+              "en": "One more towel, please.",
+              "word_ids": [
+                "w_u16_l2_1"
+              ]
+            },
+            {
+              "ja": "エアコンが つきません。",
+              "reading": "エアコンが つきません",
+              "en": "The air conditioner does not turn on.",
+              "word_ids": [
+                "w_u16_l2_2"
+              ]
+            },
+            {
+              "ja": "シャワーを あびます。",
+              "reading": "シャワーを あびます",
+              "en": "I take a shower.",
+              "word_ids": [
+                "w_u16_l2_3"
+              ]
+            },
+            {
+              "ja": "おゆが でません。",
+              "reading": "おゆが でません",
+              "en": "There is no hot water.",
+              "word_ids": [
+                "w_u16_l2_4"
+              ]
+            },
+            {
+              "ja": "ちょうしょくは なんじからですか。",
+              "reading": "ちょうしょくは なんじからですか",
+              "en": "From what time is breakfast?",
+              "word_ids": [
+                "w_u16_l2_5"
+              ]
+            },
+            {
+              "ja": "ワイファイは ありますか。",
+              "reading": "ワイファイは ありますか",
+              "en": "Is there Wi-Fi?",
+              "word_ids": [
+                "w_u16_l2_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "おゆ＿ でません。",
+              "options": [
+                "が",
+                "を",
+                "に"
+              ],
+              "en": "There is no hot water."
+            },
+            {
+              "prompt": "シャワー＿ あびます。",
+              "options": [
+                "を",
+                "が",
+                "に"
+              ],
+              "en": "I take a shower."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "すみません。おゆが でません。",
+              "reading": "すみません。おゆが でません",
+              "en": "Excuse me. There is no hot water."
+            },
+            {
+              "speaker": "B",
+              "ja": "わかりました。すぐ いきます。",
+              "reading": "わかりました。すぐ いきます",
+              "en": "I understand. I will come right away."
+            },
+            {
+              "speaker": "A",
+              "ja": "ありがとうございます。",
+              "reading": "ありがとうございます",
+              "en": "Thank you."
+            },
+            {
+              "speaker": "B",
+              "ja": "どういたしまして。",
+              "reading": "どういたしまして",
+              "en": "You're welcome."
+            }
+          ]
+        },
+        {
+          "id": "u16_r1",
+          "kind": "review",
+          "title": "Wiederholung: Im Hotel",
+          "review_of": [
+            "u16_l1",
+            "u16_l2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "u17",
+      "order": 17,
+      "title": "Im Notfall",
+      "subtitle": "Hilfe holen",
+      "kind": "lessons",
+      "nodes": [
+        {
+          "id": "u17_l1",
+          "kind": "lesson",
+          "title": "Hilfe rufen",
+          "words": [
+            {
+              "id": "w_u17_l1_1",
+              "writing": "たすけて",
+              "reading": "たすけて",
+              "meaning": "help me"
+            },
+            {
+              "id": "w_u17_l1_2",
+              "writing": "けいさつ",
+              "reading": "けいさつ",
+              "meaning": "police"
+            },
+            {
+              "id": "w_u17_l1_3",
+              "writing": "きゅうきゅうしゃ",
+              "reading": "きゅうきゅうしゃ",
+              "meaning": "ambulance"
+            },
+            {
+              "id": "w_u17_l1_4",
+              "writing": "よぶ",
+              "reading": "よぶ",
+              "meaning": "to call someone"
+            },
+            {
+              "id": "w_u17_l1_5",
+              "writing": "じこ",
+              "reading": "じこ",
+              "meaning": "accident"
+            },
+            {
+              "id": "w_u17_l1_6",
+              "writing": "かじ",
+              "reading": "かじ",
+              "meaning": "fire"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Jemanden um etwas bitten",
+              "explanation": "Die て-Form + ください bittet jemanden, etwas zu tun: よんで ください = bitte rufen Sie."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "たすけて ください。",
+              "reading": "たすけて ください",
+              "en": "Please help me.",
+              "word_ids": [
+                "w_u17_l1_1"
+              ]
+            },
+            {
+              "ja": "けいさつに でんわして ください。",
+              "reading": "けいさつに でんわして ください",
+              "en": "Please call the police.",
+              "word_ids": [
+                "w_u17_l1_2"
+              ]
+            },
+            {
+              "ja": "きゅうきゅうしゃを よんで ください。",
+              "reading": "きゅうきゅうしゃを よんで ください",
+              "en": "Please call an ambulance.",
+              "word_ids": [
+                "w_u17_l1_3"
+              ]
+            },
+            {
+              "ja": "だれかを よんで ください。",
+              "reading": "だれかを よんで ください",
+              "en": "Please call someone.",
+              "word_ids": [
+                "w_u17_l1_4"
+              ]
+            },
+            {
+              "ja": "えきで じこが ありました。",
+              "reading": "えきで じこが ありました",
+              "en": "There was an accident at the station.",
+              "word_ids": [
+                "w_u17_l1_5"
+              ]
+            },
+            {
+              "ja": "かじです。 にげて ください。",
+              "reading": "かじです。 にげて ください",
+              "en": "There is a fire. Please get out.",
+              "word_ids": [
+                "w_u17_l1_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "きゅうきゅうしゃを ＿ ください。",
+              "options": [
+                "よんで",
+                "よぶ",
+                "よびます"
+              ],
+              "en": "Please call an ambulance."
+            },
+            {
+              "prompt": "えき＿ じこが ありました。",
+              "options": [
+                "で",
+                "を",
+                "へ"
+              ],
+              "en": "There was an accident at the station."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "たすけて ください。",
+              "reading": "たすけて ください",
+              "en": "Please help me."
+            },
+            {
+              "speaker": "B",
+              "ja": "どうしましたか。",
+              "reading": "どうしましたか",
+              "en": "What happened?"
+            },
+            {
+              "speaker": "A",
+              "ja": "じこです。",
+              "reading": "じこです",
+              "en": "There was an accident."
+            },
+            {
+              "speaker": "B",
+              "ja": "きゅうきゅうしゃを よびます。",
+              "reading": "きゅうきゅうしゃを よびます",
+              "en": "I will call an ambulance."
+            }
+          ]
+        },
+        {
+          "id": "u17_l2",
+          "kind": "lesson",
+          "title": "Etwas verloren",
+          "words": [
+            {
+              "id": "w_u17_l2_1",
+              "writing": "さいふ",
+              "reading": "さいふ",
+              "meaning": "wallet"
+            },
+            {
+              "id": "w_u17_l2_2",
+              "writing": "けいたい",
+              "reading": "けいたい",
+              "meaning": "mobile phone"
+            },
+            {
+              "id": "w_u17_l2_3",
+              "writing": "なくす",
+              "reading": "なくす",
+              "meaning": "to lose"
+            },
+            {
+              "id": "w_u17_l2_4",
+              "writing": "たいしかん",
+              "reading": "たいしかん",
+              "meaning": "embassy"
+            },
+            {
+              "id": "w_u17_l2_5",
+              "writing": "こうばん",
+              "reading": "こうばん",
+              "meaning": "police box"
+            },
+            {
+              "id": "w_u17_l2_6",
+              "writing": "こまる",
+              "reading": "こまる",
+              "meaning": "to be in trouble"
+            }
+          ],
+          "grammar": [
+            {
+              "title": "Etwas verloren haben",
+              "explanation": "なくしました heißt „ich habe verloren“. Was fehlt, steht mit を davor: さいふを なくしました."
+            }
+          ],
+          "sentences": [
+            {
+              "ja": "さいふが ありません。",
+              "reading": "さいふが ありません",
+              "en": "My wallet is gone.",
+              "word_ids": [
+                "w_u17_l2_1"
+              ]
+            },
+            {
+              "ja": "けいたいを わすれました。",
+              "reading": "けいたいを わすれました",
+              "en": "I forgot my phone.",
+              "word_ids": [
+                "w_u17_l2_2"
+              ]
+            },
+            {
+              "ja": "パスポートを なくしました。",
+              "reading": "パスポートを なくしました",
+              "en": "I lost my passport.",
+              "word_ids": [
+                "w_u17_l2_3"
+              ]
+            },
+            {
+              "ja": "たいしかんは どこですか。",
+              "reading": "たいしかんは どこですか",
+              "en": "Where is the embassy?",
+              "word_ids": [
+                "w_u17_l2_4"
+              ]
+            },
+            {
+              "ja": "こうばんに いきます。",
+              "reading": "こうばんに いきます",
+              "en": "I go to the police box.",
+              "word_ids": [
+                "w_u17_l2_5"
+              ]
+            },
+            {
+              "ja": "とても こまって います。",
+              "reading": "とても こまって います",
+              "en": "I am in real trouble.",
+              "word_ids": [
+                "w_u17_l2_6"
+              ]
+            }
+          ],
+          "drills": [
+            {
+              "prompt": "パスポート＿ なくしました。",
+              "options": [
+                "を",
+                "に",
+                "で"
+              ],
+              "en": "I lost my passport."
+            },
+            {
+              "prompt": "こうばん＿ いきます。",
+              "options": [
+                "に",
+                "を",
+                "が"
+              ],
+              "en": "I go to the police box."
+            }
+          ],
+          "dialogue": [
+            {
+              "speaker": "A",
+              "ja": "パスポートを なくしました。",
+              "reading": "パスポートを なくしました",
+              "en": "I lost my passport."
+            },
+            {
+              "speaker": "B",
+              "ja": "いつですか。",
+              "reading": "いつですか",
+              "en": "When was it?"
+            },
+            {
+              "speaker": "A",
+              "ja": "きのうです。",
+              "reading": "きのうです",
+              "en": "It was yesterday."
+            },
+            {
+              "speaker": "B",
+              "ja": "たいしかんに でんわして ください。",
+              "reading": "たいしかんに でんわして ください",
+              "en": "Please call the embassy."
+            }
+          ]
+        },
+        {
+          "id": "u17_r1",
+          "kind": "review",
+          "title": "Wiederholung: Im Notfall",
+          "review_of": [
+            "u17_l1",
+            "u17_l2"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -421,12 +421,11 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _pathUnitOrder = _decodeOrder(settings['path_unit_order']);
       final pathCurriculum = _writtenCurriculum == null
           ? null
-          : pacePath(
-              orderForGoal(
-                _writtenCurriculum!,
-                '${loadedProfile.targetGoal} ${pathPreferences.interests.join(' ')}',
-                _pathUnitOrder,
-              ),
+          : _arrangePath(
+              _writtenCurriculum!,
+              loadedProfile,
+              pathPreferences,
+              await store.getPathLessons(),
             );
       // Once, for learners from before the voiced and combined kana rows. The
       // written order counts: that is the order they learned in.
@@ -584,21 +583,38 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     }
   }
 
+  /// [written] in the learner's order, cut into short lessons.
+  PathCurriculum _arrangePath(
+    PathCurriculum written,
+    LearnerProfileNotes profile,
+    PathPreferences preferences,
+    Map<String, PathLessonProgress> lessons,
+  ) => pacePath(
+    orderForGoal(
+      written,
+      '${profile.targetGoal} ${preferences.interests.join(' ')}',
+      _pathUnitOrder,
+      {
+        for (final lesson in lessons.values)
+          if (lesson.isDone) lesson.lessonId,
+      },
+    ),
+  );
+
   /// Rebuilds the path from stored progress. Called after a kana row or a
   /// lesson finishes, and when the path mode is opened.
   Future<void> _refreshPath() async {
     final store = _store;
     final written = _writtenCurriculum;
     if (store == null || written == null) return;
-    final curriculum = pacePath(
-      orderForGoal(
-        written,
-        '${_learnerProfile.targetGoal} ${_pathPreferences.interests.join(' ')}',
-        _pathUnitOrder,
-      ),
+    final lessons = await store.getPathLessons();
+    final curriculum = _arrangePath(
+      written,
+      _learnerProfile,
+      _pathPreferences,
+      lessons,
     );
     _lessonRunner?.curriculum = curriculum;
-    final lessons = await store.getPathLessons();
     final kanaProgress = await store.getKanaProgress();
     final wordStats = await store.getPathWordStats();
     final attempts = await store.getPathLessonAttempts();
@@ -775,6 +791,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   List<String> _pathUnitOrder = const [];
   bool _planningPath = false;
 
+  /// The answers changed while the model was planning.
+  bool _planPathAgain = false;
+
   static List<String> _decodeOrder(String? stored) =>
       (stored ?? '').split(',').where((id) => id.isNotEmpty).toList();
 
@@ -784,26 +803,19 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   Future<void> _planPathOrder() async {
     final store = _store;
     final written = _writtenCurriculum;
-    if (store == null || written == null || _planningPath) return;
+    if (store == null || written == null) return;
+    if (_planningPath) {
+      _planPathAgain = true;
+      return;
+    }
     _planningPath = true;
     try {
-      final settings = await store.getSettings(const [
-        'path_interests',
-        'path_notes',
-        'path_order_for',
-      ]);
-      final goal = _learnerProfile.targetGoal.trim();
-      final interests = PathPreferences.fromSettings(settings).interests;
-      final notes = settings['path_notes'] ?? '';
+      final (:goal, :interests, :notes, :asked) = await _planInput(
+        store,
+        written,
+      );
       if (goal.isEmpty && interests.isEmpty && notes.isEmpty) return;
-      // The unit count is part of it, so new units get their place too.
-      final asked = [
-        goal,
-        interests.join(','),
-        notes,
-        written.units.length,
-      ].join('|');
-      if (settings['path_order_for'] == asked) return;
+      if (await store.getSetting('path_order_for') == asked) return;
       await _startupLoad.future;
       if (_availableModelIds.isEmpty) return;
       await _coordinator.runForChat(_waitForModelReady);
@@ -823,8 +835,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         ),
       );
       final order = PathPlanner.parse(reply, written);
-      // Reset while the model was thinking: the answer is about the past.
-      if (order == null || !mounted || written != _writtenCurriculum) return;
+      if (order == null || !mounted) return;
+      // Changed or reset while the model was thinking: the order is about the
+      // past.
+      if ((await _planInput(store, written)).asked != asked) {
+        _planPathAgain = true;
+        return;
+      }
       _pathUnitOrder = order;
       await store.setSetting('path_unit_order', order.join(','));
       await store.setSetting('path_order_for', asked);
@@ -842,7 +859,30 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       debugPrint('[path] planning failed: $error');
     } finally {
       _planningPath = false;
+      if (_planPathAgain) {
+        _planPathAgain = false;
+        if (mounted) unawaited(_planPathOrder());
+      }
     }
+  }
+
+  /// What the order depends on. The unit count is part of `asked`, so new units
+  /// get their place too.
+  Future<({String goal, List<String> interests, String notes, String asked})>
+  _planInput(LocalLearningStore store, PathCurriculum written) async {
+    final settings = await store.getSettings(const [
+      'path_interests',
+      'path_notes',
+    ]);
+    final goal = _learnerProfile.targetGoal.trim();
+    final interests = PathPreferences.fromSettings(settings).interests;
+    final notes = settings['path_notes'] ?? '';
+    return (
+      goal: goal,
+      interests: interests,
+      notes: notes,
+      asked: [goal, interests.join(','), notes, written.units.length].join('|'),
+    );
   }
 
   /// Runs [action] while no lesson is being prepared.
@@ -1752,6 +1792,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       _showMessage(l10n.t('Learner profile updated.'));
     }
     await _syncEffectiveSystemPrompt();
+    unawaited(_planPathOrder());
   }
 
   Future<void> _reloadLearnerProfile() async {

@@ -209,7 +209,10 @@ class PlacementInterview extends ChangeNotifier {
   ) {
     final kana = Placement.hasKana(curriculum);
     final all = [
-      for (final unit in curriculum.units)
+      for (final unit
+          in kana
+              ? curriculum.units
+              : curriculum.units.take(Placement.testedUnits))
         if (unit.nodes.where((node) => node.isLesson).length >= (kana ? 4 : 1))
           if (unit.nodes.firstWhere((node) => node.isLesson).lesson
               case final lesson? when lesson.words.isNotEmpty)

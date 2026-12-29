@@ -19,6 +19,9 @@ const _elsewhere = {
   'u12': 10,
   'u13': 11,
   'u14': 12,
+  'u15': 13,
+  'u16': 14,
+  'u17': 15,
 };
 
 /// What a goal is recognised by (English from the placement chat, German from a
@@ -26,7 +29,7 @@ const _elsewhere = {
 const _topics = <(String, Map<String, int>)>[
   (
     r'travel|trip|vacation|holiday|visit|sightsee|reise|urlaub',
-    {'u8': 3, 'u5': 2, 'u6': 1, 'u11': 1},
+    {'u8': 3, 'u15': 3, 'u16': 3, 'u5': 2, 'u17': 2, 'u6': 1, 'u11': 1},
   ),
   (r'food|eat|cook|restaurant|drink|essen|kochen', {'u6': 3, 'u5': 1}),
   (r'shop|buy|cloth|fashion|einkauf|kaufen|kleidung|mode', {'u12': 3, 'u5': 3}),
@@ -36,16 +39,19 @@ const _topics = <(String, Map<String, int>)>[
   ),
   (r'famil|partner|parent|eltern', {'u9': 3}),
   (r'hobb|sport|music|musik|anime|manga|game|freund|friend', {'u13': 2}),
-  (r'health|doctor|sick|gesund|arzt', {'u14': 3}),
+  (r'health|doctor|sick|gesund|arzt', {'u14': 3, 'u17': 2}),
 ];
 
 /// [curriculum] with the units that fit the learner moved forward, numbered in
 /// their new order. [planned] is what the model decided; without it, [goal] is
-/// searched for known words. Without either the order stays.
+/// searched for known words. Without either the order stays. Units with a step
+/// in [done] come before the others, so a new order never locks one the learner
+/// is in the middle of.
 PathCurriculum orderForGoal(
   PathCurriculum curriculum,
   String goal, [
   List<String> planned = const [],
+  Set<String> done = const {},
 ]) {
   final basics = basicUnits(curriculum);
   final text = goal.toLowerCase();
@@ -67,8 +73,13 @@ PathCurriculum orderForGoal(
     return index < 0 ? planned.length : index;
   }
 
+  int waiting(PathUnit unit) =>
+      unit.nodes.any((node) => done.contains(node.id)) ? 0 : 1;
+
   final later = curriculum.units.skip(basics).toList()
     ..sort((a, b) {
+      final byStart = waiting(a) - waiting(b);
+      if (byStart != 0) return byStart;
       final byPlan = place(a) - place(b);
       if (byPlan != 0) return byPlan;
       final byScore = (score[b.id] ?? 0) - (score[a.id] ?? 0);
