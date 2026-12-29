@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import com.google.ai.edge.litertlm.tool
 
 class MainActivity : FlutterActivity() {
@@ -81,11 +82,28 @@ class MainActivity : FlutterActivity() {
     private var toolsEnabled = true
     private var ttsService: JapaneseTtsService? = null
 
-    /** Serializes everything that replaces or closes the engine. */
-    private val engineMutex = Mutex()
+    /**
+     * Runs [block], which replaces or closes the engine or its conversation. Everything still
+     * writing is stopped first: closing them under a running answer crashes the native code.
+     */
+    private suspend fun <T> replacingEngine(block: () -> T): T = engineMutex.withLock {
+        stopGeneration()
+        withContext(Dispatchers.IO) { block() }
+    }
 
-    private suspend fun <T> withEngine(block: () -> T): T =
-        engineMutex.withLock { withContext(Dispatchers.IO) { block() } }
+    private var titleJob: Job? = null
+    @Volatile private var titleConversation: Conversation? = null
+
+    private fun cancelTitle() {
+        val job = titleJob ?: return
+        if (!job.isActive) return
+        job.cancel()
+        try {
+            titleConversation?.cancelProcess()
+        } catch (error: Throwable) {
+            android.util.Log.w("Tutor", "Could not cancel the title", error)
+        }
+    }
 
     /**
      * Cancels a running generation. Cancelling the coroutine only stops listening, so the native
@@ -102,11 +120,14 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /** Cancels a running generation and waits until it no longer uses the conversation. */
+    /** Cancels a running answer or title and waits until neither uses the engine any more. */
     private suspend fun stopGeneration() {
         cancelGeneration()
+        cancelTitle()
         generationJob?.join()
         generationJob = null
+        titleJob?.join()
+        titleJob = null
     }
 
     private val modelDirectory: File
@@ -558,8 +579,8 @@ class MainActivity : FlutterActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         testJob = scope.launch {
             try {
-                stopGeneration()
                 engineMutex.withLock {
+                    stopGeneration()
                     withContext(Dispatchers.IO) {
                         conversation?.close()
                         conversation = null
@@ -1015,9 +1036,13 @@ class MainActivity : FlutterActivity() {
 
     private fun unloadModel(result: MethodChannel.Result) {
         scope.launch {
-            withEngine { conversation?.close(); conversation = null; engine?.close(); engine = null; loadedModelId = null }
-            MemoryGuard.clear(this@MainActivity)
-            result.success(null)
+            try {
+                replacingEngine { conversation?.close(); conversation = null; engine?.close(); engine = null; loadedModelId = null }
+                MemoryGuard.clear(this@MainActivity)
+                result.success(null)
+            } catch (error: Throwable) {
+                result.error("model_unload_failed", error.message, null)
+            }
         }
     }
 
@@ -1028,8 +1053,7 @@ class MainActivity : FlutterActivity() {
         }
         scope.launch {
             try {
-                stopGeneration()
-                withEngine {
+                replacingEngine {
                     if (loadedModelId == modelId) {
                         conversation?.close(); conversation = null
                         engine?.close(); engine = null
@@ -1048,14 +1072,14 @@ class MainActivity : FlutterActivity() {
 
     private fun setSystemPrompt(prompt: String?, tools: Boolean, result: MethodChannel.Result) {
         val cleaned = prompt?.trim().orEmpty()
-        if (cleaned.length < 20 || cleaned.length > 8000) {
-            result.error("invalid_argument", "The system prompt must contain 20 to 8000 characters.", null)
+        // The learner may write 8000. The app adds its rules and the learner's progress to that.
+        if (cleaned.length < 20 || cleaned.length > 12_000) {
+            result.error("invalid_argument", "The system prompt must contain 20 to 12000 characters.", null)
             return
         }
         scope.launch {
             try {
-                stopGeneration()
-                withEngine {
+                replacingEngine {
                     customSystemPrompt = cleaned
                     toolsEnabled = tools
                     conversation?.close()
@@ -1071,8 +1095,7 @@ class MainActivity : FlutterActivity() {
     private fun resetConversation(result: MethodChannel.Result) {
         scope.launch {
             try {
-                stopGeneration()
-                withEngine {
+                replacingEngine {
                     conversation?.close()
                     conversation = engine?.let(::createTutorConversation)
                 }
@@ -1085,6 +1108,7 @@ class MainActivity : FlutterActivity() {
 
     private fun generate(prompt: String, imagePaths: List<String> = emptyList()) {
         cancelGeneration()
+        cancelTitle()
         // Bound to this request, so a cancelled run can never end the stream of the next one.
         val sink = generationSink
         generationJob = scope.launch {
@@ -1100,6 +1124,7 @@ class MainActivity : FlutterActivity() {
             }
             val log = this@MainActivity
             try {
+                titleJob?.join()
                 CrashLog.add(log, "Answer started on $engineSetting, ${imagePaths.size} images")
                 activeConversation.sendMessageAsync(buildContents(prompt, imagePaths))
                     .catch { error ->
@@ -1142,38 +1167,47 @@ class MainActivity : FlutterActivity() {
             result.success("")
             return
         }
-        if (activeEngine == null || prompt.isNullOrBlank()) {
+        if (activeEngine == null || prompt.isNullOrBlank() || engineMutex.isLocked || generationJob?.isActive == true) {
             result.success("")
             return
         }
-        scope.launch {
+        cancelTitle()
+        titleJob = scope.launch {
             try {
                 val title = withContext(Dispatchers.IO) {
-                    val titleConversation = activeEngine.createConversation(
+                    val own = activeEngine.createConversation(
                         ConversationConfig(
                             systemInstruction = Contents.of(
                                 "Create a clear, concise title for a language learning chat. Return only 3 to 6 words, with no quotation marks or punctuation.",
                             ),
                         ),
                     )
+                    titleConversation = own
+                    var finished = false
                     try {
                         val titlePrompt = "Give this chat a short title. Learner's first question: ${prompt.take(800)}. Tutor's answer: ${(response ?: "").take(800)}"
                         val output = StringBuilder()
-                        titleConversation.sendMessageAsync(titlePrompt).collect { message ->
+                        own.sendMessageAsync(titlePrompt).collect { message ->
                             output.append(
                                 message.contents.contents
                                     .filterIsInstance<Content.Text>()
                                     .joinToString(separator = "") { it.text },
                             )
                         }
+                        finished = true
                         output.toString().trim().trim('"', '\'', '.', ':', ' ')
                             .replace(Regex("\\s+"), " ")
                             .take(48)
                     } finally {
-                        titleConversation.close()
+                        titleConversation = null
+                        if (!finished) runCatching { own.cancelProcess() }
+                        own.close()
                     }
                 }
                 result.success(title)
+            } catch (_: CancellationException) {
+                // The chat needs the model; the quick title stays.
+                result.success("")
             } catch (error: Throwable) {
                 result.error("title_generation_failed", error.message ?: "Could not create a chat title.", null)
             }
@@ -1207,6 +1241,12 @@ class MainActivity : FlutterActivity() {
     )
 
     companion object {
+        /**
+         * Serializes everything that replaces or closes an engine. One for the whole process: when
+         * Android recreates the activity, the old one may still be closing its engine.
+         */
+        private val engineMutex = Mutex()
+
         private const val REMINDER_PERMISSION = 842
         const val DEFAULT_SYSTEM_PROMPT = """You are Tutor, a patient and practical Japanese language tutor. Adapt explanations to the learner's apparent level and keep the conversation encouraging, clear, and useful.
 
@@ -1224,11 +1264,21 @@ Talk like a good friend, not like a formal teacher: warm, relaxed and encouragin
         speech.cancel()
         ttsService?.shutdown()
         ttsService = null
+        cancelGeneration()
+        cancelTitle()
+        try { modelTest?.running?.cancelProcess() } catch (_: Throwable) {}
+        val writing = listOfNotNull(generationJob, titleJob)
         scope.cancel()
-        conversation?.close()
-        conversation = null
-        engine?.close()
-        engine = null
+        // Not on the main thread: a running answer ends there, and a load may still hold the lock.
+        CoroutineScope(Dispatchers.IO).launch {
+            engineMutex.withLock {
+                withTimeoutOrNull(5_000) { writing.forEach { it.join() } }
+                conversation?.close()
+                conversation = null
+                engine?.close()
+                engine = null
+            }
+        }
         super.onDestroy()
     }
 }
