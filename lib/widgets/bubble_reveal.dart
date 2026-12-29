@@ -3,6 +3,8 @@ import 'dart:ui' show lerpDouble;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'edge_bleed.dart';
+
 /// Opens a page out of a bubble and closes it back into the same bubble.
 ///
 /// The page is clipped to a rounded shape that grows from [origin] to the full
@@ -81,7 +83,11 @@ class _BubbleRevealState extends State<BubbleReveal>
     return IgnorePointer(
       ignoring: widget.child == null,
       child: ClipPath(
-        clipper: _BubbleClipper(widget.origin, _growth),
+        clipper: _BubbleClipper(
+          widget.origin,
+          _growth,
+          ScreenEdges.of(context),
+        ),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -100,16 +106,26 @@ class _BubbleRevealState extends State<BubbleReveal>
 }
 
 class _BubbleClipper extends CustomClipper<Path> {
-  _BubbleClipper(this.origin, this.growth) : super(reclip: growth);
+  _BubbleClipper(this.origin, this.growth, this.edges) : super(reclip: growth);
 
   final Rect Function(Size size) origin;
   final Animation<double> growth;
+
+  /// Grows on to the edges of the screen, beyond this widget.
+  final EdgeInsets edges;
 
   @override
   Path getClip(Size size) {
     final t = growth.value;
     final start = origin(size);
-    final rect = Rect.lerp(start, Offset.zero & size, t)!;
+    final rect = Rect.lerp(
+      start,
+      EdgeInsets.only(
+        top: edges.top,
+        bottom: edges.bottom,
+      ).inflateRect(Offset.zero & size),
+      t,
+    )!;
     // Stay round while growing and become square only at the very end.
     final radius = lerpDouble(start.height / 2, 44, t)! * (1 - t * t * t * t);
     return Path()
@@ -117,5 +133,6 @@ class _BubbleClipper extends CustomClipper<Path> {
   }
 
   @override
-  bool shouldReclip(covariant _BubbleClipper old) => old.growth != growth;
+  bool shouldReclip(covariant _BubbleClipper old) =>
+      old.growth != growth || old.edges != edges;
 }

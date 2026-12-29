@@ -15,6 +15,7 @@ import '../chat/streaming_text_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
+import '../widgets/edge_bleed.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/streaming_markdown_text.dart';
 import '../widgets/slow_hint.dart';
@@ -188,6 +189,8 @@ class _ChatScreenState extends State<ChatScreen> {
     final scheme = context.scheme;
 
     return Stack(
+      // The page runs on beyond its own size.
+      clipBehavior: Clip.none,
       fit: StackFit.expand,
       children: [
         if (widget.messages.isEmpty)
@@ -225,7 +228,7 @@ class _ChatScreenState extends State<ChatScreen> {
             curve: Curves.easeInOutCubic,
             left: 0,
             right: 0,
-            top: widget.cramped ? 0 : 62,
+            top: -ScreenEdges.of(context).top,
             bottom: widget.composerHeight + _underList,
             child: NotificationListener<Notification>(
               onNotification: (notification) => switch (notification) {
@@ -236,7 +239,12 @@ class _ChatScreenState extends State<ChatScreen> {
               child: ListView.builder(
                 controller: _scrollController,
                 scrollCacheExtent: const ScrollCacheExtent.pixels(800),
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  (widget.cramped ? 12 : 74) + ScreenEdges.of(context).top,
+                  20,
+                  8,
+                ),
                 itemCount: widget.messages.length,
                 itemBuilder: (context, index) => Padding(
                   padding: const EdgeInsets.only(bottom: 18),
@@ -250,6 +258,7 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ),
           ),
+        if (widget.messages.isNotEmpty && !widget.cramped) const EdgeTopFade(),
         // Hidden while typing: the learner already knows what to ask.
         if (widget.messages.isEmpty &&
             widget.onSuggestion != null &&

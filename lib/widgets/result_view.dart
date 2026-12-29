@@ -72,6 +72,8 @@ class ResultView extends StatelessWidget {
 
     return Center(
       child: SingleChildScrollView(
+        // Runs on to the edges of the screen.
+        clipBehavior: Clip.none,
         padding: const EdgeInsets.all(ExpressiveMetrics.spacingXL),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -119,7 +121,9 @@ class ResultView extends StatelessWidget {
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6.0),
                       child: Icon(
-                        isEarned ? Icons.star_rounded : Icons.star_outline_rounded,
+                        isEarned
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
                         size: 52,
                         color: isEarned ? x.star : scheme.outlineVariant,
                       ),

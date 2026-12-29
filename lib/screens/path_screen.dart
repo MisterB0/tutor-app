@@ -9,7 +9,7 @@ import '../study/learning_language.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
-import '../widgets/app_top_bar.dart';
+import '../widgets/edge_bleed.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 import '../widgets/path_track.dart';
@@ -453,145 +453,150 @@ class _PathScreenState extends State<PathScreen> {
     final scheme = context.scheme;
     final snapshot = widget.snapshot;
     return Stack(
+      // The page runs on beyond its own size.
+      clipBehavior: Clip.none,
       fit: StackFit.expand,
       children: [
-        SingleChildScrollView(
-          controller: _scrollController,
-          padding: const EdgeInsets.only(top: 70, bottom: 40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _PathIntro(
-                progress: snapshot.progress,
-                completed: snapshot.completed,
-                total: snapshot.total,
-                showPersonalizationOff: widget.showPersonalizationOff,
-                preparingNext: widget.preparingNext,
-                onOpenModelPicker: widget.onOpenModelPicker,
-              ),
-              if (snapshot.reviewCount > 0 && widget.onStartReview != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    ExpressiveMetrics.pageHorizontal,
-                    ExpressiveMetrics.spacingM,
-                    ExpressiveMetrics.pageHorizontal,
-                    0,
-                  ),
-                  child: _ReviewCard(
-                    snapshot: snapshot,
-                    onReview: () => widget.onStartReview!(
-                      snapshot.reviewWords,
-                      context.l10n.t('Review due'),
+        EdgeBleed(
+          top: true,
+          builder: (context, bottom) => SingleChildScrollView(
+            controller: _scrollController,
+            padding: EdgeInsets.only(
+              top: 70 + ScreenEdges.of(context).top,
+              bottom: 40 + bottom,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _PathIntro(
+                  progress: snapshot.progress,
+                  completed: snapshot.completed,
+                  total: snapshot.total,
+                  showPersonalizationOff: widget.showPersonalizationOff,
+                  preparingNext: widget.preparingNext,
+                  onOpenModelPicker: widget.onOpenModelPicker,
+                ),
+                if (snapshot.reviewCount > 0 && widget.onStartReview != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      ExpressiveMetrics.pageHorizontal,
+                      ExpressiveMetrics.spacingM,
+                      ExpressiveMetrics.pageHorizontal,
+                      0,
                     ),
-                  ),
-                ),
-              if (snapshot.weakWords.isNotEmpty && widget.onStartReview != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    ExpressiveMetrics.pageHorizontal,
-                    ExpressiveMetrics.spacingM,
-                    ExpressiveMetrics.pageHorizontal,
-                    0,
-                  ),
-                  child: _WeakWordsCard(
-                    words: snapshot.weakWords,
-                    onPractice: () => widget.onStartReview!(
-                      snapshot.weakWords,
-                      context.l10n.t('Weak words'),
-                    ),
-                  ),
-                ),
-              for (final unit in snapshot.units) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    ExpressiveMetrics.pageHorizontal,
-                    ExpressiveMetrics.spacingXL,
-                    ExpressiveMetrics.pageHorizontal,
-                    0,
-                  ),
-                  child: _UnitHeader(
-                    snapshot: unit,
-                    curriculum: widget.curriculum,
-                    onSkipToUnit: widget.onSkipToUnit,
-                  ),
-                ),
-                Padding(
-                  padding: ExpressiveMetrics.pagePadding,
-                  child: PathTrack(
-                    nodes: unit.nodes,
-                    currentKey: _currentKey,
-                    preparationOf: widget.preparationOf,
-                    onNodeTap: _openNode,
-                  ),
-                ),
-              ],
-              if (snapshot.units.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(ExpressiveMetrics.spacingXL),
-                  child: Center(
-                    child: Text(
-                      context.l10n.t('No learning path available.'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 15,
-                        height: 1.35,
-                        fontWeight: FontWeight.w600,
+                    child: _ReviewCard(
+                      snapshot: snapshot,
+                      onReview: () => widget.onStartReview!(
+                        snapshot.reviewWords,
+                        context.l10n.t('Review due'),
                       ),
                     ),
                   ),
-                ),
-              if (snapshot.isComplete)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    ExpressiveMetrics.pageHorizontal,
-                    ExpressiveMetrics.spacingXL,
-                    ExpressiveMetrics.pageHorizontal,
-                    0,
-                  ),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: ExpressiveColors.of(context).tile,
-                      borderRadius: ExpressiveMetrics.borderRadiusL,
+                if (snapshot.weakWords.isNotEmpty &&
+                    widget.onStartReview != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      ExpressiveMetrics.pageHorizontal,
+                      ExpressiveMetrics.spacingM,
+                      ExpressiveMetrics.pageHorizontal,
+                      0,
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(ExpressiveMetrics.spacingL),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.emoji_events_rounded,
-                            color: scheme.primary,
-                            size: 26,
-                          ),
-                          const SizedBox(width: ExpressiveMetrics.spacingM),
-                          Expanded(
-                            child: Text(
-                              context.l10n.t('All units complete'),
-                              style: TextStyle(
-                                color: ExpressiveColors.of(context).ink,
-                                fontSize: 15,
-                                height: 1.3,
-                                fontWeight: FontWeight.w800,
+                    child: _WeakWordsCard(
+                      words: snapshot.weakWords,
+                      onPractice: () => widget.onStartReview!(
+                        snapshot.weakWords,
+                        context.l10n.t('Weak words'),
+                      ),
+                    ),
+                  ),
+                for (final unit in snapshot.units) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      ExpressiveMetrics.pageHorizontal,
+                      ExpressiveMetrics.spacingXL,
+                      ExpressiveMetrics.pageHorizontal,
+                      0,
+                    ),
+                    child: _UnitHeader(
+                      snapshot: unit,
+                      curriculum: widget.curriculum,
+                      onSkipToUnit: widget.onSkipToUnit,
+                    ),
+                  ),
+                  Padding(
+                    padding: ExpressiveMetrics.pagePadding,
+                    child: PathTrack(
+                      nodes: unit.nodes,
+                      currentKey: _currentKey,
+                      preparationOf: widget.preparationOf,
+                      onNodeTap: _openNode,
+                    ),
+                  ),
+                ],
+                if (snapshot.units.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(ExpressiveMetrics.spacingXL),
+                    child: Center(
+                      child: Text(
+                        context.l10n.t('No learning path available.'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 15,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                if (snapshot.isComplete)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      ExpressiveMetrics.pageHorizontal,
+                      ExpressiveMetrics.spacingXL,
+                      ExpressiveMetrics.pageHorizontal,
+                      0,
+                    ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: ExpressiveColors.of(context).tile,
+                        borderRadius: ExpressiveMetrics.borderRadiusL,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(
+                          ExpressiveMetrics.spacingL,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.emoji_events_rounded,
+                              color: scheme.primary,
+                              size: 26,
+                            ),
+                            const SizedBox(width: ExpressiveMetrics.spacingM),
+                            Expanded(
+                              child: Text(
+                                context.l10n.t('All units complete'),
+                                style: TextStyle(
+                                  color: ExpressiveColors.of(context).ink,
+                                  fontSize: 15,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         // Keeps scrolled path content from peeking out above or behind the
         // floating top bar.
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: AppTopBar.pageInset,
-          child: IgnorePointer(child: ColoredBox(color: scheme.surface)),
-        ),
+        const EdgeTopFade(),
       ],
     );
   }

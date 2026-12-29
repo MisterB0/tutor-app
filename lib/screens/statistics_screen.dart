@@ -7,6 +7,7 @@ import '../path/path_progress.dart';
 import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../widgets/app_top_bar.dart';
+import '../widgets/edge_bleed.dart';
 import '../data/local_learning_store.dart';
 import '../widgets/progress_card.dart';
 
@@ -35,28 +36,34 @@ class StatisticsScreen extends StatelessWidget {
     final snapshot = this.snapshot;
     final store = this.store;
     return Stack(
+      // The page runs on beyond its own size.
+      clipBehavior: Clip.none,
       fit: StackFit.expand,
       children: [
         if (curriculum != null && snapshot != null)
-          ListView(
-            padding: const EdgeInsets.fromLTRB(
-              ExpressiveMetrics.pageHorizontal,
-              AppTopBar.pageInset,
-              ExpressiveMetrics.pageHorizontal,
-              ExpressiveMetrics.spacingXL,
-            ),
-            children: [
-              if (store != null)
-                ProgressCard(store: store, stats: _stats(l10n, snapshot)),
-              if (snapshot.attempts.isNotEmpty) ...[
-                const SizedBox(height: ExpressiveMetrics.spacingM),
-                _AttemptHistoryCard(
-                  curriculum: curriculum,
-                  attempts: snapshot.attempts,
-                ),
+          EdgeBleed(
+            top: true,
+            builder: (context, bottom) => ListView(
+              padding: EdgeInsets.fromLTRB(
+                ExpressiveMetrics.pageHorizontal,
+                AppTopBar.pageInset + ScreenEdges.of(context).top,
+                ExpressiveMetrics.pageHorizontal,
+                ExpressiveMetrics.spacingXL + bottom,
+              ),
+              children: [
+                if (store != null)
+                  ProgressCard(store: store, stats: _stats(l10n, snapshot)),
+                if (snapshot.attempts.isNotEmpty) ...[
+                  const SizedBox(height: ExpressiveMetrics.spacingM),
+                  _AttemptHistoryCard(
+                    curriculum: curriculum,
+                    attempts: snapshot.attempts,
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
+        const EdgeTopFade(),
         PageTitleBar(
           title: l10n.t('Statistics'),
           closeLabel: l10n.t('Close'),

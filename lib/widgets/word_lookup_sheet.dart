@@ -48,12 +48,13 @@ class _WordLookupSheetState extends State<WordLookupSheet> {
     final scheme = context.scheme;
     final l10n = context.l10n;
     return SafeArea(
+      bottom: false,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.7,
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+          padding: const EdgeInsets.fromLTRB(20, 16, 12, 0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -117,6 +118,9 @@ class _WordLookupSheetState extends State<WordLookupSheet> {
                     }
                     return ListView(
                       shrinkWrap: true,
+                      padding: EdgeInsets.only(
+                        bottom: 12 + MediaQuery.paddingOf(context).bottom,
+                      ),
                       children: [
                         for (final row in words) _tile(row, scheme),
                       ],

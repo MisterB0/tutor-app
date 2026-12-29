@@ -1,6 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'edge_bleed.dart';
+
 /// Moves between two pages with a slide and a small scale, so switching screens
 /// feels like one continuous surface instead of a hard cut.
 ///
@@ -25,6 +27,7 @@ class PageMorph extends StatelessWidget {
     this.background,
     this.fadeOutgoing = false,
     this.fadeIncoming = true,
+    this.toEdges = false,
     super.key,
   });
 
@@ -54,6 +57,10 @@ class PageMorph extends StatelessWidget {
   /// smooth on low-end GPUs.
   final bool fadeIncoming;
 
+  /// The [background] reaches to the edges of the screen. Only for whole pages:
+  /// a part of a page would cover what is above it.
+  final bool toEdges;
+
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
@@ -77,6 +84,8 @@ class PageMorph extends StatelessWidget {
             : Offset(-enterFrom.dx * direction, -enterFrom.dy);
         final content = background == null
             ? page
+            : toEdges
+            ? EdgeBackground(color: background, child: page)
             : ColoredBox(color: background, child: page);
         const still = AlwaysStoppedAnimation<double>(1);
         final fades = incoming ? fadeIncoming : fadeOutgoing;

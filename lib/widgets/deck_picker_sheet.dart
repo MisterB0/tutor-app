@@ -109,8 +109,14 @@ class _DeckPickerSheetState extends State<DeckPickerSheet> {
       padding: EdgeInsets.only(bottom: bottomInset),
       child: SafeArea(
         top: false,
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            10,
+            20,
+            18 + MediaQuery.paddingOf(context).bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

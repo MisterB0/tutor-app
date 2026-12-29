@@ -26,6 +26,7 @@ import '../widgets/page_morph.dart';
 import '../widgets/practice_frame.dart';
 import '../path/furigana.dart';
 import '../study/progress.dart';
+import '../widgets/edge_bleed.dart';
 import '../widgets/japanese_text.dart';
 import '../widgets/quiz_widgets.dart';
 import '../widgets/speak_back_button.dart';
@@ -537,6 +538,7 @@ class _LessonScreenState extends State<LessonScreen> {
     final canPopWithoutConfirm =
         _completed || (_currentIndex == 0 && !_answered);
 
+    final bar = _buildBottomBar(context, exercise);
     return PopScope(
       canPop: canPopWithoutConfirm,
       onPopInvokedWithResult: (didPop, result) {
@@ -568,55 +570,61 @@ class _LessonScreenState extends State<LessonScreen> {
               onSelected: (_) => _toggleKanji(),
             ),
         ],
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(ExpressiveMetrics.pageHorizontal),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildExerciseContent(context, exercise),
-              // Quiet on purpose: for the bus, not an invitation to skip.
-              if (!_answered &&
-                  (exercise.kind == PathExerciseKind.listen ||
-                      exercise.kind == PathExerciseKind.speak))
-                TextButton(
-                  onPressed: () => _pause(exercise.kind),
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.scheme.onSurfaceVariant,
-                    minimumSize: const Size(
-                      ExpressiveMetrics.minTouchTarget,
-                      ExpressiveMetrics.minTouchTarget,
-                    ),
-                    textStyle: const TextStyle(fontSize: 13),
-                  ),
-                  child: Text(
-                    context.l10n.t(
-                      exercise.kind == PathExerciseKind.listen
-                          ? 'Can’t listen now'
-                          : 'Can’t speak now',
-                    ),
-                  ),
-                ),
-              if (_isGenerated(exercise))
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton.icon(
-                    onPressed: _reportGenerated,
-                    icon: const Icon(Icons.flag_outlined, size: 16),
-                    label: Text(context.l10n.t('Report a mistake')),
+        body: EdgeBleed(
+          // The bar with the answer keeps its place above the edge.
+          enabled: bar == null,
+          builder: (context, bottom) => SingleChildScrollView(
+            padding: const EdgeInsets.all(
+              ExpressiveMetrics.pageHorizontal,
+            ).copyWith(bottom: ExpressiveMetrics.pageHorizontal + bottom),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildExerciseContent(context, exercise),
+                // Quiet on purpose: for the bus, not an invitation to skip.
+                if (!_answered &&
+                    (exercise.kind == PathExerciseKind.listen ||
+                        exercise.kind == PathExerciseKind.speak))
+                  TextButton(
+                    onPressed: () => _pause(exercise.kind),
                     style: TextButton.styleFrom(
                       foregroundColor: context.scheme.onSurfaceVariant,
                       minimumSize: const Size(
                         ExpressiveMetrics.minTouchTarget,
                         ExpressiveMetrics.minTouchTarget,
                       ),
-                      textStyle: ExpressiveMetrics.subtitle(context),
+                      textStyle: const TextStyle(fontSize: 13),
+                    ),
+                    child: Text(
+                      context.l10n.t(
+                        exercise.kind == PathExerciseKind.listen
+                            ? 'Can’t listen now'
+                            : 'Can’t speak now',
+                      ),
                     ),
                   ),
-                ),
-            ],
+                if (_isGenerated(exercise))
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: _reportGenerated,
+                      icon: const Icon(Icons.flag_outlined, size: 16),
+                      label: Text(context.l10n.t('Report a mistake')),
+                      style: TextButton.styleFrom(
+                        foregroundColor: context.scheme.onSurfaceVariant,
+                        minimumSize: const Size(
+                          ExpressiveMetrics.minTouchTarget,
+                          ExpressiveMetrics.minTouchTarget,
+                        ),
+                        textStyle: ExpressiveMetrics.subtitle(context),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
-        bottomBar: _buildBottomBar(context, exercise),
+        bottomBar: bar,
       ),
     );
   }

@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../util/answer_sound.dart';
 import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
+import '../widgets/edge_bleed.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 import '../widgets/page_morph.dart';
@@ -332,119 +333,122 @@ class _QuizScreenState extends State<QuizScreen> {
     }
     final average = attempted == 0 ? 0.0 : bestSum / attempted;
 
-    return ListView(
-      padding: const EdgeInsets.only(top: 4, bottom: 16),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Text(
-            context.l10n.t('Your quizzes'),
-            style: expressiveHeadline(context, size: 32),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: ExpressiveStatTile(
-                icon: Icons.quiz_rounded,
-                value: questions,
-                label: context.l10n.t('Questions'),
-                background: _x.tileAlt,
-                foreground: _x.ink,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ExpressiveStatTile(
-                icon: Icons.trending_up_rounded,
-                value: (average * 100).round(),
-                suffix: '%',
-                label: context.l10n.t('Average best'),
-                background: _x.tile,
-                foreground: _x.ink,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        if (attempted > 0) ...[
+    return EdgeBleed(
+      gap: 12,
+      builder: (context, bottom) => ListView(
+        padding: EdgeInsets.only(top: 4, bottom: 16 + bottom),
+        children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Text(
-              context.l10n.t('Average best score: {score}%', {
-                'score': (average * 100).round(),
-              }),
-              style: TextStyle(
-                color: _scheme.onSurfaceVariant,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
+              context.l10n.t('Your quizzes'),
+              style: expressiveHeadline(context, size: 32),
             ),
           ),
           const SizedBox(height: 12),
-        ],
-        ..._sets.map((item) {
-          final best = _ratioOf(item['best_ratio']);
-          final last = _ratioOf(item['last_ratio']);
-          final attempts = _count(item['attempt_count']);
-          final total = _count(item['question_count']);
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Dismissible(
-              key: ValueKey(item['id']),
-              direction: DismissDirection.endToStart,
-              background: Container(
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 20),
-                decoration: BoxDecoration(
-                  color: _scheme.error,
-                  borderRadius: BorderRadius.circular(16),
+          Row(
+            children: [
+              Expanded(
+                child: ExpressiveStatTile(
+                  icon: Icons.quiz_rounded,
+                  value: questions,
+                  label: context.l10n.t('Questions'),
+                  background: _x.tileAlt,
+                  foreground: _x.ink,
                 ),
-                child: Icon(Icons.delete_outline, color: _scheme.onError),
               ),
-              confirmDismiss: (direction) async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: Text(context.l10n.t('Delete quiz?')),
-                    content: Text(
-                      context.l10n.t(
-                        'This quiz and its results will be removed.',
-                      ),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(context.l10n.t('Cancel')),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: Text(context.l10n.t('Delete')),
-                      ),
-                    ],
-                  ),
-                );
-                return confirmed == true;
-              },
-              onDismissed: (_) async {
-                if (item['id'] != null) {
-                  await widget.store.deleteQuizSet(item['id'] as String);
-                  _loadSets();
-                }
-              },
-              child: _buildQuizTile(
-                item: item,
-                best: best,
-                last: last,
-                attempts: attempts,
-                total: total,
-                onTap: () => _openSet(item),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ExpressiveStatTile(
+                  icon: Icons.trending_up_rounded,
+                  value: (average * 100).round(),
+                  suffix: '%',
+                  label: context.l10n.t('Average best'),
+                  background: _x.tile,
+                  foreground: _x.ink,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (attempted > 0) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(
+                context.l10n.t('Average best score: {score}%', {
+                  'score': (average * 100).round(),
+                }),
+                style: TextStyle(
+                  color: _scheme.onSurfaceVariant,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          );
-        }),
-      ],
+            const SizedBox(height: 12),
+          ],
+          ..._sets.map((item) {
+            final best = _ratioOf(item['best_ratio']);
+            final last = _ratioOf(item['last_ratio']);
+            final attempts = _count(item['attempt_count']);
+            final total = _count(item['question_count']);
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Dismissible(
+                key: ValueKey(item['id']),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 20),
+                  decoration: BoxDecoration(
+                    color: _scheme.error,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(Icons.delete_outline, color: _scheme.onError),
+                ),
+                confirmDismiss: (direction) async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: Text(context.l10n.t('Delete quiz?')),
+                      content: Text(
+                        context.l10n.t(
+                          'This quiz and its results will be removed.',
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: Text(context.l10n.t('Cancel')),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: Text(context.l10n.t('Delete')),
+                        ),
+                      ],
+                    ),
+                  );
+                  return confirmed == true;
+                },
+                onDismissed: (_) async {
+                  if (item['id'] != null) {
+                    await widget.store.deleteQuizSet(item['id'] as String);
+                    _loadSets();
+                  }
+                },
+                child: _buildQuizTile(
+                  item: item,
+                  best: best,
+                  last: last,
+                  attempts: attempts,
+                  total: total,
+                  onTap: () => _openSet(item),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 
@@ -460,130 +464,136 @@ class _QuizScreenState extends State<QuizScreen> {
     final attempts = _count(item['attempt_count']);
     final total = _questions.length;
 
-    return ListView(
-      padding: const EdgeInsets.only(top: 4, bottom: 16),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Text(
-            '${item['title'] ?? context.l10n.t('Quiz')}',
-            textAlign: TextAlign.center,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: expressiveHeadline(context, size: 28).copyWith(height: 1.1),
+    return EdgeBleed(
+      gap: 12,
+      builder: (context, bottom) => ListView(
+        padding: EdgeInsets.only(top: 4, bottom: 16 + bottom),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              '${item['title'] ?? context.l10n.t('Quiz')}',
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: expressiveHeadline(
+                context,
+                size: 28,
+              ).copyWith(height: 1.1),
+            ),
           ),
-        ),
-        const SizedBox(height: 20),
-        Center(
-          child: ProgressRing(
-            value: best ?? 0,
-            size: 190,
-            strokeWidth: 20,
-            color: scheme.primary,
-            trackColor: scheme.primary.withValues(alpha: 0.15),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  best == null ? '–' : '${(best * 100).round()}%',
-                  style: TextStyle(
-                    color: scheme.primary,
-                    fontSize: 46,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
+          const SizedBox(height: 20),
+          Center(
+            child: ProgressRing(
+              value: best ?? 0,
+              size: 190,
+              strokeWidth: 20,
+              color: scheme.primary,
+              trackColor: scheme.primary.withValues(alpha: 0.15),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    best == null ? '–' : '${(best * 100).round()}%',
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 46,
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    best == null
+                        ? context.l10n.t('not taken yet')
+                        : context.l10n.t('best score'),
+                    style: TextStyle(
+                      color: scheme.primary.withValues(alpha: 0.75),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              Expanded(
+                child: ExpressiveStatTile(
+                  icon: Icons.history_rounded,
+                  value: ((last ?? 0) * 100).round(),
+                  suffix: '%',
+                  placeholder: last == null ? '–' : null,
+                  label: context.l10n.t('Last score'),
+                  background: x.tileAlt,
+                  foreground: x.ink,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  best == null
-                      ? context.l10n.t('not taken yet')
-                      : context.l10n.t('best score'),
-                  style: TextStyle(
-                    color: scheme.primary.withValues(alpha: 0.75),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ExpressiveStatTile(
+                  icon: Icons.repeat_rounded,
+                  value: attempts,
+                  label: context.l10n.t('Attempts'),
+                  background: x.tile,
+                  foreground: x.ink,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 22),
-        Row(
-          children: [
-            Expanded(
-              child: ExpressiveStatTile(
-                icon: Icons.history_rounded,
-                value: ((last ?? 0) * 100).round(),
-                suffix: '%',
-                placeholder: last == null ? '–' : null,
-                label: context.l10n.t('Last score'),
-                background: x.tileAlt,
-                foreground: x.ink,
+          const SizedBox(height: 16),
+          Align(
+            child: FilterChip(
+              avatar: Icon(
+                Icons.shuffle_rounded,
+                size: 18,
+                color: _shuffleQuestions ? scheme.onPrimary : scheme.primary,
+              ),
+              label: Text(context.l10n.t('Shuffle questions')),
+              selected: _shuffleQuestions,
+              showCheckmark: false,
+              onSelected: (value) => setState(() => _shuffleQuestions = value),
+              shape: const StadiumBorder(),
+              side: BorderSide.none,
+              backgroundColor: x.tile,
+              selectedColor: scheme.primary,
+              labelStyle: TextStyle(
+                color: _shuffleQuestions ? scheme.onPrimary : scheme.primary,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ExpressiveStatTile(
-                icon: Icons.repeat_rounded,
-                value: attempts,
-                label: context.l10n.t('Attempts'),
-                background: x.tile,
-                foreground: x.ink,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Align(
-          child: FilterChip(
-            avatar: Icon(
-              Icons.shuffle_rounded,
-              size: 18,
-              color: _shuffleQuestions ? scheme.onPrimary : scheme.primary,
-            ),
-            label: Text(context.l10n.t('Shuffle questions')),
-            selected: _shuffleQuestions,
-            showCheckmark: false,
-            onSelected: (value) => setState(() => _shuffleQuestions = value),
-            shape: const StadiumBorder(),
-            side: BorderSide.none,
-            backgroundColor: x.tile,
-            selectedColor: scheme.primary,
-            labelStyle: TextStyle(
-              color: _shuffleQuestions ? scheme.onPrimary : scheme.primary,
-              fontWeight: FontWeight.w700,
-            ),
           ),
-        ),
-        const SizedBox(height: 18),
-        if (total == 0)
-          Text(
-            context.l10n.t('This quiz has no valid questions.'),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 15),
-          )
-        else
-          FilledButton.icon(
-            onPressed: _startSession,
-            icon: const Icon(Icons.play_arrow_rounded, size: 28),
-            label: Text(
-              context.l10n.t(
-                attempts == 0
-                    ? 'Start quiz · {questions}'
-                    : 'Take quiz again · {questions}',
-                {
-                  'questions': context.l10n.count(
-                    '{count} question',
-                    '{count} questions',
-                    total,
-                  ),
-                },
+          const SizedBox(height: 18),
+          if (total == 0)
+            Text(
+              context.l10n.t('This quiz has no valid questions.'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 15),
+            )
+          else
+            FilledButton.icon(
+              onPressed: _startSession,
+              icon: const Icon(Icons.play_arrow_rounded, size: 28),
+              label: Text(
+                context.l10n.t(
+                  attempts == 0
+                      ? 'Start quiz · {questions}'
+                      : 'Take quiz again · {questions}',
+                  {
+                    'questions': context.l10n.count(
+                      '{count} question',
+                      '{count} questions',
+                      total,
+                    ),
+                  },
+                ),
               ),
+              style: expressivePrimaryButton(context),
             ),
-            style: expressivePrimaryButton(context),
-          ),
-      ],
+        ],
+      ),
     );
   }
 

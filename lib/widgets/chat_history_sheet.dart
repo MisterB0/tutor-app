@@ -183,6 +183,7 @@ class _ChatHistorySheetState extends State<ChatHistorySheet> {
         ),
         child: SafeArea(
           top: false,
+          bottom: false,
           child: Column(
             children: [
               SizedBox(height: tight ? 4 : 10),
@@ -263,7 +264,12 @@ class _ChatHistorySheetState extends State<ChatHistorySheet> {
                             : l10n.t('No chats found'),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 20),
+                        padding: EdgeInsets.fromLTRB(
+                          8,
+                          0,
+                          8,
+                          20 + MediaQuery.paddingOf(context).bottom,
+                        ),
                         itemCount: _chats.length,
                         separatorBuilder: (_, _) => Divider(
                           height: 1,

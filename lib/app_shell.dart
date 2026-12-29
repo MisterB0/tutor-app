@@ -75,6 +75,7 @@ import 'widgets/app_top_bar.dart';
 import 'widgets/bottom_morph.dart';
 import 'widgets/bubble_reveal.dart';
 import 'widgets/chat_history_sheet.dart';
+import 'widgets/edge_bleed.dart';
 import 'widgets/mode_toggle.dart';
 import 'widgets/model_setup_dialog.dart';
 import 'widgets/model_too_big_dialog.dart';
@@ -3172,6 +3173,7 @@ ${profileLines.join('\n')}
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     // Asked here: inside the Scaffold the keyboard inset is already used up.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final padding = MediaQuery.paddingOf(context);
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
@@ -3256,6 +3258,7 @@ ${profileLines.join('\n')}
                                 PageMorph(
                                   direction: _navDirection,
                                   background: scheme.surface,
+                                  toEdges: true,
                                   child:
                                       _showOnboarding && _awaitedModel != null
                                       ? ModelDownloadScreen(
@@ -3419,6 +3422,10 @@ ${profileLines.join('\n')}
                                             child: Opacity(
                                               opacity: progress,
                                               child: ClipRect(
+                                                // Open, it covers the page up to the edges.
+                                                clipBehavior: progress < 1
+                                                    ? Clip.hardEdge
+                                                    : Clip.none,
                                                 child: Transform.translate(
                                                   offset: Offset(
                                                     0,
@@ -3438,7 +3445,7 @@ ${profileLines.join('\n')}
                                           ),
                                     child: RepaintBoundary(
                                       // Over the menu page it is see-through by design.
-                                      child: ColoredBox(
+                                      child: EdgeBackground(
                                         color: wide
                                             ? scheme.surface
                                             : Colors.transparent,
@@ -3611,27 +3618,33 @@ ${profileLines.join('\n')}
             // as a lesson or a card session, look after the back button.
             final closable =
                 _activeTool == 'Dictionary' || _activeTool == 'Statistics';
-            return TightSpace(
-              tight: tight,
-              child: PopScope(
-                canPop:
-                    _showOnboarding ||
-                    !(closable || _showSettings || menuPage || _modelOpen),
-                onPopInvokedWithResult: (didPop, _) {
-                  if (didPop || _showOnboarding || _showStreak) return;
-                  if (_activeTool != null && !closable) return;
-                  if (_showSettings) {
-                    Haptics.tap();
-                    setState(() => _showSettings = false);
-                  } else if (closable) {
-                    _closeStudyTool();
-                  } else if (menuPage) {
-                    _closeMenu();
-                  } else if (_modelOpen) {
-                    setState(() => _modelOpen = false);
-                  }
-                },
-                child: page,
+            return ScreenEdges(
+              // The Scaffold already ends at the keyboard.
+              insets:
+                  (keyboard ? padding.copyWith(bottom: 0) : padding) /
+                  metrics.scale,
+              child: TightSpace(
+                tight: tight,
+                child: PopScope(
+                  canPop:
+                      _showOnboarding ||
+                      !(closable || _showSettings || menuPage || _modelOpen),
+                  onPopInvokedWithResult: (didPop, _) {
+                    if (didPop || _showOnboarding || _showStreak) return;
+                    if (_activeTool != null && !closable) return;
+                    if (_showSettings) {
+                      Haptics.tap();
+                      setState(() => _showSettings = false);
+                    } else if (closable) {
+                      _closeStudyTool();
+                    } else if (menuPage) {
+                      _closeMenu();
+                    } else if (_modelOpen) {
+                      setState(() => _modelOpen = false);
+                    }
+                  },
+                  child: page,
+                ),
               ),
             );
           },

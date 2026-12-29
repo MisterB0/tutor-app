@@ -24,9 +24,13 @@ const bool _logFrameTimings = bool.fromEnvironment('TUTOR_FRAME_LOG');
 void main() {
   StartupTrace.mark('main()');
   WidgetsFlutterBinding.ensureInitialized();
+  // Before Android 15 an app has to ask for the room behind the system bars.
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    AppLog.add('Flutter error: ${details.exceptionAsString()}\n${details.stack}');
+    AppLog.add(
+      'Flutter error: ${details.exceptionAsString()}\n${details.stack}',
+    );
   };
   PlatformDispatcher.instance.onError = (error, stack) {
     AppLog.add('Dart error: $error\n$stack');
@@ -120,7 +124,6 @@ class _TutorAppState extends State<TutorApp> {
         builder: (context, child) {
           final media = MediaQuery.of(context);
           final dark = Theme.of(context).brightness == Brightness.dark;
-          final surface = Theme.of(context).colorScheme.surface;
           return MediaQuery(
             // Android occasionally reports NaN insets on the first warm-up
             // frame; sanitising them here keeps SafeArea and the shell finite.
@@ -132,11 +135,12 @@ class _TutorAppState extends State<TutorApp> {
                     ? Brightness.light
                     : Brightness.dark,
                 statusBarBrightness: dark ? Brightness.dark : Brightness.light,
-                systemNavigationBarColor: surface,
+                systemNavigationBarColor: Colors.transparent,
+                // Otherwise Android puts its own veil behind the buttons.
+                systemNavigationBarContrastEnforced: false,
                 systemNavigationBarIconBrightness: dark
                     ? Brightness.light
                     : Brightness.dark,
-                systemNavigationBarDividerColor: surface,
               ),
               child: child ?? const SizedBox.shrink(),
             ),

@@ -17,6 +17,7 @@ import '../util/answer_sound.dart';
 import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
 import '../widgets/bouncy_row.dart';
+import '../widgets/edge_bleed.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 import '../widgets/page_morph.dart';
@@ -729,60 +730,67 @@ class _KanaScreenState extends State<KanaScreen> {
     }
     final ratio = items.isEmpty ? 0.0 : mastered / items.length;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-      children: [
-        StaggeredEntrance(
-          index: 0,
-          child: _masteryHero(
-            ratio: ratio,
-            mastered: mastered,
-            total: items.length,
-          ),
-        ),
-        const SizedBox(height: 14),
-        StaggeredEntrance(index: 1, child: _sessionButtons()),
-        const SizedBox(height: 20),
-        AnimatedSwitcher(
-          duration: _motion(context, 300),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.97, end: 1).animate(
-                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-              ),
-              child: child,
+    return EdgeBleed(
+      builder: (context, bottom) => ListView(
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 28 + bottom),
+        children: [
+          StaggeredEntrance(
+            index: 0,
+            child: _masteryHero(
+              ratio: ratio,
+              mastered: mastered,
+              total: items.length,
             ),
           ),
-          child: Column(
-            key: ValueKey(_selectedScript),
-            children: [
-              for (final (i, row) in KanaData.rowsFor(_selectedScript).indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: StaggeredEntrance(
-                    index: i + 2,
-                    child: _Shake(
-                      trigger: _shakeRowIndex == i ? _shakeTick : 0,
-                      child: _rowTile(row, i),
+          const SizedBox(height: 14),
+          StaggeredEntrance(index: 1, child: _sessionButtons()),
+          const SizedBox(height: 20),
+          AnimatedSwitcher(
+            duration: _motion(context, 300),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.97, end: 1).animate(
+                  CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ),
+                child: child,
+              ),
+            ),
+            child: Column(
+              key: ValueKey(_selectedScript),
+              children: [
+                for (final (i, row) in KanaData.rowsFor(
+                  _selectedScript,
+                ).indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: StaggeredEntrance(
+                      index: i + 2,
+                      child: _Shake(
+                        trigger: _shakeRowIndex == i ? _shakeTick : 0,
+                        child: _rowTile(row, i),
+                      ),
                     ),
                   ),
-                ),
-              // Required by the licence of the stroke data.
-              if (_selectedScript == KanaScript.kanji)
-                Text(
-                  'KanjiVG © Ulrich Apel, CC BY-SA 3.0',
-                  style: TextStyle(
-                    color: context.scheme.onSurfaceVariant,
-                    fontSize: 12,
+                // Required by the licence of the stroke data.
+                if (_selectedScript == KanaScript.kanji)
+                  Text(
+                    'KanjiVG © Ulrich Apel, CC BY-SA 3.0',
+                    style: TextStyle(
+                      color: context.scheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1425,219 +1433,225 @@ class _KanaScreenState extends State<KanaScreen> {
         ? 0.0
         : (_lessonMastered / _lessonCharacters).clamp(0.0, 1.0).toDouble();
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StaggeredEntrance(
-              index: 0,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0.5, end: 1),
-                duration: _motion(context, 750),
-                curve: Curves.elasticOut,
-                builder: (context, scale, child) =>
-                    Transform.scale(scale: scale, child: child),
+    return EdgeBleed(
+      builder: (context, bottom) => Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(24, 8, 24, 28 + bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StaggeredEntrance(
+                index: 0,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0.5, end: 1),
+                  duration: _motion(context, 750),
+                  curve: Curves.elasticOut,
+                  builder: (context, scale, child) =>
+                      Transform.scale(scale: scale, child: child),
+                  child: Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.school_rounded,
+                      size: 48,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              StaggeredEntrance(
+                index: 1,
+                child: Text(
+                  l10n.t('Lesson Complete'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: scheme.primary,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              StaggeredEntrance(
+                index: 2,
+                child: Text(
+                  row?.name ?? '',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              XpEarnedCard(store: widget.store, earned: Xp.kana),
+              StaggeredEntrance(
+                index: 3,
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: ExpressiveStatTile(
+                          icon: Icons.abc_rounded,
+                          value: _lessonCharacters,
+                          label: l10n.t('Characters'),
+                          background: x.tile,
+                          foreground: scheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ExpressiveStatTile(
+                          icon: Icons.gesture_rounded,
+                          value: _lessonStrokes,
+                          label: l10n.t('Strokes'),
+                          background: x.tileAlt,
+                          foreground: x.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              StaggeredEntrance(
+                index: 3,
                 child: Container(
-                  width: 96,
-                  height: 96,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    shape: BoxShape.circle,
+                    color: x.tile,
+                    borderRadius: BorderRadius.circular(24),
                   ),
-                  child: Icon(
-                    Icons.school_rounded,
-                    size: 48,
-                    color: scheme.onPrimaryContainer,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.timer_outlined,
+                        size: 18,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        l10n.t('Time'),
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _formatLessonTime(_lessonSeconds),
+                        style: TextStyle(
+                          color: scheme.primary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
-            StaggeredEntrance(
-              index: 1,
-              child: Text(
-                l10n.t('Lesson Complete'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: scheme.primary,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            StaggeredEntrance(
-              index: 2,
-              child: Text(
-                row?.name ?? '',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            XpEarnedCard(store: widget.store, earned: Xp.kana),
-            StaggeredEntrance(
-              index: 3,
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              const SizedBox(height: 22),
+              StaggeredEntrance(
+                index: 4,
+                child: Column(
                   children: [
-                    Expanded(
-                      child: ExpressiveStatTile(
-                        icon: Icons.abc_rounded,
-                        value: _lessonCharacters,
-                        label: l10n.t('Characters'),
-                        background: x.tile,
-                        foreground: scheme.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ExpressiveStatTile(
-                        icon: Icons.gesture_rounded,
-                        value: _lessonStrokes,
-                        label: l10n.t('Strokes'),
-                        background: x.tileAlt,
-                        foreground: x.ink,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            StaggeredEntrance(
-              index: 3,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: x.tile,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.timer_outlined, size: 18, color: scheme.primary),
-                    const SizedBox(width: 8),
                     Text(
-                      l10n.t('Time'),
+                      l10n.t('{mastered} / {total} characters mastered', {
+                        'mastered': _lessonMastered,
+                        'total': _lessonCharacters,
+                      }),
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: scheme.onSurfaceVariant,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _formatLessonTime(_lessonSeconds),
-                      style: TextStyle(
-                        color: scheme.primary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                    const SizedBox(height: 10),
+                    WavyProgressIndicator(
+                      value: ratio,
+                      color: scheme.primary,
+                      trackColor: scheme.primary.withValues(alpha: 0.18),
                     ),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 22),
-            StaggeredEntrance(
-              index: 4,
-              child: Column(
-                children: [
-                  Text(
-                    l10n.t('{mastered} / {total} characters mastered', {
-                      'mastered': _lessonMastered,
-                      'total': _lessonCharacters,
-                    }),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+              const SizedBox(height: 26),
+              StaggeredEntrance(
+                index: 5,
+                child: BouncyRow(
+                  children: [
+                    ConnectedGroupButton(
+                      label: l10n.t(_practiceTitle),
+                      icon: Icons.school_rounded,
+                      background: scheme.primary,
+                      foreground: scheme.onPrimary,
+                      leading: true,
+                      onTap: () {
+                        if (row != null) _startRowQuiz(row);
+                      },
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  WavyProgressIndicator(
-                    value: ratio,
-                    color: scheme.primary,
-                    trackColor: scheme.primary.withValues(alpha: 0.18),
-                  ),
-                ],
+                    ConnectedGroupButton(
+                      label: l10n.t('Write'),
+                      icon: Icons.draw_rounded,
+                      background: x.tileAlt,
+                      foreground: x.ink,
+                      leading: false,
+                      onTap: () {
+                        if (row != null) _startRowWriting(row);
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 26),
-            StaggeredEntrance(
-              index: 5,
-              child: BouncyRow(
-                children: [
-                  ConnectedGroupButton(
-                    label: l10n.t(_practiceTitle),
-                    icon: Icons.school_rounded,
-                    background: scheme.primary,
-                    foreground: scheme.onPrimary,
-                    leading: true,
-                    onTap: () {
-                      if (row != null) _startRowQuiz(row);
-                    },
-                  ),
-                  ConnectedGroupButton(
-                    label: l10n.t('Write'),
-                    icon: Icons.draw_rounded,
-                    background: x.tileAlt,
-                    foreground: x.ink,
-                    leading: false,
-                    onTap: () {
-                      if (row != null) _startRowWriting(row);
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (widget.onNextLesson != null) ...[
-              _nextLessonButton(),
               const SizedBox(height: 12),
-            ],
-            StaggeredEntrance(
-              index: 6,
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () {
-                    Haptics.tap();
-                    _leave();
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: scheme.primary,
-                    side: BorderSide(
-                      color: scheme.primary.withValues(alpha: 0.35),
+              if (widget.onNextLesson != null) ...[
+                _nextLessonButton(),
+                const SizedBox(height: 12),
+              ],
+              StaggeredEntrance(
+                index: 6,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Haptics.tap();
+                      _leave();
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: scheme.primary,
+                      side: BorderSide(
+                        color: scheme.primary.withValues(alpha: 0.35),
+                      ),
+                      minimumSize: const Size.fromHeight(52),
+                      shape: const StadiumBorder(),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    minimumSize: const Size.fromHeight(52),
-                    shape: const StadiumBorder(),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                    child: Text(
+                      l10n.t(_fromPath ? 'Back to Path' : 'Back to Overview'),
                     ),
-                  ),
-                  child: Text(
-                    l10n.t(_fromPath ? 'Back to Path' : 'Back to Overview'),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -2027,158 +2041,160 @@ class _KanaScreenState extends State<KanaScreen> {
         ? _writeErrorTotal
         : (total - correct).clamp(0, total);
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StaggeredEntrance(
-              index: 0,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0.5, end: 1),
-                duration: _motion(context, 750),
-                curve: Curves.elasticOut,
-                builder: (context, scale, child) =>
-                    Transform.scale(scale: scale, child: child),
-                child: Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    color: x.knowContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.emoji_events_rounded,
-                    size: 50,
-                    color: x.know,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            StaggeredEntrance(
-              index: 1,
-              child: Text(
-                l10n.t('Great Job!'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: scheme.primary,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            StaggeredEntrance(
-              index: 2,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0, end: correct.toDouble()),
-                    duration: _motion(context, 900),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, _) => Text(
-                      '${value.round()}',
-                      style: TextStyle(
-                        color: scheme.onSurface,
-                        fontSize: 54,
-                        height: 1,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -1,
-                      ),
+    return EdgeBleed(
+      builder: (context, bottom) => Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(28, 28, 28, 28 + bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StaggeredEntrance(
+                index: 0,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0.5, end: 1),
+                  duration: _motion(context, 750),
+                  curve: Curves.elasticOut,
+                  builder: (context, scale, child) =>
+                      Transform.scale(scale: scale, child: child),
+                  child: Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: x.knowContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.emoji_events_rounded,
+                      size: 50,
+                      color: x.know,
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
+              ),
+              const SizedBox(height: 20),
+              StaggeredEntrance(
+                index: 1,
+                child: Text(
+                  l10n.t('Great Job!'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: scheme.primary,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              StaggeredEntrance(
+                index: 2,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: 0, end: correct.toDouble()),
+                      duration: _motion(context, 900),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, _) => Text(
+                        '${value.round()}',
+                        style: TextStyle(
+                          color: scheme.onSurface,
+                          fontSize: 54,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -1,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        '/ $total',
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 30,
+                          height: 1,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              StaggeredEntrance(
+                index: 3,
+                child: Text(
+                  l10n.t(
+                    _lastSessionWasWriting
+                        ? '{correct} / {total} written without mistakes'
+                        : '{correct} / {total} correct on first try',
+                    {'correct': correct, 'total': total},
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              StaggeredEntrance(
+                index: 4,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ExpressiveMiniChip(
+                      icon: Icons.check_rounded,
+                      value: correct,
+                      foreground: x.know,
+                      background: x.knowContainer,
+                    ),
+                    const SizedBox(width: 8),
+                    ExpressiveMiniChip(
+                      icon: Icons.replay_rounded,
+                      value: mistakes,
+                      foreground: x.practice,
+                      background: x.practiceContainer,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+              XpEarnedCard(store: widget.store, earned: Xp.kana),
+              if (widget.onNextLesson != null) ...[
+                _nextLessonButton(),
+                const SizedBox(height: 12),
+              ],
+              StaggeredEntrance(
+                index: 5,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () {
+                      Haptics.tap();
+                      _leave();
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: scheme.primary,
+                      foregroundColor: scheme.onPrimary,
+                      minimumSize: const Size.fromHeight(60),
+                      shape: const StadiumBorder(),
+                      textStyle: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     child: Text(
-                      '/ $total',
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 30,
-                        height: 1,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      l10n.t(_fromPath ? 'Back to Path' : 'Back to Overview'),
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            StaggeredEntrance(
-              index: 3,
-              child: Text(
-                l10n.t(
-                  _lastSessionWasWriting
-                      ? '{correct} / {total} written without mistakes'
-                      : '{correct} / {total} correct on first try',
-                  {'correct': correct, 'total': total},
-                ),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            StaggeredEntrance(
-              index: 4,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ExpressiveMiniChip(
-                    icon: Icons.check_rounded,
-                    value: correct,
-                    foreground: x.know,
-                    background: x.knowContainer,
-                  ),
-                  const SizedBox(width: 8),
-                  ExpressiveMiniChip(
-                    icon: Icons.replay_rounded,
-                    value: mistakes,
-                    foreground: x.practice,
-                    background: x.practiceContainer,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28),
-            XpEarnedCard(store: widget.store, earned: Xp.kana),
-            if (widget.onNextLesson != null) ...[
-              _nextLessonButton(),
-              const SizedBox(height: 12),
             ],
-            StaggeredEntrance(
-              index: 5,
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () {
-                    Haptics.tap();
-                    _leave();
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: scheme.primary,
-                    foregroundColor: scheme.onPrimary,
-                    minimumSize: const Size.fromHeight(60),
-                    shape: const StadiumBorder(),
-                    textStyle: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  child: Text(
-                    l10n.t(_fromPath ? 'Back to Path' : 'Back to Overview'),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

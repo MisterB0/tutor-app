@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../util/streak_stats.dart';
 import '../widgets/app_top_bar.dart';
+import '../widgets/edge_bleed.dart';
 import '../widgets/expressive_progress.dart';
 import '../widgets/figma_asset.dart';
 
@@ -193,46 +194,45 @@ class _StreakViewState extends State<StreakView> {
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) widget.onClose();
       },
-      child: ColoredBox(
+      child: EdgeBackground(
         color: scheme.surface,
         child: Stack(
+          // The page runs on beyond its own size.
+          clipBehavior: Clip.none,
           fit: StackFit.expand,
           children: [
-            SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                20,
-                AppTopBar.pageInset + 8,
-                20,
-                32,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHero(context),
-                  const SizedBox(height: 12),
-                  if (widget.progress case final progress?) ...[
-                    progress,
+            EdgeBleed(
+              top: true,
+              builder: (context, bottom) => SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  AppTopBar.pageInset + 8 + ScreenEdges.of(context).top,
+                  20,
+                  32 + bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHero(context),
                     const SizedBox(height: 12),
+                    if (widget.progress case final progress?) ...[
+                      progress,
+                      const SizedBox(height: 12),
+                    ],
+                    _buildMessage(context),
+                    const SizedBox(height: 18),
+                    _buildCalendar(context),
+                    const SizedBox(height: 12),
+                    _buildStats(context),
+                    const SizedBox(height: 12),
+                    _buildGoal(context),
                   ],
-                  _buildMessage(context),
-                  const SizedBox(height: 18),
-                  _buildCalendar(context),
-                  const SizedBox(height: 12),
-                  _buildStats(context),
-                  const SizedBox(height: 12),
-                  _buildGoal(context),
-                ],
+                ),
               ),
             ),
             // The shell's top bar floats above; keep content from showing
             // around it while scrolling.
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: AppTopBar.pageInset,
-              child: IgnorePointer(child: ColoredBox(color: scheme.surface)),
-            ),
+            const EdgeTopFade(),
           ],
         ),
       ),

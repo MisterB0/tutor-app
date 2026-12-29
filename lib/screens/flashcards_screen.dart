@@ -17,6 +17,7 @@ import '../widgets/japanese_text.dart';
 import '../widgets/quiz_widgets.dart';
 import '../widgets/text_fields_dialog.dart';
 import '../widgets/bouncy_row.dart';
+import '../widgets/edge_bleed.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
 
@@ -673,80 +674,83 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     }
     final ratio = total == 0 ? 0.0 : known / total;
 
-    return ListView(
-      padding: const EdgeInsets.only(top: 4, bottom: 16),
-      children: [
-        if (_dueTotal > 0) StaggeredEntrance(index: 0, child: _reviewHero()),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(6, 4, 6, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.t('Flashcards'),
-                style: expressiveHeadline(context),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '${context.l10n.count('{count} set', '{count} sets', _sets.length)} · ${context.l10n.count('{count} card', '{count} cards', total)}',
-                style: TextStyle(
-                  color: scheme.primary.withValues(alpha: 0.8),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: WavyProgressIndicator(
-                      value: ratio,
-                      color: scheme.primary,
-                      trackColor: scheme.primary.withValues(alpha: 0.18),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    '${(ratio * 100).round()}%',
-                    style: TextStyle(
-                      color: scheme.primary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                context.l10n.t('mastered overall'),
-                style: TextStyle(
-                  color: scheme.primary.withValues(alpha: 0.7),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: FilledButton.icon(
-            onPressed: _newSet,
-            icon: const Icon(Icons.add_rounded),
-            label: Text(context.l10n.t('New set')),
-            style: expressiveTonalButton(context, height: 52),
-          ),
-        ),
-        for (var i = 0; i < _sets.length; i++)
+    return EdgeBleed(
+      gap: 12,
+      builder: (context, bottom) => ListView(
+        padding: EdgeInsets.only(top: 4, bottom: 16 + bottom),
+        children: [
+          if (_dueTotal > 0) StaggeredEntrance(index: 0, child: _reviewHero()),
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: StaggeredEntrance(
-              key: ValueKey('set_${_sets[i]['id']}'),
-              index: i + 1,
-              child: _setTile(_sets[i], i),
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.l10n.t('Flashcards'),
+                  style: expressiveHeadline(context),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${context.l10n.count('{count} set', '{count} sets', _sets.length)} · ${context.l10n.count('{count} card', '{count} cards', total)}',
+                  style: TextStyle(
+                    color: scheme.primary.withValues(alpha: 0.8),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: WavyProgressIndicator(
+                        value: ratio,
+                        color: scheme.primary,
+                        trackColor: scheme.primary.withValues(alpha: 0.18),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      '${(ratio * 100).round()}%',
+                      style: TextStyle(
+                        color: scheme.primary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  context.l10n.t('mastered overall'),
+                  style: TextStyle(
+                    color: scheme.primary.withValues(alpha: 0.7),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ),
-      ],
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: FilledButton.icon(
+              onPressed: _newSet,
+              icon: const Icon(Icons.add_rounded),
+              label: Text(context.l10n.t('New set')),
+              style: expressiveTonalButton(context, height: 52),
+            ),
+          ),
+          for (var i = 0; i < _sets.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: StaggeredEntrance(
+                key: ValueKey('set_${_sets[i]['id']}'),
+                index: i + 1,
+                child: _setTile(_sets[i], i),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -1038,178 +1042,186 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     final now = DateTime.now();
     final due = _cards.where((card) => _isDue(card, now)).length;
 
-    return ListView(
-      padding: const EdgeInsets.only(top: 4, bottom: 16),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Text(
-            '${item['title'] ?? context.l10n.t('Flashcards')}',
-            textAlign: TextAlign.center,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: expressiveHeadline(context, size: 28).copyWith(height: 1.1),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Center(
-          child: ProgressRing(
-            value: ratio,
-            size: 190,
-            strokeWidth: 20,
-            color: scheme.primary,
-            trackColor: scheme.primary.withValues(alpha: 0.15),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${(ratio * 100).round()}%',
-                  style: TextStyle(
-                    color: scheme.primary,
-                    fontSize: 46,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  context.l10n.t('mastered'),
-                  style: TextStyle(
-                    color: scheme.primary.withValues(alpha: 0.75),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+    return EdgeBleed(
+      gap: 12,
+      builder: (context, bottom) => ListView(
+        padding: EdgeInsets.only(top: 4, bottom: 16 + bottom),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              '${item['title'] ?? context.l10n.t('Flashcards')}',
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: expressiveHeadline(
+                context,
+                size: 28,
+              ).copyWith(height: 1.1),
             ),
           ),
-        ),
-        const SizedBox(height: 22),
-        Row(
-          children: [
-            Expanded(
-              child: ExpressiveStatTile(
-                icon: Icons.check_circle_rounded,
-                value: known,
-                label: context.l10n.t('Known'),
-                background: x.knowContainer,
-                foreground: x.know,
+          const SizedBox(height: 20),
+          Center(
+            child: ProgressRing(
+              value: ratio,
+              size: 190,
+              strokeWidth: 20,
+              color: scheme.primary,
+              trackColor: scheme.primary.withValues(alpha: 0.15),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${(ratio * 100).round()}%',
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 46,
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    context.l10n.t('mastered'),
+                    style: TextStyle(
+                      color: scheme.primary.withValues(alpha: 0.75),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ExpressiveStatTile(
-                icon: Icons.replay_circle_filled_rounded,
-                value: toPractice,
-                label: context.l10n.t('To practice'),
-                background: x.practiceContainer,
-                foreground: x.practice,
+          ),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              Expanded(
+                child: ExpressiveStatTile(
+                  icon: Icons.check_circle_rounded,
+                  value: known,
+                  label: context.l10n.t('Known'),
+                  background: x.knowContainer,
+                  foreground: x.know,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ExpressiveStatTile(
+                  icon: Icons.replay_circle_filled_rounded,
+                  value: toPractice,
+                  label: context.l10n.t('To practice'),
+                  background: x.practiceContainer,
+                  foreground: x.practice,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Align(
+            child: FilterChip(
+              avatar: Icon(
+                Icons.shuffle_rounded,
+                size: 18,
+                color: _shuffle ? scheme.onPrimary : scheme.primary,
+              ),
+              label: Text(context.l10n.t('Shuffle cards')),
+              selected: _shuffle,
+              showCheckmark: false,
+              onSelected: (value) => setState(() => _shuffle = value),
+              shape: const StadiumBorder(),
+              side: BorderSide.none,
+              backgroundColor: x.tile,
+              selectedColor: scheme.primary,
+              labelStyle: TextStyle(
+                color: _shuffle ? scheme.onPrimary : scheme.primary,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Align(
-          child: FilterChip(
-            avatar: Icon(
-              Icons.shuffle_rounded,
-              size: 18,
-              color: _shuffle ? scheme.onPrimary : scheme.primary,
-            ),
-            label: Text(context.l10n.t('Shuffle cards')),
-            selected: _shuffle,
-            showCheckmark: false,
-            onSelected: (value) => setState(() => _shuffle = value),
-            shape: const StadiumBorder(),
-            side: BorderSide.none,
-            backgroundColor: x.tile,
-            selectedColor: scheme.primary,
-            labelStyle: TextStyle(
-              color: _shuffle ? scheme.onPrimary : scheme.primary,
-              fontWeight: FontWeight.w700,
-            ),
           ),
-        ),
-        const SizedBox(height: 18),
-        if (total == 0)
-          Text(
-            context.l10n.t('This set has no cards yet.'),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: scheme.primary.withValues(alpha: 0.8),
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          )
-        else ...[
-          if (due > 0) ...[
+          const SizedBox(height: 18),
+          if (total == 0)
+            Text(
+              context.l10n.t('This set has no cards yet.'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: scheme.primary.withValues(alpha: 0.8),
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            )
+          else ...[
+            if (due > 0) ...[
+              FilledButton.icon(
+                onPressed: () => _startReview(setId: '${item['id']}'),
+                icon: const Icon(Icons.bolt_rounded, size: 28),
+                label: Text(
+                  context.l10n.t('Review {cards} due', {
+                    'cards': context.l10n.count(
+                      '{count} card',
+                      '{count} cards',
+                      due,
+                    ),
+                  }),
+                ),
+                style: expressivePrimaryButton(context),
+              ),
+              const SizedBox(height: 10),
+            ],
             FilledButton.icon(
-              onPressed: () => _startReview(setId: '${item['id']}'),
-              icon: const Icon(Icons.bolt_rounded, size: 28),
-              label: Text(
-                context.l10n.t('Review {cards} due', {
-                  'cards': context.l10n.count(
-                    '{count} card',
-                    '{count} cards',
-                    due,
-                  ),
-                }),
+              onPressed: () => toPractice > 0
+                  ? _startSession(onlyUnknown: true)
+                  : _startSession(),
+              icon: Icon(
+                toPractice > 0
+                    ? Icons.play_arrow_rounded
+                    : Icons.replay_rounded,
+                size: 28,
               ),
-              style: expressivePrimaryButton(context),
+              label: Text(
+                toPractice > 0
+                    ? context.l10n.t('Practice {cards}', {
+                        'cards': context.l10n.count(
+                          '{count} card',
+                          '{count} cards',
+                          toPractice,
+                        ),
+                      })
+                    : context.l10n.t('Study all again'),
+              ),
+              style: due > 0
+                  ? expressiveTonalButton(context, height: 56)
+                  : expressivePrimaryButton(context),
             ),
-            const SizedBox(height: 10),
+            if (toPractice > 0 && known > 0) ...[
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                onPressed: () => _startSession(),
+                icon: const Icon(Icons.style_rounded),
+                label: Text(
+                  context.l10n.t('Study all {cards}', {
+                    'cards': context.l10n.count(
+                      '{count} card',
+                      '{count} cards',
+                      total,
+                    ),
+                  }),
+                ),
+                style: expressiveTonalButton(context, height: 56),
+              ),
+            ],
           ],
+          const SizedBox(height: 18),
           FilledButton.icon(
-            onPressed: () => toPractice > 0
-                ? _startSession(onlyUnknown: true)
-                : _startSession(),
-            icon: Icon(
-              toPractice > 0 ? Icons.play_arrow_rounded : Icons.replay_rounded,
-              size: 28,
-            ),
-            label: Text(
-              toPractice > 0
-                  ? context.l10n.t('Practice {cards}', {
-                      'cards': context.l10n.count(
-                        '{count} card',
-                        '{count} cards',
-                        toPractice,
-                      ),
-                    })
-                  : context.l10n.t('Study all again'),
-            ),
-            style: due > 0
-                ? expressiveTonalButton(context, height: 56)
-                : expressivePrimaryButton(context),
+            onPressed: () => _editCard(),
+            icon: const Icon(Icons.add_rounded),
+            label: Text(context.l10n.t('Add card')),
+            style: expressiveTonalButton(context, height: 52),
           ),
-          if (toPractice > 0 && known > 0) ...[
-            const SizedBox(height: 10),
-            FilledButton.icon(
-              onPressed: () => _startSession(),
-              icon: const Icon(Icons.style_rounded),
-              label: Text(
-                context.l10n.t('Study all {cards}', {
-                  'cards': context.l10n.count(
-                    '{count} card',
-                    '{count} cards',
-                    total,
-                  ),
-                }),
-              ),
-              style: expressiveTonalButton(context, height: 56),
-            ),
-          ],
+          const SizedBox(height: 12),
+          for (final card in _cards) _cardRow(card),
         ],
-        const SizedBox(height: 18),
-        FilledButton.icon(
-          onPressed: () => _editCard(),
-          icon: const Icon(Icons.add_rounded),
-          label: Text(context.l10n.t('Add card')),
-          style: expressiveTonalButton(context, height: 52),
-        ),
-        const SizedBox(height: 12),
-        for (final card in _cards) _cardRow(card),
-      ],
+      ),
     );
   }
 
@@ -1675,167 +1687,173 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
         ? context.l10n.t('Nice work!')
         : context.l10n.t('Keep going!');
 
-    return Center(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.elasticOut,
-              builder: (context, value, child) =>
-                  Transform.scale(scale: value, child: child),
-              child: ProgressRing(
-                value: ratio,
-                size: 200,
-                strokeWidth: 22,
-                color: scheme.primary,
-                trackColor: scheme.primary.withValues(alpha: 0.15),
-                duration: const Duration(milliseconds: 1100),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${(ratio * 100).round()}%',
-                      style: TextStyle(
-                        color: scheme.primary,
-                        fontSize: 50,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
+    return EdgeBleed(
+      gap: 12,
+      builder: (context, bottom) => Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.elasticOut,
+                builder: (context, value, child) =>
+                    Transform.scale(scale: value, child: child),
+                child: ProgressRing(
+                  value: ratio,
+                  size: 200,
+                  strokeWidth: 22,
+                  color: scheme.primary,
+                  trackColor: scheme.primary.withValues(alpha: 0.15),
+                  duration: const Duration(milliseconds: 1100),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${(ratio * 100).round()}%',
+                        style: TextStyle(
+                          color: scheme.primary,
+                          fontSize: 50,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _reviewMode
-                          ? context.l10n.t('remembered')
-                          : context.l10n.t('known'),
-                      style: TextStyle(
-                        color: scheme.primary.withValues(alpha: 0.75),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: 4),
+                      Text(
+                        _reviewMode
+                            ? context.l10n.t('remembered')
+                            : context.l10n.t('known'),
+                        style: TextStyle(
+                          color: scheme.primary.withValues(alpha: 0.75),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 22),
-            Text(headline, style: expressiveHeadline(context, size: 34)),
-            const SizedBox(height: 6),
-            Text(
-              _reviewMode
-                  ? context.l10n.t(
-                      'You reviewed {cards}. Your next reviews are scheduled.',
-                      {
+              const SizedBox(height: 22),
+              Text(headline, style: expressiveHeadline(context, size: 34)),
+              const SizedBox(height: 6),
+              Text(
+                _reviewMode
+                    ? context.l10n.t(
+                        'You reviewed {cards}. Your next reviews are scheduled.',
+                        {
+                          'cards': context.l10n.count(
+                            '{count} card',
+                            '{count} cards',
+                            total,
+                          ),
+                        },
+                      )
+                    : context.l10n.t('You went through {cards}.', {
                         'cards': context.l10n.count(
                           '{count} card',
                           '{count} cards',
                           total,
                         ),
-                      },
-                    )
-                  : context.l10n.t('You went through {cards}.', {
-                      'cards': context.l10n.count(
-                        '{count} card',
-                        '{count} cards',
-                        total,
-                      ),
-                    }),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: scheme.primary.withValues(alpha: 0.8),
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+                      }),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: scheme.primary.withValues(alpha: 0.8),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: ExpressiveStatTile(
-                    icon: Icons.check_circle_rounded,
-                    value: _known,
-                    label: _reviewMode
-                        ? context.l10n.t('Remembered')
-                        : context.l10n.t('Known'),
-                    background: x.knowContainer,
-                    foreground: x.know,
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: ExpressiveStatTile(
+                      icon: Icons.check_circle_rounded,
+                      value: _known,
+                      label: _reviewMode
+                          ? context.l10n.t('Remembered')
+                          : context.l10n.t('Known'),
+                      background: x.knowContainer,
+                      foreground: x.know,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ExpressiveStatTile(
-                    icon: Icons.replay_circle_filled_rounded,
-                    value: _missed,
-                    label: _reviewMode
-                        ? context.l10n.t('Again')
-                        : context.l10n.t('To practice'),
-                    background: x.practiceContainer,
-                    foreground: x.practice,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ExpressiveStatTile(
+                      icon: Icons.replay_circle_filled_rounded,
+                      value: _missed,
+                      label: _reviewMode
+                          ? context.l10n.t('Again')
+                          : context.l10n.t('To practice'),
+                      background: x.practiceContainer,
+                      foreground: x.practice,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            if (_reviewMode) ...[
-              if (_dueTotal > 0) ...[
+                ],
+              ),
+              const SizedBox(height: 22),
+              if (_reviewMode) ...[
+                if (_dueTotal > 0) ...[
+                  FilledButton.icon(
+                    onPressed: () => _startReview(),
+                    icon: const Icon(Icons.bolt_rounded, size: 26),
+                    label: Text(
+                      context.l10n.t('Review {count} more', {
+                        'count': _dueTotal,
+                      }),
+                    ),
+                    style: expressivePrimaryButton(context, height: 60),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 FilledButton.icon(
-                  onPressed: () => _startReview(),
-                  icon: const Icon(Icons.bolt_rounded, size: 26),
-                  label: Text(
-                    context.l10n.t('Review {count} more', {'count': _dueTotal}),
-                  ),
-                  style: expressivePrimaryButton(context, height: 60),
+                  onPressed: () {
+                    _resetMotion();
+                    setState(() => _phase = _Phase.list);
+                    _loadSets();
+                  },
+                  icon: const Icon(Icons.style_rounded),
+                  label: Text(context.l10n.t('Back to flashcards')),
+                  style: _dueTotal > 0
+                      ? expressiveTonalButton(context)
+                      : expressivePrimaryButton(context, height: 60),
                 ),
-                const SizedBox(height: 10),
-              ],
-              FilledButton.icon(
-                onPressed: () {
-                  _resetMotion();
-                  setState(() => _phase = _Phase.list);
-                  _loadSets();
-                },
-                icon: const Icon(Icons.style_rounded),
-                label: Text(context.l10n.t('Back to flashcards')),
-                style: _dueTotal > 0
-                    ? expressiveTonalButton(context)
-                    : expressivePrimaryButton(context, height: 60),
-              ),
-            ] else ...[
-              if (_missed > 0) ...[
+              ] else ...[
+                if (_missed > 0) ...[
+                  FilledButton.icon(
+                    onPressed: () => _startSession(ids: List.of(_missedIds)),
+                    icon: const Icon(Icons.replay_rounded, size: 26),
+                    label: Text(
+                      context.l10n.t('Practice {count} missed', {
+                        'count': _missed,
+                      }),
+                    ),
+                    style: expressivePrimaryButton(context, height: 60),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 FilledButton.icon(
-                  onPressed: () => _startSession(ids: List.of(_missedIds)),
-                  icon: const Icon(Icons.replay_rounded, size: 26),
-                  label: Text(
-                    context.l10n.t('Practice {count} missed', {
-                      'count': _missed,
-                    }),
-                  ),
-                  style: expressivePrimaryButton(context, height: 60),
+                  onPressed: () => _startSession(),
+                  icon: const Icon(Icons.style_rounded),
+                  label: Text(context.l10n.t('Study all again')),
+                  style: expressiveTonalButton(context),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 4),
+                TextButton(
+                  onPressed: _back,
+                  child: Text(
+                    context.l10n.t('Back to set'),
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
               ],
-              FilledButton.icon(
-                onPressed: () => _startSession(),
-                icon: const Icon(Icons.style_rounded),
-                label: Text(context.l10n.t('Study all again')),
-                style: expressiveTonalButton(context),
-              ),
-              const SizedBox(height: 4),
-              TextButton(
-                onPressed: _back,
-                child: Text(
-                  context.l10n.t('Back to set'),
-                  style: TextStyle(
-                    color: scheme.primary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
             ],
-          ],
+          ),
         ),
       ),
     );

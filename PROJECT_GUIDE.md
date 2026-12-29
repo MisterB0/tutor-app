@@ -153,6 +153,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | `lib/path/path_order.dart` | Applies the model's order, nudged by known words of the goal, and works without a model. Basics and started units stay first. | Pure Dart. |
 | `lib/study/spoken_match.dart` | Compares what the phone understood with the target text by sound: right, almost right with the slips marked, or different. | Pure Dart, tested in `test/spoken_match_test.dart`. |
 | `lib/widgets/tight_space.dart` | Tells pages that only a strip is left beside a sideways keyboard, so they show little more than the text field. | Set in `app_shell.dart`, tested in `test/tight_space_test.dart`. |
+| `lib/widgets/edge_bleed.dart` | Pages are laid out in the safe area; this lets their scrolled content and backgrounds run on under the system bars. | Insets set in `app_shell.dart`, tested in `test/edge_bleed_test.dart`. |
 
 ---
 
