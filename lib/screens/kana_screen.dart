@@ -10,6 +10,7 @@ import '../kana/kana_session.dart';
 import '../kana/kana_strokes.dart';
 import '../study/learning_language.dart';
 import '../l10n/app_localizations.dart';
+import '../study/progress.dart';
 import '../study/spaced_repetition.dart';
 import '../theme/app_theme.dart';
 import '../util/answer_sound.dart';
@@ -21,6 +22,7 @@ import '../widgets/expressive_progress.dart';
 import '../widgets/page_morph.dart';
 import '../widgets/quiz_widgets.dart';
 import '../widgets/stroke_canvas.dart';
+import '../widgets/xp_earned_card.dart';
 
 enum _KanaScreenMode {
   overview,
@@ -1454,6 +1456,7 @@ class _KanaScreenState extends State<KanaScreen> {
               ),
             ),
             const SizedBox(height: 20),
+            XpEarnedCard(store: widget.store, earned: Xp.kana),
             StaggeredEntrance(
               index: 3,
               child: IntrinsicHeight(
@@ -2119,6 +2122,7 @@ class _KanaScreenState extends State<KanaScreen> {
               ),
             ),
             const SizedBox(height: 28),
+            XpEarnedCard(store: widget.store, earned: Xp.kana),
             if (widget.onNextLesson != null) ...[
               _nextLessonButton(),
               const SizedBox(height: 12),

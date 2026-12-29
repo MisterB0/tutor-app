@@ -25,10 +25,12 @@ import '../widgets/feedback_bar.dart';
 import '../widgets/page_morph.dart';
 import '../widgets/practice_frame.dart';
 import '../path/furigana.dart';
+import '../study/progress.dart';
 import '../widgets/japanese_text.dart';
 import '../widgets/quiz_widgets.dart';
 import '../widgets/speak_back_button.dart';
 import '../widgets/result_view.dart';
+import '../widgets/xp_earned_card.dart';
 
 class LessonScreen extends StatefulWidget {
   const LessonScreen({
@@ -1732,6 +1734,11 @@ class _LessonScreenState extends State<LessonScreen> {
           title: context.l10n.t('Lesson Complete'),
           subtitle: _activeNode.title,
           stars: _stars,
+          highlight: XpEarnedCard(
+            store: widget.store,
+            earned: Xp.lesson,
+            aiExercises: _exercises.where(_isGenerated).length,
+          ),
           metrics: [
             ResultMetric(
               icon: Icons.timer_outlined,

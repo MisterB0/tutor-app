@@ -33,6 +33,7 @@ class ResultView extends StatelessWidget {
     this.stars = 0,
     this.scorePercentage,
     this.metrics = const [],
+    this.highlight,
     this.extra,
     this.secondaryActionLabel,
     this.onSecondaryAction,
@@ -44,6 +45,9 @@ class ResultView extends StatelessWidget {
 
   /// Star score (0 to 3). If > 0, renders a star rating row.
   final int stars;
+
+  /// Shown large above the metrics. Brings its own space below.
+  final Widget? highlight;
 
   /// Optional percentage score (0 to 100).
   final double? scorePercentage;
@@ -158,6 +162,8 @@ class ResultView extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: ExpressiveMetrics.spacingXXL),
+
+            ?highlight,
 
             // Index 2: Metrics Grid / Row
             if (metrics.isNotEmpty)
