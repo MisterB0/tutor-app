@@ -525,6 +525,7 @@ class _StrokeCanvasWriterPainter extends CustomPainter {
     if (end == null) return;
     final paint = Paint()
       // The theme colour; the hinted stroke under it is a pale tint of it.
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8
       ..strokeCap = StrokeCap.round

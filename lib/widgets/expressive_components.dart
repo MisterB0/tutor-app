@@ -16,8 +16,9 @@ ButtonStyle expressivePrimaryButton(
   return FilledButton.styleFrom(
     backgroundColor: scheme.primary,
     foregroundColor: scheme.onPrimary,
-    disabledBackgroundColor: scheme.primary.withValues(alpha: 0.22),
-    disabledForegroundColor: scheme.onPrimary.withValues(alpha: 0.8),
+    // Pale, but the label can still be read on it.
+    disabledBackgroundColor: scheme.onSurface.withValues(alpha: 0.12),
+    disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.65),
     minimumSize: Size.fromHeight(height),
     textStyle: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w800),
   ).copyWith(

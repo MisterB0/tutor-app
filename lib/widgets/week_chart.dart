@@ -72,24 +72,34 @@ class WeekChart extends StatelessWidget {
                               curve: curve,
                               height: height.clamp(0.0, _plot - 22),
                               decoration: BoxDecoration(
-                                // Filled once the goal is met.
-                                gradient: day.xp >= goal
+                                // Full colour once the goal is met, paler on
+                                // the way there. Only an empty day is blank.
+                                gradient: day.xp > 0
                                     ? LinearGradient(
                                         begin: Alignment.topCenter,
                                         end: Alignment.bottomCenter,
                                         colors: [
-                                          context.x.accent,
-                                          scheme.primary,
+                                          for (final color in [
+                                            context.x.accent,
+                                            scheme.primary,
+                                          ])
+                                            day.xp >= goal
+                                                ? color
+                                                : Color.lerp(
+                                                    scheme.primaryContainer,
+                                                    color,
+                                                    0.55,
+                                                  )!,
                                         ],
                                       )
                                     : null,
-                                color: day.xp >= goal ? null : scheme.surface,
+                                color: day.xp > 0 ? null : scheme.surface,
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: [
-                                  if (i == days.length - 1)
+                                  if (i == days.length - 1 && day.xp > 0)
                                     BoxShadow(
                                       color: context.x.accent.withValues(
-                                        alpha: 0.7,
+                                        alpha: day.xp >= goal ? 0.7 : 0.35,
                                       ),
                                       blurRadius: 16,
                                     ),

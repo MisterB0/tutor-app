@@ -961,7 +961,10 @@ class _LessonScreenState extends State<LessonScreen> {
     PathMatchExercise exercise,
     List<PathMatchPair> pairs,
   ) {
-    const row = 96.0;
+    // Taller tiles for larger text.
+    final row =
+        96.0 *
+        (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
     const gap = ExpressiveMetrics.spacingM;
     const overlap = 28.0;
     return LayoutBuilder(

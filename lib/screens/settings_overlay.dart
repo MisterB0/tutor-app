@@ -912,8 +912,8 @@ class _AppearanceSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
-    return Container(
-      height: 30,
+    final selector = Container(
+      constraints: const BoxConstraints(minHeight: 30),
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
@@ -968,6 +968,11 @@ class _AppearanceSelector extends StatelessWidget {
             ),
         ],
       ),
+    );
+    // Three labels side by side: beyond this size they would not fit.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: selector,
     );
   }
 }
@@ -1071,7 +1076,13 @@ class _ThemeStripState extends State<_ThemeStrip> {
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  // The tiles have a fixed size; their names are also read out loud.
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.2,
+    child: _strip(context),
+  );
+
+  Widget _strip(BuildContext context) => SingleChildScrollView(
     controller: _controller,
     scrollDirection: Axis.horizontal,
     child: Row(

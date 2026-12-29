@@ -75,7 +75,7 @@ class _MenuScreenState extends State<MenuScreen> {
     final scheme = context.scheme;
     final l10n = context.l10n;
     final openChats = onOpenChats ?? () {};
-    return Stack(
+    final page = Stack(
       fit: StackFit.expand,
       children: [
         PageTitleBar(
@@ -319,6 +319,8 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
       ],
     );
+    // Every row has its fixed place, which larger text would leave.
+    return MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: page);
   }
 }
 
@@ -349,8 +351,9 @@ class _MenuAction extends StatelessWidget {
     return Positioned(
       left: 21,
       right: trailing == null ? null : AppTopBar.sideInset,
-      top: top,
-      height: 29,
+      // The whole step between two rows, so large text has room.
+      top: top - 4.5,
+      height: 38,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {

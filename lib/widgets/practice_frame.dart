@@ -107,6 +107,14 @@ class PracticeFrame extends StatelessWidget {
                                 height: 14,
                               ),
                             ),
+                            // Without a second line the chips move up here.
+                            if (_isShort(context) && headerChips != null)
+                              for (final chip in headerChips!) ...[
+                                const SizedBox(
+                                  width: ExpressiveMetrics.spacingS,
+                                ),
+                                chip,
+                              ],
                             // Romaji toggle on the right
                             if (showRomaji != null &&
                                 onRomajiToggle != null) ...[
