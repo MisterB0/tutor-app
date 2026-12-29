@@ -820,7 +820,10 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   Future<void> _planPathOrder() async {
     final store = _store;
     final written = _writtenCurriculum;
-    if (store == null || written == null) return;
+    // The start chat orders the path itself and must not be interrupted: two
+    // requests taking the model from each other restart its answer for ever.
+    // Closing the chat calls this again.
+    if (store == null || written == null || _activeTool == 'Placement') return;
     if (_planningPath) {
       _planPathAgain = true;
       return;
@@ -834,12 +837,13 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       if (goal.isEmpty && interests.isEmpty && notes.isEmpty) return;
       if (await store.getSetting('path_order_for') == asked) return;
       await _startupLoad.future;
-      if (_availableModelIds.isEmpty) return;
+      if (_availableModelIds.isEmpty || _activeTool == 'Placement') return;
       await _coordinator.runForChat(_waitForModelReady);
       String? reply;
       // A lesson being written or the chat may hold the model: wait for it
       // instead of losing the request until the next start.
       for (var tries = 0; tries < 60 && reply == null; tries++) {
+        if (_activeTool == 'Placement') return;
         await _coordinator.yieldToChat();
         final model = _loadedModelId;
         if (model == null || !mounted || !_inForeground) return;
