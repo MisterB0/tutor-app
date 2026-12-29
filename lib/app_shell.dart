@@ -25,7 +25,7 @@ import 'chat/chat_message.dart';
 import 'chat/prompt_context.dart';
 import 'chat/streaming_text_controller.dart';
 import 'data/attachment_picker.dart';
-import 'data/backup.dart';
+import 'data/backup_archive.dart';
 import 'data/backup_files.dart';
 import 'data/local_learning_store.dart';
 import 'data/network_status.dart';
@@ -1563,17 +1563,23 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   Future<void> _backUp() async {
     final store = _store;
     if (store == null) return;
+    File? file;
     try {
-      final backup = await store.createBackup();
+      final (backup, pictures) = await store.createBackup();
       final day = backup.createdAt.toIso8601String().substring(0, 10);
+      file = File('${Directory.systemTemp.path}/tutor-backup.json');
+      await BackupArchive.write(file, backup, pictures);
       final saved = await const BackupFiles().save(
         'tutor-backup-$day.json',
-        backup.encode(),
+        file,
       );
       if (saved && mounted) _showMessage(context.l10n.t('Backup saved.'));
     } catch (error) {
       Haptics.warning();
       _showProblem('Could not back up your data: {error}', error);
+    } finally {
+      // It holds the chats: no second copy stays behind.
+      if (file != null && await file.exists()) await file.delete();
     }
   }
 
@@ -1581,13 +1587,24 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     final store = _store;
     if (store == null) return;
     const files = BackupFiles();
+    File? file;
     try {
-      final text = await files.open();
-      if (text == null || !mounted) return;
-      final backup = Backup.decode(text, maxSchema: store.schemaVersion);
+      file = await files.open();
+      if (file == null || !mounted) return;
+      final source = file;
+      final backup = await BackupArchive.read(
+        source,
+        maxSchema: store.schemaVersion,
+      );
       if (!await _confirmRestore(backup.createdAt)) return;
       _stopGeneration();
-      await _withoutLessonJobs(() => store.restoreBackup(backup));
+      await _withoutLessonJobs(
+        () => store.restoreBackup(
+          backup,
+          pictures: BackupArchive.pictures(source),
+        ),
+      );
+      await source.delete();
       await files.restartApp();
     } on FormatException catch (error) {
       Haptics.warning();
@@ -1595,6 +1612,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     } catch (error) {
       Haptics.warning();
       _showProblem('Could not restore your data: {error}', error);
+    } finally {
+      if (file != null && await file.exists()) await file.delete();
     }
   }
 

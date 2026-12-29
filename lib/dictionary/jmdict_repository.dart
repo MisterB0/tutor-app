@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:xml/xml.dart';
 import 'package:xml/xml_events.dart';
 
 import '../data/local_learning_store.dart';
 import '../study/learning_language.dart';
+
+typedef _DictionarySource = ({Uri uri, bool japanese});
 
 class JmDictRepository {
   JmDictRepository(this._store);
@@ -31,15 +35,81 @@ class JmDictRepository {
       throw StateError('The dictionary is already being imported.');
     }
     _isImporting = true;
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 25);
     var imported = 0;
-    var batch = <Map<String, Object?>>[];
     try {
       final language = LearningLanguage.current;
-      final request = await client.getUrl(
-        language.isJapanese ? sourceUri : packedUri(language.code),
-      );
+      await for (final batch in _batches((
+        uri: language.isJapanese ? sourceUri : packedUri(language.code),
+        japanese: language.isJapanese,
+      ))) {
+        // Only now, so a failed download leaves the old dictionary alone.
+        if (imported == 0) await _store.beginDictionaryImport();
+        await _store.addDictionaryBatch(batch);
+        imported += batch.length;
+        onProgress?.call(imported);
+      }
+      if (imported == 0) {
+        throw const FormatException(
+          'The dictionary download contained no entries.',
+        );
+      }
+      await _store.finishDictionaryImport(imported);
+      return imported;
+    } catch (_) {
+      await _store.cancelDictionaryImport();
+      rethrow;
+    } finally {
+      _isImporting = false;
+    }
+  }
+
+  /// Entries per write. Small, so the writes in between stay unnoticed.
+  static const int _batchSize = 100;
+
+  /// Downloads and reads the dictionary in an isolate of its own: the XML has
+  /// over 200,000 entries, which would make the app stutter for a minute. The
+  /// isolate waits until a batch is stored before it sends the next one.
+  static Stream<List<Map<String, Object?>>> _batches(
+    _DictionarySource source,
+  ) async* {
+    final port = ReceivePort();
+    final isolate = await Isolate.spawn(
+      _readDictionary,
+      (source, port.sendPort),
+      onExit: port.sendPort,
+    );
+    SendPort? next;
+    try {
+      await for (final message in port) {
+        switch (message) {
+          case final SendPort ready:
+            next = ready;
+          case final List<Map<String, Object?>> batch:
+            yield batch;
+            next!.send(null);
+          case (final Object error,):
+            throw error;
+          case null: // the isolate is done
+            return;
+        }
+      }
+    } finally {
+      port.close();
+      isolate.kill(priority: Isolate.immediate);
+    }
+  }
+
+  static Future<void> _readDictionary(
+    (_DictionarySource, SendPort) arguments,
+  ) async {
+    final (source, output) = arguments;
+    final stored = ReceivePort();
+    output.send(stored.sendPort);
+    final turns = StreamIterator(stored);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 25);
+    try {
+      final request = await client.getUrl(source.uri);
       request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
       final response = await request.close();
       if (response.statusCode != HttpStatus.ok) {
@@ -47,46 +117,56 @@ class JmDictRepository {
           'The dictionary download returned HTTP ${response.statusCode}.',
         );
       }
-
-      await _store.beginDictionaryImport();
-      final text = response.transform(gzip.decoder).transform(utf8.decoder);
-      final entries = language.isJapanese
-          ? text
-                .toXmlEvents()
-                .normalizeEvents()
-                .selectSubtreeEvents((event) => event.name == 'entry')
-                .toXmlNodes()
-                .expand((nodes) => nodes)
-                .map((node) => node is XmlElement ? _parseEntry(node) : null)
-          : text
-                .transform(const LineSplitter())
-                .map((line) => packedEntry(line, imported));
-
-      await for (final entry in entries) {
-        if (entry == null) continue;
+      var batch = <Map<String, Object?>>[];
+      await for (final entry in readEntries(
+        response,
+        japanese: source.japanese,
+      )) {
         batch.add(entry);
-        imported++;
-        if (batch.length >= 400) {
-          await _store.addDictionaryBatch(batch);
-          batch = <Map<String, Object?>>[];
-          onProgress?.call(imported);
-        }
+        if (batch.length < _batchSize) continue;
+        output.send(batch);
+        batch = [];
+        await turns.moveNext();
       }
-      if (batch.isNotEmpty) await _store.addDictionaryBatch(batch);
-      if (imported == 0) {
-        throw const FormatException(
-          'The dictionary download contained no entries.',
-        );
+      if (batch.isNotEmpty) {
+        output.send(batch);
+        await turns.moveNext();
       }
-      await _store.finishDictionaryImport(imported);
-      onProgress?.call(imported);
-      return imported;
-    } catch (_) {
-      await _store.cancelDictionaryImport();
-      rethrow;
+    } on IOException catch (error) {
+      output.send((HttpException('$error'),));
+    } catch (error) {
+      output.send((FormatException('$error'),));
     } finally {
       client.close(force: true);
-      _isImporting = false;
+      stored.close();
+    }
+  }
+
+  /// The entries of a gzipped dictionary, JMdict's XML or a packed one.
+  static Stream<Map<String, Object?>> readEntries(
+    Stream<List<int>> data, {
+    required bool japanese,
+  }) async* {
+    final text = data.transform(gzip.decoder).transform(utf8.decoder);
+    if (japanese) {
+      final nodes = text
+          .toXmlEvents()
+          .normalizeEvents()
+          .selectSubtreeEvents((event) => event.name == 'entry')
+          .toXmlNodes()
+          .expand((nodes) => nodes);
+      await for (final node in nodes) {
+        if (node is! XmlElement) continue;
+        if (_parseEntry(node) case final entry?) yield entry;
+      }
+      return;
+    }
+    var number = 0;
+    await for (final line in text.transform(const LineSplitter())) {
+      if (packedEntry(line, number) case final entry?) {
+        number++;
+        yield entry;
+      }
     }
   }
 
@@ -134,7 +214,7 @@ class JmDictRepository {
     };
   }
 
-  Map<String, Object?>? _parseEntry(XmlElement entry) {
+  static Map<String, Object?>? _parseEntry(XmlElement entry) {
     final id = entry.getElement('ent_seq')?.innerText.trim();
     if (id == null || id.isEmpty) return null;
     final kanji = entry

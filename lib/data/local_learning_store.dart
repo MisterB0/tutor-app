@@ -945,9 +945,25 @@ class LocalLearningStore {
     );
   }
 
-  /// Removes a chat and its messages. Flashcard and quiz sets stay available;
-  /// their `conversation_id` is cleared by the schema.
+  /// Removes a chat, its messages and their pictures. Flashcard and quiz sets
+  /// stay available; their `conversation_id` is cleared by the schema.
   Future<void> deleteConversation(String id) async {
+    Set<String> picturesIn(List<Map<String, Object?>> rows) => {
+      for (final row in rows)
+        for (final picture in ChatAttachment.listFromJson(
+          row['attachments_json'],
+        ))
+          picture.path,
+    };
+    final folder = await _attachmentFolder();
+    final gone = picturesIn(
+      await _db.query(
+        'messages',
+        columns: ['attachments_json'],
+        where: 'conversation_id = ? AND attachments_json IS NOT NULL',
+        whereArgs: [id],
+      ),
+    );
     await _db.transaction((txn) async {
       await txn.delete(
         'messages',
@@ -956,6 +972,22 @@ class LocalLearningStore {
       );
       await txn.delete('conversations', where: 'id = ?', whereArgs: [id]);
     });
+    if (gone.isEmpty) return;
+    final kept = picturesIn(
+      await _db.query(
+        'messages',
+        columns: ['attachments_json'],
+        where: 'attachments_json IS NOT NULL',
+      ),
+    );
+    for (final path in gone.difference(kept)) {
+      if (!p.equals(p.dirname(path), folder)) continue;
+      try {
+        await File(path).delete();
+      } on FileSystemException {
+        // Already gone.
+      }
+    }
   }
 
   Future<void> resetPathMode() async {
@@ -1383,9 +1415,9 @@ class LocalLearningStore {
         .toList();
   }
 
-  /// Everything the learner made, as one backup.
-  Future<Backup> createBackup() async {
-    final files = <String, String>{};
+  /// Everything the learner made, as one backup, and the attached pictures.
+  Future<(Backup, List<File>)> createBackup() async {
+    final pictures = <String>{};
     final folder = await _attachmentFolder();
     Future<Map<String, List<Map<String, Object?>>>> read(Database db) async {
       final tables = <String, List<Map<String, Object?>>>{};
@@ -1402,11 +1434,8 @@ class LocalLearningStore {
         for (final picture in ChatAttachment.listFromJson(
           row['attachments_json'],
         )) {
-          final file = File(picture.path);
-          if (p.equals(file.parent.path, folder) && await file.exists()) {
-            files[p.basename(file.path)] = base64Encode(
-              await file.readAsBytes(),
-            );
+          if (p.equals(p.dirname(picture.path), folder)) {
+            pictures.add(picture.path);
           }
         }
       }
@@ -1423,12 +1452,14 @@ class LocalLearningStore {
         (db) async => languages[language.code] = await read(db),
       );
     }
-    return Backup(
-      schema: _schemaVersion,
-      createdAt: DateTime.now(),
-      tables: tables,
-      languages: languages,
-      files: files,
+    return (
+      Backup(
+        schema: _schemaVersion,
+        createdAt: DateTime.now(),
+        tables: tables,
+        languages: languages,
+      ),
+      [for (final path in pictures) File(path)],
     );
   }
 
@@ -1456,11 +1487,17 @@ class LocalLearningStore {
   /// Replaces the learner's data with [backup]. All rows of a language or none:
   /// a broken backup leaves that database as it was. A language the backup does
   /// not know keeps its data.
-  Future<void> restoreBackup(Backup backup) async {
+  Future<void> restoreBackup(
+    Backup backup, {
+    Stream<(String, List<int>)> pictures = const Stream.empty(),
+  }) async {
     final folder = await _attachmentFolder();
     await Directory(folder).create(recursive: true);
     for (final MapEntry(:key, :value) in backup.files.entries) {
       await File(p.join(folder, key)).writeAsBytes(base64Decode(value));
+    }
+    await for (final (name, bytes) in pictures) {
+      await File(p.join(folder, name)).writeAsBytes(bytes);
     }
     await _restoreTables(_main, backup.tables, folder);
     for (final language in LearningLanguage.values) {

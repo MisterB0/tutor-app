@@ -68,7 +68,7 @@ class MainActivity : FlutterActivity() {
     private val OPEN_FILE_REQUEST = 844
     private val speech by lazy { SpeechInput(this) }
     private var pendingFileResult: MethodChannel.Result? = null
-    private var pendingFileText: String? = null
+    private var pendingFilePath: String? = null
     private var pendingPickResult: MethodChannel.Result? = null
     private var pendingLogResult: MethodChannel.Result? = null
     private var downloadSink: EventChannel.EventSink? = null
@@ -431,7 +431,7 @@ class MainActivity : FlutterActivity() {
                     }
                     "saveFile" -> saveFile(
                         call.argument<String>("name").orEmpty(),
-                        call.argument<String>("text").orEmpty(),
+                        call.argument<String>("path").orEmpty(),
                         result,
                     )
                     "openFile" -> openFile(result)
@@ -655,13 +655,13 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Writes [text] to a file the learner places with the system dialog. */
-    private fun saveFile(name: String, text: String, result: MethodChannel.Result) {
+    private fun saveFile(name: String, path: String, result: MethodChannel.Result) {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
             putExtra(Intent.EXTRA_TITLE, name)
         }
-        startFileDialog(intent, SAVE_FILE_REQUEST, text, result)
+        startFileDialog(intent, SAVE_FILE_REQUEST, path, result)
     }
 
     private fun openFile(result: MethodChannel.Result) {
@@ -673,13 +673,13 @@ class MainActivity : FlutterActivity() {
         startFileDialog(intent, OPEN_FILE_REQUEST, null, result)
     }
 
-    private fun startFileDialog(intent: Intent, request: Int, text: String?, result: MethodChannel.Result) {
+    private fun startFileDialog(intent: Intent, request: Int, path: String?, result: MethodChannel.Result) {
         if (pendingFileResult != null) {
             result.error("picker_busy", "A file dialog is already open.", null)
             return
         }
         pendingFileResult = result
-        pendingFileText = text
+        pendingFilePath = path
         try {
             startActivityForResult(intent, request)
         } catch (error: Throwable) {
@@ -690,9 +690,9 @@ class MainActivity : FlutterActivity() {
 
     private fun finishFileDialog(request: Int, uri: Uri?) {
         val pending = pendingFileResult ?: return
-        val text = pendingFileText
+        val path = pendingFilePath
         pendingFileResult = null
-        pendingFileText = null
+        pendingFilePath = null
         val saving = request == SAVE_FILE_REQUEST
         if (uri == null) {
             pending.success(if (saving) false else null)
@@ -702,10 +702,13 @@ class MainActivity : FlutterActivity() {
             val done = runCatching<Any> {
                 if (saving) {
                     // "wt" truncates a file that is being overwritten.
-                    contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.orEmpty().toByteArray()) }
+                    contentResolver.openOutputStream(uri, "wt")!!.use { out -> File(path.orEmpty()).inputStream().use { it.copyTo(out) } }
                     true
                 } else {
-                    contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+                    // A copy, because a backup with many pictures is too large to pass on.
+                    val copy = File(cacheDir, "restore.json")
+                    contentResolver.openInputStream(uri)!!.use { input -> copy.outputStream().use { input.copyTo(it) } }
+                    copy.absolutePath
                 }
             }
             runOnUiThread {
