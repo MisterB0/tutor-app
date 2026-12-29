@@ -18,10 +18,10 @@ void main() {
     final korean = Curriculum.parse(
       File('assets/path/curriculum_ko.json').readAsStringSync(),
     );
-    final ids = [for (final unit in orderForGoal(korean, 'travel').units) unit.id];
-    expect(ids.take(6), [
-      'ko1', 'ko2', 'ko7', 'ko13', 'ko14', 'ko3',
-    ]);
+    final ids = [
+      for (final unit in orderForGoal(korean, 'travel').units) unit.id,
+    ];
+    expect(ids.take(6), ['ko1', 'ko2', 'ko7', 'ko13', 'ko14', 'ko3']);
     final ill = [
       for (final unit in orderForGoal(korean, 'my doctor').units) unit.id,
     ];
@@ -42,19 +42,27 @@ void main() {
     expect(ids.take(6), [...basics, 'u6', 'u8']);
   });
 
-  test('the model picks count with the goal and cannot move the basics', () {
-    final picks = PathPlanner.parse(
-      'Sure: {"first":["u14","u9","u1","nonsense","u6","u9"]}',
+  test('the model orders every unit, the goal only nudges', () {
+    final later = [for (final unit in curriculum.units.skip(4)) unit.id];
+    List<String>? parse(List<String> order) => PathPlanner.parse(
+      'Sure: {"order":["${order.join('","')}"]}',
       curriculum,
-    )!;
-    expect(picks, ['u14', 'u9', 'u6']);
-    List<String> ids(String goal) => [
-      for (final unit in orderForGoal(curriculum, goal, picks).units) unit.id,
+    );
+    List<String> ids(String goal, List<String> plan) => [
+      for (final unit in orderForGoal(curriculum, goal, plan).units) unit.id,
     ];
-    expect(ids('').take(7), [...basics, 'u14', 'u9', 'u6']);
-    // A pick that is only the list copied cannot bury what the goal asks for.
-    expect(ids('travel').skip(4).take(3), contains('u8'));
-    expect(ids('travel').toSet().length, curriculum.units.length);
+    final reversed = later.reversed.toList();
+    // Any two units can swap, such as the ninth and the tenth.
+    expect(ids('', parse(reversed)!), [...basics, ...reversed]);
+    // Made up, basic and repeated ids are dropped, missing ones follow.
+    final some = parse(['u14', 'u9', 'u1', 'nonsense', 'u6', 'u9'])!;
+    expect(some, ['u14', 'u9', 'u6']);
+    expect(ids('', some).take(8), [...basics, 'u14', 'u9', 'u6', 'u5']);
+    expect(ids('', some).toSet().length, curriculum.units.length);
+    // A forgotten unit that the goal clearly needs still comes early.
+    expect(ids('travel', some).skip(4).take(4), contains('u15'));
+    // A copy of the list is no order.
+    expect(parse(later), isNull);
     expect(PathPlanner.parse('no idea', curriculum), isNull);
   });
 
@@ -65,9 +73,10 @@ void main() {
       ...ids,
       ...written.where((id) => !ids.contains(id)),
     ];
-    expect(order('travel to Japan'), first(
-      ['u8', 'u15', 'u16', 'u5', 'u17', 'u6', 'u11'],
-    ));
+    expect(
+      order('travel to Japan'),
+      first(['u8', 'u15', 'u16', 'u5', 'u17', 'u6', 'u11']),
+    );
     expect(order('food'), first(['u6', 'u5']));
     expect(order('Ich will Anime verstehen'), first(['u7', 'u13', 'u10']));
     expect(order('my family'), first(['u9']));

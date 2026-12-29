@@ -55,7 +55,7 @@ void main() {
         'What do you know?',
         'And?',
         '{"goal":"travel to Japan","interests":["travel"]}',
-        '{"first":["u15","u16"]}',
+        '{"order":["u15","u16"]}',
       ]);
     final interview = PlacementInterview(
       curriculum: curriculum,
@@ -111,23 +111,26 @@ void main() {
         expect(known.startUnit.order, 6);
       });
 
-      test('the ${learning.englishName} chat asks about that language', () async {
-        final tutor = _FakeTutor();
-        final interview = PlacementInterview(
-          curriculum: course,
-          language: 'English',
-          learning: learning,
-          ask: tutor.ask,
-        );
-        await interview.start();
-        await interview.answer('travel');
-        expect(tutor.prompts.first, contains(learning.englishName));
-        for (final text in [...tutor.prompts, ...tutor.systemPrompts]) {
-          expect(text, isNot(contains('Japanese')));
-          expect(text, isNot(contains('hiragana')));
-        }
-        interview.dispose();
-      });
+      test(
+        'the ${learning.englishName} chat asks about that language',
+        () async {
+          final tutor = _FakeTutor();
+          final interview = PlacementInterview(
+            curriculum: course,
+            language: 'English',
+            learning: learning,
+            ask: tutor.ask,
+          );
+          await interview.start();
+          await interview.answer('travel');
+          expect(tutor.prompts.first, contains(learning.englishName));
+          for (final text in [...tutor.prompts, ...tutor.systemPrompts]) {
+            expect(text, isNot(contains('Japanese')));
+            expect(text, isNot(contains('hiragana')));
+          }
+          interview.dispose();
+        },
+      );
     }
   });
 
@@ -145,12 +148,22 @@ void main() {
       );
       expect(start({'hiragana': 'some', 'known_words': words}), 'u1');
       expect(start({'hiragana': 'all'}), 'u2');
-      expect(start({'hiragana': 'all', 'known_words': ['ねこ']}), 'u2');
+      expect(
+        start({
+          'hiragana': 'all',
+          'known_words': ['ねこ'],
+        }),
+        'u2',
+      );
       final one = {'hiragana': 'all', 'known_words': words.take(1).toList()};
       expect(start({...one, 'katakana': 'some'}), 'u4');
       expect(start({...one, 'katakana': 'all'}), 'u5');
       expect(
-        start({...one, 'katakana': 'all', 'known_words': [words[1]]}),
+        start({
+          ...one,
+          'katakana': 'all',
+          'known_words': [words[1]],
+        }),
         'u7',
       );
     });
@@ -162,21 +175,26 @@ void main() {
       List<String> ahead(
         PathCurriculum course,
         Map<String, dynamic> json, {
-        List<String> asked = const [],
+        Map<String, String> answers = const {},
         String said = '',
       }) => [
         for (final unit in unitsAhead(
           course,
-          PlacementInterview.resultFrom(course, json, asked: asked, said: said),
+          PlacementInterview.resultFrom(
+            course,
+            json,
+            answers: answers,
+            said: said,
+          ),
         ))
           unit.id,
       ];
       const trip = 'Ich will nach Korea reisen';
       // The summary forgot the trip, the learner's own words still have it.
-      expect(
-        ahead(korean, {'level': 'advanced'}, said: trip).take(2),
-        ['ko13', 'ko14'],
-      );
+      expect(ahead(korean, {'level': 'advanced'}, said: trip).take(2), [
+        'ko13',
+        'ko14',
+      ]);
       expect(ahead(korean, {'level': 'none'}, said: trip).take(3), [
         'ko1',
         'ko2',
@@ -184,8 +202,33 @@ void main() {
       ]);
       // A wrong answer limits the claim, but not back to the greetings.
       expect(
-        ahead(korean, {'level': 'advanced'}, asked: ['x']).first,
+        ahead(korean, {'level': 'advanced'}, answers: {'가족': 'Hund'}).first,
         'ko3',
+      );
+      // The model may name the word by its reading.
+      expect(
+        ahead(
+          korean,
+          {
+            'level': 'some',
+            'known_words': ['Gajok'],
+          },
+          answers: {'가족': 'Familie'},
+        ).first,
+        'ko6',
+      );
+      // Only the sound says nothing about the meaning, also not a wrong one.
+      const sound = {'가족': 'gajok'};
+      final heard = {
+        'known_words': ['gajok'],
+      };
+      expect(
+        ahead(korean, {...heard, 'level': 'some'}, answers: sound).first,
+        'ko3',
+      );
+      expect(
+        ahead(korean, {...heard, 'level': 'advanced'}, answers: sound).first,
+        'ko8',
       );
       expect(start({'level': 'advanced'}), 'u7');
       expect(start({'level': 'advanced', 'hiragana': 'some'}), 'u1');
@@ -209,7 +252,10 @@ void main() {
       for (final json in <Map<String, dynamic>>[
         {},
         {'hiragana': 3, 'known_words': 'わたし', 'interests': 'food', 'goal': 1},
-        {'hiragana': 'yes', 'known_words': [null, 7]},
+        {
+          'hiragana': 'yes',
+          'known_words': [null, 7],
+        },
       ]) {
         final result = resultFrom(json);
         expect(result.startUnit.id, 'u1');
@@ -267,7 +313,7 @@ void main() {
         expect(tutor.prompts.last, contains('Learner: answer $i'));
       }
       // The third question asks for the first check word.
-      expect(tutor.prompts[2], contains('the word わたし'));
+      expect(tutor.prompts[2], contains('word わたし means'));
       tutor.replies.add(jsonEncode({'hiragana': 'all'}));
       await interview.answer('last answer');
       expect(interview.phase, InterviewPhase.finished);

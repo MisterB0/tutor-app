@@ -33,7 +33,10 @@ const _topics = <(String, Map<String, int>)>[
     {'u8': 3, 'u15': 3, 'u16': 3, 'u5': 2, 'u17': 2, 'u6': 1, 'u11': 1},
   ),
   (r'food|eat|cook|restaurant|drink|essen|kochen', {'u6': 3, 'u5': 1}),
-  (r'shop|buy|cloth|fashion|einkauf|kaufen|kleidung|mode\b', {'u12': 3, 'u5': 3}),
+  (
+    r'shop|buy|cloth|fashion|einkauf|kaufen|kleidung|mode\b',
+    {'u12': 3, 'u5': 3},
+  ),
   (
     r'work|job|daily|friend|talk|convers|anime|manga|game|arbeit|alltag|freund',
     {'u7': 3, 'u10': 1},
@@ -85,13 +88,13 @@ PathCurriculum orderForGoal(
       score[id] = (score[id] ?? 0) + value;
     }
   }
-  // The model's picks count on top of the known words, so neither can undo the
-  // other: a unit both want comes first.
-  final picks = planned.take(5).toList();
-  for (final (index, id) in picks.indexed) {
-    score[id] = (score[id] ?? 0) + picks.length - index;
+  if (score.isEmpty && planned.isEmpty) return curriculum;
+  // The model's order leads. A known word moves its units up a few places, so
+  // that what the goal clearly asks for is not lost when the model misses it.
+  int place(PathUnit unit) {
+    final index = planned.indexOf(unit.id);
+    return (index < 0 ? planned.length : index) - (score[unit.id] ?? 0);
   }
-  if (score.isEmpty) return curriculum;
 
   int waiting(PathUnit unit) =>
       unit.nodes.any((node) => done.contains(node.id)) ? 0 : 1;
@@ -100,8 +103,8 @@ PathCurriculum orderForGoal(
     ..sort((a, b) {
       final byStart = waiting(a) - waiting(b);
       if (byStart != 0) return byStart;
-      final byScore = (score[b.id] ?? 0) - (score[a.id] ?? 0);
-      return byScore != 0 ? byScore : a.order - b.order;
+      final byPlace = place(a) - place(b);
+      return byPlace != 0 ? byPlace : a.order - b.order;
     });
   final units = [...curriculum.units.take(basics), ...later];
   return PathCurriculum(

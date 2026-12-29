@@ -34,27 +34,26 @@ abstract final class PathPlanner {
           '${unit.id}: ${unit.title} (${[for (final node in unit.nodes)
             if (node.isLesson) node.title].join(', ')})',
       '',
-      'Which $picks units does this learner need first for their reason? Most '
-          'urgent first.',
-      'JSON: {"first":["id","id"]}',
+      'Put all of these units in the best order for this learner. First what '
+          'they need soonest for their reason, last what helps them least. '
+          'The list above is not sorted for them. Use every id once.',
+      'JSON: {"order":["id","id"]}',
     ].join('\n');
   }
 
-  /// The model only picks the most urgent units. Sorting the whole list is too
-  /// much for a small model, which then just copies it.
-  static const int picks = 5;
-
-  /// The picked ids, most urgent first, or null when the reply is of no use.
+  /// The ids in the model's order, or null when the reply is of no use. Ids it
+  /// left out are placed by [orderForGoal].
   static List<String>? parse(String reply, PathCurriculum curriculum) {
-    final first = decodeJsonObject(reply)?['first'];
-    if (first is! List) return null;
-    final known = {
+    final order = decodeJsonObject(reply)?['order'];
+    if (order is! List) return null;
+    final known = [
       for (final unit in curriculum.units.skip(basicUnits(curriculum))) unit.id,
-    };
+    ];
     final ids = <String>{
-      for (final id in first)
+      for (final id in order)
         if (known.contains('$id'.trim())) '$id'.trim(),
-    };
-    return ids.isEmpty ? null : ids.take(picks).toList(growable: false);
+    }.toList(growable: false);
+    // The whole list as it was: a small model copied it instead of sorting.
+    return ids.isEmpty || ids.join() == known.join() ? null : ids;
   }
 }

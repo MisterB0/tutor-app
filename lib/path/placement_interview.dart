@@ -138,10 +138,10 @@ class PlacementInterview extends ChangeNotifier {
       final result = resultFrom(
         curriculum,
         json,
-        asked: [
+        answers: {
           for (final check in checksFor(curriculum))
-            if (_answerTo(check.word) != null) check.word.writing,
-        ],
+            check.word.writing: ?_answerTo(check.word),
+        },
         said: _said,
       );
       _result = result.withOrder(await _arrange(result));
@@ -186,24 +186,36 @@ class PlacementInterview extends ChangeNotifier {
   /// unknown counts as not known, so a bad summary starts too early rather than
   /// too late.
   ///
-  /// [asked] are the check words the learner was asked about, [said] is what
-  /// they wrote.
+  /// [answers] are the replies to the check words by word, [said] is what the
+  /// learner wrote otherwise.
   static PlacementResult resultFrom(
     PathCurriculum curriculum,
     Map<String, dynamic> json, {
-    List<String> asked = const [],
+    Map<String, String> answers = const {},
     String said = '',
   }) {
     final rawKnown = json['known_words'];
-    final known = {
+    final reported = {
       if (rawKnown is List)
-        for (final word in rawKnown) '$word'.trim(),
+        for (final word in rawKnown) '$word'.trim().toLowerCase(),
     };
     // Whoever knows a word of a later unit does not start in an earlier one.
     var vocabularyUpTo = 0;
-    for (final check in checksFor(curriculum)) {
-      if (known.contains(check.word.writing)) {
-        vocabularyUpTo = check.unit.order;
+    var anyWrong = false;
+    for (final (:unit, :word) in checksFor(curriculum)) {
+      final answer = answers[word.writing]?.trim().toLowerCase();
+      // Only how it sounds: they can read it, but whether they know the
+      // meaning stays open. That is neither right nor wrong.
+      if (word.reading != word.writing &&
+          answer == word.reading.toLowerCase()) {
+        continue;
+      }
+      // Small models also name the word by its reading.
+      if (reported.contains(word.writing.toLowerCase()) ||
+          reported.contains(word.reading.toLowerCase())) {
+        vocabularyUpTo = unit.order;
+      } else if (answer != null) {
+        anyWrong = true;
       }
     }
     String fact(String key) => '${json[key] ?? ''}'.trim().toLowerCase();
@@ -213,7 +225,7 @@ class PlacementInterview extends ChangeNotifier {
     // but nobody who knows the language is sent back to the greetings.
     final basics = basicUnits(curriculum);
     final claimed = switch (fact('level')) {
-      'advanced' when asked.every(known.contains) =>
+      'advanced' when !anyWrong =>
         Placement.selfOrder(
               PlacementLevel.advanced,
               Placement.hasKana(curriculum),
@@ -328,10 +340,10 @@ Facts: $_facts''';
     String ask(int index, String otherwise) {
       final check = checks.elementAtOrNull(index);
       if (check == null) return otherwise;
-      return 'If the learner knows no ${learning.englishName} yet, do not test '
-          'them. $otherwise '
-          'Otherwise ask what the word ${check.word.writing} means, without '
-          'giving away the meaning.';
+      return 'Ask what the ${learning.englishName} word ${check.word.writing} '
+          'means in $language, without giving away the meaning. Only if the '
+          'learner said they know no ${learning.englishName} at all, do not '
+          'test them. Then: $otherwise';
     }
 
     String judge(int index) {
@@ -339,7 +351,7 @@ Facts: $_facts''';
       if (check == null || _answerTo(check.word) == null) return '';
       return 'You just asked about ${check.word.writing}. It means '
           '"${check.word.meaning}". Say kindly whether the answer was right and '
-          'give the meaning. ';
+          'give the meaning. Repeating how it sounds is not the meaning. ';
     }
 
     return switch (answers) {
@@ -411,7 +423,7 @@ Summarise the learner as JSON with this structure:
 {${learning.isJapanese ? '"hiragana":"none|some|all","katakana":"none|some|all",' : ''}"level":"none|some|advanced","known_words":[],"goal":"","interests":[""],"difficulties":"","learning_style":""}
 
 ${learning.isJapanese ? '- "hiragana" and "katakana": "all" only if the learner said they can read it completely.\n' : ''}- "level": what the learner says about themselves. "none" if they are new, "some" if they learned for a while, "advanced" if they say they are already far along.
-- "known_words": the words from the check questions whose answer gives the right meaning. An answer like "no idea" is wrong. Empty if there are none.
+- "known_words": the words from the check questions whose answer gives the right meaning, copied exactly as written there. An answer like "no idea" or only the pronunciation is wrong. Empty if there are none.
 - "goal", "difficulties", "learning_style": a few English words from what the learner said, or "". The goal is why they learn, such as a trip.
 - "interests": up to 5 topics in English, one or two words each. Only what the learner said, not the examples of the tutor.''';
 

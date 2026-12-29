@@ -806,7 +806,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     }
     AppLog.path(
       'RESULT start=${result.startUnit.id} level=${result.level.storageValue} '
-      'test=${result.correct}/${result.total}\ngoal: ${result.goal}\n'
+      '${result.usedTest ? 'quick test=${result.correct}/${result.total}' : 'from the start chat'}\n'
+      'skipped as known: ${_writtenCurriculum!.units.where((unit) => unit.order < result.startUnit.order).map((unit) => unit.title).join(', ')}\ngoal: ${result.goal}\n'
       'said: ${result.said}\ninterests: ${result.interests.join(', ')}\n'
       'notes: ${result.notes}\n${_orderForLog()}',
     );
@@ -830,9 +831,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       (stored ?? '').split(',').where((id) => id.isNotEmpty).toList();
 
   String _orderForLog() =>
-      'sorted by: ${_pathUnitOrder.isEmpty ? 'keywords only' : 'model picks ${_pathUnitOrder.join(', ')} and keywords'}\n'
+      'sorted by: ${_pathUnitOrder.isEmpty ? 'keywords only' : 'model order ${_pathUnitOrder.join(', ')} and keywords'}\n'
       'goal used: ${_goalFor(_learnerProfile)}\n'
-      'path: ${_pathCurriculum?.units.map((unit) => '${unit.id} ${unit.title}').join(' > ')}';
+      'path, with skipped steps: ${_pathCurriculum?.units.map((unit) => '${unit.id} ${unit.title}').join(' > ')}';
 
   /// What was said in the start chat is about this language and newer than the
   /// profile, so an old goal there does not mix in.
@@ -901,7 +902,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       final order = PathPlanner.parse(reply, written);
       AppLog.path(
         'PLANNED LATER\ngoal: $goal\ninterests: ${interests.join(', ')}\n'
-        '--- reply\n$reply\n--- picks: ${order?.join(', ') ?? 'not usable'}',
+        '--- reply\n$reply\n--- order: ${order?.join(', ') ?? 'not usable'}',
       );
       if (order == null || !mounted) return;
       // Changed or reset while the model was thinking: the order is about the
@@ -951,9 +952,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       goal: goal,
       interests: interests,
       notes: notes,
-      // 'picks': orders from before the model only picked are asked again.
+      // 'all': orders from when the model only picked five are asked again.
       asked: [
-        'picks',
+        'all',
         goal,
         interests.join(','),
         notes,
