@@ -248,40 +248,125 @@ class _SpeakBackPanelState extends State<SpeakBackPanel> {
             onPressed: () => unawaited(_download()),
             child: Text(l10n.t('Download')),
           ),
-        const SizedBox(height: 28),
-        AnimatedContainer(
-          duration: duration,
-          curve: Curves.easeOutCubic,
-          width: 88,
-          height: 88,
-          decoration: BoxDecoration(
-            color: scheme.primary,
-            // A circle at rest, a squircle while the phone listens.
-            borderRadius: BorderRadius.circular(_listening ? 28 : 44),
-            boxShadow: [
-              for (final (color, offset) in [
-                (scheme.secondary, const Offset(-28, 0)),
-                (context.x.accent, const Offset(28, 0)),
-              ])
-                BoxShadow(
-                  color: color.withValues(alpha: _listening ? 0.9 : 0),
-                  offset: offset,
-                  blurRadius: 36,
-                  spreadRadius: 8,
+        const SizedBox(height: 44),
+        SizedBox.square(
+          dimension: 88,
+          child: Stack(
+            clipBehavior: Clip.none,
+            fit: StackFit.expand,
+            children: [
+              Positioned.fill(
+                left: -44,
+                top: -44,
+                right: -44,
+                bottom: -44,
+                child: _RecordingLight(active: _listening && !_checking),
+              ),
+              AnimatedContainer(
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  // A circle at rest, a squircle while the phone listens.
+                  borderRadius: BorderRadius.circular(_listening ? 28 : 44),
                 ),
+                child: IconButton(
+                  onPressed: _checking ? null : _tapped,
+                  tooltip: l10n.t(_listening ? 'Check' : 'Repeat it'),
+                  color: scheme.onPrimary,
+                  disabledColor: scheme.onPrimary,
+                  iconSize: 36,
+                  icon: Icon(
+                    _listening ? Icons.check_rounded : Icons.mic_rounded,
+                  ),
+                ),
+              ),
             ],
           ),
-          child: IconButton(
-            onPressed: _checking ? null : _tapped,
-            tooltip: l10n.t(_listening ? 'Check' : 'Repeat it'),
-            color: scheme.onPrimary,
-            disabledColor: scheme.onPrimary,
-            iconSize: 36,
-            icon: Icon(_listening ? Icons.check_rounded : Icons.mic_rounded),
-          ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 24),
       ],
     );
   }
+}
+
+/// Two colours that circle behind the microphone while it records. Plain
+/// gradients instead of blurred shadows, so turning them costs little.
+class _RecordingLight extends StatefulWidget {
+  const _RecordingLight({required this.active});
+
+  final bool active;
+
+  @override
+  State<_RecordingLight> createState() => _RecordingLightState();
+}
+
+class _RecordingLightState extends State<_RecordingLight>
+    with SingleTickerProviderStateMixin {
+  late final _turn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  );
+
+  void _sync() {
+    if (widget.active && !MediaQuery.disableAnimationsOf(context)) {
+      if (!_turn.isAnimating) _turn.repeat();
+    } else {
+      _turn.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_RecordingLight old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: AnimatedOpacity(
+      opacity: widget.active ? 1 : 0,
+      duration: const Duration(milliseconds: 400),
+      child: RepaintBoundary(
+        child: RotationTransition(
+          turns: _turn,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              for (final (color, side) in [
+                (context.scheme.secondary, -0.3),
+                (context.x.accent, 0.3),
+              ])
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment(side, 0),
+                      radius: 0.35,
+                      colors: [
+                        color,
+                        color.withValues(alpha: 0.75),
+                        color.withValues(alpha: 0),
+                      ],
+                      stops: const [0, 0.55, 1],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

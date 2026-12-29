@@ -32,6 +32,12 @@ No account and no cloud needed. Once the model is downloaded, you can learn offl
 | Gemma 4 E2B | about 2.5 GB | more devices |
 | Gemma 4 E4B | about 3.6 GB | best answers, needs a stronger phone |
 
+## What's new in 2.3
+
+- **Speaking exercises understand you better:** they now catch short words such as 저, compare by sound and count small slips as "almost right", with the part that was off marked in the word.
+- **Tap again when you are done** and your answer is checked right away. Colours circle around the microphone while it records, and it closes as soon as you leave.
+- **XP after every lesson:** the points count up, your daily goal fills and the card lights up. It also shows how many exercises the AI wrote for you.
+
 ## What's new in 2.2
 
 - **A path that fits your goal:** at the end of the start chat the AI puts the topics in order for you. Going on a trip? Hotel, airport and finding the way come first. Without a model, fixed rules do the sorting.
@@ -132,7 +138,7 @@ Tutor is now two apps in one. Next to the free chat there is a guided **learning
 - **Dictionary:** offline, downloaded once per language. Japanese uses JMdict (search with kanji, kana, romaji or English). Spanish and English are explained in German, Korean in English, from [Wiktionary](https://www.wiktionary.org) (CC BY-SA 4.0). Listen to words with the phone's voice and add them to a deck.
 - **Learner profile:** save your goal, level, grammar focus and common mistakes. The tutor uses these notes to tailor its answers.
 - **Kanji:** the trainer also teaches about 100 kanji of the first level, with stroke order and writing practice. Lessons and flashcards can show words in kanji with the reading above (漢字 switch). Stroke data from [KanjiVG](https://kanjivg.tagaini.net) (CC BY-SA 3.0).
-- **Say it back:** the microphone next to a new word or dialogue line listens once, with the phone's own offline recognition, and shows what it understood. Lessons on the path end with speaking too.
+- **Say it back:** the microphone next to a new word or dialogue line records once, turns it into text with the phone's own offline recognition, and shows whether it was right, almost right or something else. Lessons on the path end with speaking too.
 - **Four languages to learn:** Japanese, Korean, Spanish or English, chosen at the start or under Menu → More. Each keeps its own chats, cards, progress, path and dictionary. Kana and kanji belong to Japanese, Hangul to Korean.
 - **Your own cards:** make sets and add, change or delete single cards. Every speaker button has a slow one next to it.
 - **Streaks and XP:** calendar, levels, badges, a daily goal and reminders that fit the time of day.
