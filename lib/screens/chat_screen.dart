@@ -17,6 +17,7 @@ import '../theme/app_theme.dart';
 import '../theme/expressive_metrics.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/streaming_markdown_text.dart';
+import '../widgets/slow_hint.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
@@ -506,6 +507,7 @@ class _MessageView extends StatelessWidget {
           )
         else if (toolTitle != null)
           _ActivityRow(label: toolTitle, thinking: false, completedTool: true),
+        if (active && message.text.isEmpty) const SlowHint(),
         if (message.stream != null)
           Padding(
             padding: EdgeInsets.only(top: active || toolTitle != null ? 10 : 0),

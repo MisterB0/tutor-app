@@ -38,22 +38,23 @@ void main() {
       ).units)
         unit.id,
     ];
-    expect(ids.take(6), [...basics, 'u6', 'u14']);
+    // u8 is wanted by the goal and the pick, so it follows the started one.
+    expect(ids.take(6), [...basics, 'u6', 'u8']);
   });
 
-  test('the model decides the order but cannot move the basics', () {
-    final order = PathPlanner.parse(
-      'Sure: {"order":["u14","u9","u1","nonsense","u6","u9"]}',
+  test('the model picks count with the goal and cannot move the basics', () {
+    final picks = PathPlanner.parse(
+      'Sure: {"first":["u14","u9","u1","nonsense","u6","u9"]}',
       curriculum,
     )!;
-    expect(order, ['u14', 'u9', 'u6']);
-    final ids = [
-      for (final unit in orderForGoal(curriculum, 'travel', order).units) unit.id,
+    expect(picks, ['u14', 'u9', 'u6']);
+    List<String> ids(String goal) => [
+      for (final unit in orderForGoal(curriculum, goal, picks).units) unit.id,
     ];
-    expect(ids.take(7), [...basics, 'u14', 'u9', 'u6']);
-    // What it left out still follows the goal.
-    expect(ids[7], 'u8');
-    expect(ids.toSet().length, curriculum.units.length);
+    expect(ids('').take(7), [...basics, 'u14', 'u9', 'u6']);
+    // A pick that is only the list copied cannot bury what the goal asks for.
+    expect(ids('travel').skip(4).take(3), contains('u8'));
+    expect(ids('travel').toSet().length, curriculum.units.length);
     expect(PathPlanner.parse('no idea', curriculum), isNull);
   });
 

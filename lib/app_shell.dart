@@ -368,6 +368,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'path_kana_marks_added',
         'path_paced',
         'path_unit_order',
+        'path_goal',
         'path_kana_reviews',
         'path_cards_linked',
         'path_model_id',
@@ -419,6 +420,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       }
       _writtenCurriculum = await _loadPathCurriculum(contentLanguage);
       _pathUnitOrder = _decodeOrder(settings['path_unit_order']);
+      _pathGoal = settings['path_goal'] ?? '';
       final pathCurriculum = _writtenCurriculum == null
           ? null
           : _arrangePath(
@@ -592,7 +594,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   ) => pacePath(
     orderForGoal(
       written,
-      '${profile.targetGoal} ${preferences.interests.join(' ')}',
+      '${profile.targetGoal} $_pathGoal ${preferences.interests.join(' ')}',
       _pathUnitOrder,
       {
         for (final lesson in lessons.values)
@@ -767,6 +769,18 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     if (profile != null) _learnerProfile = profile;
     unawaited(_syncEffectiveSystemPrompt());
 
+    // What was said just now counts, also beside an older goal in the profile.
+    _pathGoal = result.goal;
+    await _store?.setSetting('path_goal', result.goal);
+    if (result.order.isNotEmpty) {
+      _pathUnitOrder = result.order;
+      await _store?.setSetting('path_unit_order', result.order.join(','));
+      if (_store case final store?) {
+        final asked = (await _planInput(store, _writtenCurriculum!)).asked;
+        await store.setSetting('path_order_for', asked);
+      }
+    }
+
     // What the learner already knows follows the written order.
     final skippedIds = PathProgress.nodesBeforeUnit(
       _writtenCurriculum!,
@@ -789,6 +803,9 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
 
   /// The order of the path's units the model decided on, if it has.
   List<String> _pathUnitOrder = const [];
+
+  /// Why the learner said they learn this language, in the start chat.
+  String _pathGoal = '';
   bool _planningPath = false;
 
   /// The answers changed while the model was planning.
@@ -819,21 +836,32 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       await _startupLoad.future;
       if (_availableModelIds.isEmpty) return;
       await _coordinator.runForChat(_waitForModelReady);
-      final model = _loadedModelId;
-      if (model == null || !mounted || !_inForeground) return;
-      final reply = await _coordinator.runInBackground(
-        modelId: model,
-        systemPrompt: PathPlanner.systemPrompt,
-        body: (ask) => ask(
-          PathPlanner.prompt(
-            written,
-            learning: LearningLanguage.current,
-            goal: goal,
-            interests: interests,
-            notes: notes,
-          ),
-        ),
-      );
+      String? reply;
+      // A lesson being written or the chat may hold the model: wait for it
+      // instead of losing the request until the next start.
+      for (var tries = 0; tries < 60 && reply == null; tries++) {
+        await _coordinator.yieldToChat();
+        final model = _loadedModelId;
+        if (model == null || !mounted || !_inForeground) return;
+        try {
+          reply = await _coordinator.runInBackground(
+            modelId: model,
+            systemPrompt: PathPlanner.systemPrompt,
+            body: (ask) => ask(
+              PathPlanner.prompt(
+                written,
+                learning: LearningLanguage.current,
+                goal: goal,
+                interests: interests,
+                notes: notes,
+              ),
+            ),
+          );
+        } on GenerationInterrupted {
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
+      }
+      if (reply == null) return;
       final order = PathPlanner.parse(reply, written);
       if (order == null || !mounted) return;
       // Changed or reset while the model was thinking: the order is about the
@@ -874,14 +902,24 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       'path_interests',
       'path_notes',
     ]);
-    final goal = _learnerProfile.targetGoal.trim();
+    final goal = [
+      _learnerProfile.targetGoal.trim(),
+      _pathGoal.trim(),
+    ].where((part) => part.isNotEmpty).toSet().join('; ');
     final interests = PathPreferences.fromSettings(settings).interests;
     final notes = settings['path_notes'] ?? '';
     return (
       goal: goal,
       interests: interests,
       notes: notes,
-      asked: [goal, interests.join(','), notes, written.units.length].join('|'),
+      // 'picks': orders from before the model only picked are asked again.
+      asked: [
+        'picks',
+        goal,
+        interests.join(','),
+        notes,
+        written.units.length,
+      ].join('|'),
     );
   }
 
@@ -893,6 +931,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     Haptics.success();
     await _withoutLessonJobs(() async => _store?.resetPathMode());
     _pathUnitOrder = const [];
+    _pathGoal = '';
     await _store?.setSetting('home_mode', 'path');
     setState(() {
       _pathPreferences = _pathPreferences.copyWith(

@@ -48,6 +48,7 @@ class PlacementResult {
     required this.total,
     this.goal = '',
     this.notes = '',
+    this.order = const [],
   });
 
   final PathUnit startUnit;
@@ -63,7 +64,21 @@ class PlacementResult {
   /// gets them together with the interests.
   final String notes;
 
+  /// The units the model picked to come first, if it was asked.
+  final List<String> order;
+
   bool get usedTest => total > 0;
+
+  PlacementResult withOrder(List<String> order) => PlacementResult(
+    startUnit: startUnit,
+    level: level,
+    interests: interests,
+    correct: correct,
+    total: total,
+    goal: goal,
+    notes: notes,
+    order: order,
+  );
 }
 
 abstract final class Placement {

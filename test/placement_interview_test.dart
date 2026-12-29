@@ -47,6 +47,29 @@ void main() {
   PlacementResult resultFrom(Map<String, dynamic> json) =>
       PlacementInterview.resultFrom(curriculum, json);
 
+  test('the chat ends with the path already in order', () async {
+    final tutor = _FakeTutor()
+      ..replies.addAll([
+        'Why?',
+        'What do you know?',
+        'And?',
+        '{"goal":"travel to Japan","interests":["travel"]}',
+        '{"first":["u15","u16"]}',
+      ]);
+    final interview = PlacementInterview(
+      curriculum: curriculum,
+      language: 'English',
+      ask: tutor.ask,
+    );
+    await interview.start();
+    await interview.answer('a trip');
+    await interview.answer('nothing');
+    await interview.finish();
+    expect(interview.result!.order, ['u15', 'u16']);
+    expect(tutor.prompts.last, contains('travel to Japan'));
+    interview.dispose();
+  });
+
   group('courses without kana', () {
     for (final learning in LearningLanguage.values) {
       if (learning.isJapanese) continue;

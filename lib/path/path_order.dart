@@ -67,11 +67,13 @@ PathCurriculum orderForGoal(
       score[id] = (score[id] ?? 0) + value;
     }
   }
-  if (score.isEmpty && planned.isEmpty) return curriculum;
-  int place(PathUnit unit) {
-    final index = planned.indexOf(unit.id);
-    return index < 0 ? planned.length : index;
+  // The model's picks count on top of the known words, so neither can undo the
+  // other: a unit both want comes first.
+  final picks = planned.take(5).toList();
+  for (final (index, id) in picks.indexed) {
+    score[id] = (score[id] ?? 0) + picks.length - index;
   }
+  if (score.isEmpty) return curriculum;
 
   int waiting(PathUnit unit) =>
       unit.nodes.any((node) => done.contains(node.id)) ? 0 : 1;
@@ -80,8 +82,6 @@ PathCurriculum orderForGoal(
     ..sort((a, b) {
       final byStart = waiting(a) - waiting(b);
       if (byStart != 0) return byStart;
-      final byPlan = place(a) - place(b);
-      if (byPlan != 0) return byPlan;
       final byScore = (score[b.id] ?? 0) - (score[a.id] ?? 0);
       return byScore != 0 ? byScore : a.order - b.order;
     });

@@ -192,6 +192,7 @@ class LocalLearningStore {
     'path_notes',
     'path_unit_order',
     'path_order_for',
+    'path_goal',
   };
   Database _settingsFor(String key) =>
       _perLanguageSettings.contains(key) ? _db : _main;
@@ -971,6 +972,7 @@ class LocalLearningStore {
     await setSetting('path_placement_done', '0');
     await setSetting('path_unit_order', '');
     await setSetting('path_order_for', '');
+    await setSetting('path_goal', '');
   }
 
   Future<String> saveFlashcardSet({

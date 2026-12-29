@@ -34,23 +34,27 @@ abstract final class PathPlanner {
           '${unit.id}: ${unit.title} (${[for (final node in unit.nodes)
             if (node.isLesson) node.title].join(', ')})',
       '',
-      'Sort the units for this learner: what they need first for their reason '
-          'comes first. Use every id exactly once.',
-      'JSON: {"order":["id","id"]}',
+      'Which $picks units does this learner need first for their reason? Most '
+          'urgent first.',
+      'JSON: {"first":["id","id"]}',
     ].join('\n');
   }
 
-  /// The ids in the model's order, or null when the reply is of no use.
+  /// The model only picks the most urgent units. Sorting the whole list is too
+  /// much for a small model, which then just copies it.
+  static const int picks = 5;
+
+  /// The picked ids, most urgent first, or null when the reply is of no use.
   static List<String>? parse(String reply, PathCurriculum curriculum) {
-    final order = decodeJsonObject(reply)?['order'];
-    if (order is! List) return null;
+    final first = decodeJsonObject(reply)?['first'];
+    if (first is! List) return null;
     final known = {
       for (final unit in curriculum.units.skip(basicUnits(curriculum))) unit.id,
     };
     final ids = <String>{
-      for (final id in order)
+      for (final id in first)
         if (known.contains('$id'.trim())) '$id'.trim(),
     };
-    return ids.length < 3 ? null : ids.toList(growable: false);
+    return ids.isEmpty ? null : ids.take(picks).toList(growable: false);
   }
 }

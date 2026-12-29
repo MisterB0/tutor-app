@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../ai/ai_json.dart';
 import '../study/learning_language.dart';
 import 'path_models.dart';
+import 'path_planner.dart';
 import 'placement.dart';
 
 /// Sends one request to the model. [onText] gets the whole text so far and
@@ -59,6 +60,11 @@ class PlacementInterview extends ChangeNotifier {
   PlacementResult? _result;
   bool _finishing = false;
   bool _disposed = false;
+
+  bool _arranging = false;
+
+  /// The answers are read and the path is being put in order.
+  bool get arranging => _arranging;
 
   List<InterviewMessage> get messages => List.unmodifiable(_messages);
   InterviewPhase get phase => _phase;
@@ -128,11 +134,42 @@ class PlacementInterview extends ChangeNotifier {
       final json =
           await request(prompt) ?? await request('$prompt$jsonRepairSuffix');
       if (json == null) throw const FormatException('No summary');
-      _result = resultFrom(curriculum, json);
+      final result = resultFrom(curriculum, json);
+      _result = result.withOrder(await _arrange(result));
       _set(InterviewPhase.finished);
     } catch (error) {
       debugPrint('[placement] summary failed: $error');
       _set(InterviewPhase.failed);
+    }
+  }
+
+  /// Part of the conversation, so the path is right when it is first shown.
+  /// Without an answer the fixed rules order it.
+  Future<List<String>> _arrange(PlacementResult result) async {
+    if (result.goal.isEmpty &&
+        result.interests.isEmpty &&
+        result.notes.isEmpty) {
+      return const [];
+    }
+    _arranging = true;
+    _notify();
+    try {
+      final reply = await ask(
+        systemPrompt: PathPlanner.systemPrompt,
+        prompt: PathPlanner.prompt(
+          curriculum,
+          learning: learning,
+          goal: result.goal,
+          interests: result.interests,
+          notes: result.notes,
+        ),
+      );
+      return PathPlanner.parse(reply, curriculum) ?? const [];
+    } catch (error) {
+      debugPrint('[placement] ordering failed: $error');
+      return const [];
+    } finally {
+      _arranging = false;
     }
   }
 

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../path/path_models.dart';
 import '../path/placement.dart';
+import '../path/path_order.dart';
 import '../path/placement_interview.dart';
 import '../study/learning_language.dart';
 import '../theme/app_theme.dart';
@@ -13,6 +14,7 @@ import '../theme/expressive_metrics.dart';
 import '../util/haptics.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/practice_frame.dart';
+import '../widgets/slow_hint.dart';
 
 /// Path onboarding as a chat with the tutor.
 class PlacementChatScreen extends StatefulWidget {
@@ -121,8 +123,25 @@ class _PlacementChatScreenState extends State<PlacementChatScreen> {
           fromLearner: false,
           text: interview.liveText,
         ),
+      if (interview.arranging)
+        Padding(
+          padding: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingM),
+          child: Text(
+            context.l10n.t('Arranging your path for you …'),
+            style: ExpressiveMetrics.bodyMedium(context),
+          ),
+        ),
+      // Keyed per wait, so every answer gets its own patience.
+      if (interview.phase == InterviewPhase.asking &&
+              interview.liveText.isEmpty ||
+          interview.phase == InterviewPhase.summarizing)
+        SlowHint(key: ValueKey('slow-${interview.messages.length}')),
       if (interview.result case final result?)
-        _ResultCard(key: const ValueKey('result'), result: result),
+        _ResultCard(
+          key: const ValueKey('result'),
+          result: result,
+          curriculum: widget.curriculum,
+        ),
     ];
     return PopScope(
       canPop: false,
@@ -442,7 +461,13 @@ class _Composer extends StatelessWidget {
 }
 
 class _ResultCard extends StatelessWidget {
-  const _ResultCard({required this.result, super.key});
+  const _ResultCard({
+    required this.result,
+    required this.curriculum,
+    super.key,
+  });
+
+  final PathCurriculum curriculum;
 
   final PlacementResult result;
 
@@ -451,6 +476,19 @@ class _ResultCard extends StatelessWidget {
     final l10n = context.l10n;
     final x = ExpressiveColors.of(context);
     final unit = result.startUnit;
+    final first = orderForGoal(
+      curriculum,
+      '${result.goal} ${result.interests.join(' ')}',
+      result.order,
+    );
+    // The topics the order brought forward, shown so the learner sees it.
+    final topics = identical(first, curriculum)
+        ? const <String>[]
+        : [
+            for (final unit
+                in first.units.skip(basicUnits(curriculum)).take(3))
+              unit.title,
+          ];
     return Container(
       margin: const EdgeInsets.only(bottom: ExpressiveMetrics.spacingM),
       padding: const EdgeInsets.all(ExpressiveMetrics.pageHorizontal),
@@ -472,6 +510,15 @@ class _ResultCard extends StatelessWidget {
           ),
           const SizedBox(height: ExpressiveMetrics.spacingXS),
           Text(unit.subtitle, style: ExpressiveMetrics.bodyMedium(context)),
+          if (topics.isNotEmpty) ...[
+            const SizedBox(height: ExpressiveMetrics.spacingM),
+            Text(
+              l10n.t('Up first for you: {topics}', {
+                'topics': topics.join(', '),
+              }),
+              style: ExpressiveMetrics.subtitle(context),
+            ),
+          ],
           const SizedBox(height: ExpressiveMetrics.spacingM),
           Text(
             l10n.t(
