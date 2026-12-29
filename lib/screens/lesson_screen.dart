@@ -1068,7 +1068,7 @@ class _LessonScreenState extends State<LessonScreen> {
               child: Text(
                 text,
                 textAlign: TextAlign.center,
-                maxLines: 2,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 17,
