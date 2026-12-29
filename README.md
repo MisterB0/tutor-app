@@ -1,5 +1,15 @@
 # Tutor
 
+## What's new in 2.2
+
+- **A path that fits your goal:** at the end of the start chat the AI puts the topics in order for you. Going on a trip? Hotel, airport and finding the way come first. Without a model, fixed rules do the sorting.
+- **The start chat works for every language** and counts what you say about your level, so you can skip the greetings if you already know them.
+- **Three new topics** in every course: airport, hotel and emergency.
+- **Speaking exercises** on the path, using your phone's own offline speech recognition.
+- **Can't listen or speak right now?** One tap pauses those exercises for 30 minutes.
+- A note appears when the tutor takes longer than usual.
+- The exported log shows how your path was sorted. It includes what you wrote in the start chat.
+
 ## What's new in 2.1
 
 - **Home screen widgets:** today's streak and daily goal, the character of the day, shortcuts and your next lesson.
@@ -98,9 +108,9 @@ No account and no cloud needed. Once the model is downloaded, you can learn offl
 
 ## Features
 
-- **Story Mode (Guided Learning Path):** a 2-mode app (Chat | Path) with an S-curve path of short units, one path per language (in Japanese: Greetings, Self-Introduction, Numbers, Food/Ordering, Everyday Verbs, Places, Family, Time, Weather, Clothes, Hobbies, Health, with Hiragana and Katakana in small steps between them) and two new words per lesson. Has a fixed curriculum and works 100% offline, also without a model. With a Gemma model installed, the next two lessons are prepared in the background with new sentences for your interests and weak words. Every sentence is checked first, and mistakes can be reported. Powered by a unified `PracticeFrame`, `FeedbackBar`, `ResultView`, central `ExpressiveMetrics`, Hepburn Romaji engine (`Romaji`), an icon-only Romaji pill that highlights when active, morph transitions between path, exercises and results, Japanese TTS when picking Japanese answers, word accuracy error stats, failed exercise retry, responsive 320 dp top bar with 48x48 min touch targets, and automatic SM-2 flashcard deck generation per unit.
+- **Story Mode (Guided Learning Path):** a 2-mode app (Chat | Path) with an S-curve path of short units, one path per language (in Japanese: Greetings, Self-Introduction, Numbers, Food/Ordering, Everyday Verbs, Places, Family, Time, Weather, Clothes, Hobbies, Health, Airport, Hotel, Emergency, with Hiragana and Katakana in small steps between them) and two new words per lesson. Has a fixed curriculum and works 100% offline, also without a model. With a Gemma model installed, the next two lessons are prepared in the background with new sentences for your interests and weak words. Every sentence is checked first, and mistakes can be reported. Powered by a unified `PracticeFrame`, `FeedbackBar`, `ResultView`, central `ExpressiveMetrics`, Hepburn Romaji engine (`Romaji`), an icon-only Romaji pill that highlights when active, morph transitions between path, exercises and results, Japanese TTS when picking Japanese answers, word accuracy error stats, failed exercise retry, responsive 320 dp top bar with 48x48 min touch targets, and automatic SM-2 flashcard deck generation per unit.
 - **AI tutor chat:** ask about words, grammar and everyday phrases. You can attach images, and search or export past chats. Long chats are compacted automatically: older turns become a short memory summary marked by a "Compacted Chat" divider, so the tutor keeps the context without overflowing the on-device model.
-- **Placement & Onboarding:** with a model installed, the tutor gets to know you in a short chat and reacts to every answer. Without one, a quick test finds your starting point.
+- **Placement & Onboarding:** with a model installed, the tutor gets to know you in a short chat and reacts to every answer. Without one, a quick test finds your starting point. Your goal decides the order of the topics.
 - **External AI (optional):** connect OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral, Groq, DeepSeek or any OpenAI-compatible address with your own key. Their models appear next to the local ones; hold a model to pin it as a favorite.
 - **Flashcards:** spaced repetition (SM-2 style), so cards come back when you need them.
 - **Kana trainer:** hiragana and katakana including the voiced and combined characters, in the app's Material 3 Expressive style with animated stroke order, lessons that end with writing, 4-option recognition and listening drills, and a writing session that rates each traced character through SM-2.
@@ -108,7 +118,7 @@ No account and no cloud needed. Once the model is downloaded, you can learn offl
 - **Dictionary:** offline, downloaded once per language. Japanese uses JMdict (search with kanji, kana, romaji or English). Spanish and English are explained in German, Korean in English, from [Wiktionary](https://www.wiktionary.org) (CC BY-SA 4.0). Listen to words with the phone's voice and add them to a deck.
 - **Learner profile:** save your goal, level, grammar focus and common mistakes. The tutor uses these notes to tailor its answers.
 - **Kanji:** the trainer also teaches about 100 kanji of the first level, with stroke order and writing practice. Lessons and flashcards can show words in kanji with the reading above (漢字 switch). Stroke data from [KanjiVG](https://kanjivg.tagaini.net) (CC BY-SA 3.0).
-- **Say it back:** the microphone next to a new word or dialogue line listens once, with the phone's own offline recognition, and shows what it understood.
+- **Say it back:** the microphone next to a new word or dialogue line listens once, with the phone's own offline recognition, and shows what it understood. Lessons on the path end with speaking too.
 - **Four languages to learn:** Japanese, Korean, Spanish or English, chosen at the start or under Menu → More. Each keeps its own chats, cards, progress, path and dictionary. Kana and kanji belong to Japanese, Hangul to Korean.
 - **Your own cards:** make sets and add, change or delete single cards. Every speaker button has a slow one next to it.
 - **Streaks and XP:** calendar, levels, badges, a daily goal and reminders that fit the time of day.
@@ -119,7 +129,7 @@ No account and no cloud needed. Once the model is downloaded, you can learn offl
 
 ## Privacy
 
-By default the AI runs on your device, and your chats, cards and progress are stored locally. If you turn on an external AI and use one of its models, your chats, images and lesson requests go to that provider. Your API key is stored encrypted on the phone. An internet connection is needed to download models, dictionaries and speech packs. At start, the app also asks GitHub whether there is a newer release.
+By default the AI runs on your device, and your chats, cards and progress are stored locally. If you turn on an external AI and use one of its models, your chats, images and lesson requests go to that provider. Your API key is stored encrypted on the phone. The log you can export in Settings contains your start chat and stays on the phone unless you share it. An internet connection is needed to download models, dictionaries and speech packs. At start, the app also asks GitHub whether there is a newer release.
 
 ## Roadmap
 

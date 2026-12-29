@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'path_models.dart';
 import 'path_progress.dart';
 import 'placement.dart';
@@ -27,9 +29,10 @@ const _elsewhere = {
 
 /// What a goal is recognised by (English from the placement chat, German from a
 /// hand-written profile) and how much it wants each of the later units.
+const _travel = r'travel|trip|vacation|holiday|visit|sightsee|reise|urlaub';
 const _topics = <(String, Map<String, int>)>[
   (
-    r'travel|trip|vacation|holiday|visit|sightsee|reise|urlaub',
+    _travel,
     {'u8': 3, 'u15': 3, 'u16': 3, 'u5': 2, 'u17': 2, 'u6': 1, 'u11': 1},
   ),
   (r'food|eat|cook|restaurant|drink|essen|kochen', {'u6': 3, 'u5': 1}),
@@ -80,20 +83,36 @@ PathCurriculum orderForGoal(
   final prefix = curriculum.units.isEmpty
       ? ''
       : curriculum.units.first.id.replaceAll(RegExp(r'\d'), '');
+  String local(String id) => kana ? id : '$prefix${_elsewhere[id]}';
+  bool wants(String words) => RegExp('\\b($words)').hasMatch(text);
   final score = <String, int>{};
   for (final (words, units) in _topics) {
-    if (!RegExp('\\b($words)').hasMatch(text)) continue;
+    if (!wants(words)) continue;
     for (final MapEntry(:key, :value) in units.entries) {
-      final id = kana ? key : '$prefix${_elsewhere[key]}';
+      final id = local(key);
       score[id] = (score[id] ?? 0) + value;
     }
   }
   if (score.isEmpty && planned.isEmpty) return curriculum;
   // The model's order leads. A known word moves its units up a few places, so
   // that what the goal clearly asks for is not lost when the model misses it.
-  int place(PathUnit unit) {
-    final index = planned.indexOf(unit.id);
-    return (index < 0 ? planned.length : index) - (score[unit.id] ?? 0);
+  double placeOf(String id) {
+    final index = planned.indexOf(id);
+    return ((index < 0 ? planned.length : index) - (score[id] ?? 0)).toDouble();
+  }
+
+  // Models put prices and ordering food late for a trip. Both come right after
+  // finding the way, if not before.
+  final travels = wants(_travel);
+  double place(PathUnit unit) {
+    final own = placeOf(unit.id);
+    final behind = unit.id == local('u5')
+        ? 0.1
+        : unit.id == local('u6')
+        ? 0.2
+        : null;
+    if (!travels || behind == null) return own;
+    return min(own, placeOf(local('u8')) + behind);
   }
 
   int waiting(PathUnit unit) =>
@@ -103,7 +122,7 @@ PathCurriculum orderForGoal(
     ..sort((a, b) {
       final byStart = waiting(a) - waiting(b);
       if (byStart != 0) return byStart;
-      final byPlace = place(a) - place(b);
+      final byPlace = place(a).compareTo(place(b));
       return byPlace != 0 ? byPlace : a.order - b.order;
     });
   final units = [...curriculum.units.take(basics), ...later];

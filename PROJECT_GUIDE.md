@@ -148,6 +148,8 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | `lib/path/path_settings.dart` | Preferences model (`PathPreferences`: `homeMode`, `startUnitId`, `interests`, `placementDone`) saved in `app_settings`. | Pure Dart, unit-tested. |
 | `lib/path/placement.dart` | Self-assessment levels (`PlacementLevel`) and 10 code-built placement questions (`PlacementQuestion`, `PlacementResult`). | Pure Dart, unit-tested. |
 | `lib/path/placement_interview.dart` | Placement as a conversation. The app picks the check words and turns the facts the model reports into a starting unit with fixed rules; difficulties are stored as `path_notes` for the lesson prompt. | Pure Dart, tested in `test/placement_interview_test.dart`. |
+| `lib/path/path_planner.dart` | Prompt and parser with which the model puts all units of a course in order for the learner's goal. | Pure Dart, tested in `test/path_order_test.dart`. |
+| `lib/path/path_order.dart` | Applies the model's order, nudged by known words of the goal, and works without a model. Basics and started units stay first. | Pure Dart. |
 
 ---
 

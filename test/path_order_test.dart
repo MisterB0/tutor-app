@@ -42,6 +42,31 @@ void main() {
     expect(ids.take(6), [...basics, 'u6', 'u8']);
   });
 
+  test('a trip needs prices and food right after finding the way', () {
+    final korean = Curriculum.parse(
+      File('assets/path/curriculum_ko.json').readAsStringSync(),
+    );
+    // What Gemma 4 E4B answered for a trip.
+    final plan = [
+      for (final number in [14, 15, 13, 7, 6, 8, 9, 10, 5, 4, 3, 11, 12])
+        'ko$number',
+    ];
+    List<String> ids(String goal) => [
+      for (final unit in orderForGoal(korean, goal, plan).units.skip(2))
+        unit.id,
+    ];
+    expect(ids('Ich möchte zum Reisen lernen').take(7), [
+      'ko14',
+      'ko13',
+      'ko15',
+      'ko7',
+      'ko3',
+      'ko4',
+      'ko6',
+    ]);
+    expect(ids(''), plan);
+  });
+
   test('the model orders every unit, the goal only nudges', () {
     final later = [for (final unit in curriculum.units.skip(4)) unit.id];
     List<String>? parse(List<String> order) => PathPlanner.parse(
@@ -75,7 +100,7 @@ void main() {
     ];
     expect(
       order('travel to Japan'),
-      first(['u8', 'u15', 'u16', 'u5', 'u17', 'u6', 'u11']),
+      first(['u8', 'u15', 'u16', 'u5', 'u6', 'u17', 'u11']),
     );
     expect(order('food'), first(['u6', 'u5']));
     expect(order('Ich will Anime verstehen'), first(['u7', 'u13', 'u10']));
