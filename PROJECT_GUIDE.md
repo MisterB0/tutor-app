@@ -150,6 +150,7 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | `lib/path/placement_interview.dart` | Placement as a conversation. The app picks the check words and turns the facts the model reports into a starting unit with fixed rules; difficulties are stored as `path_notes` for the lesson prompt. | Pure Dart, tested in `test/placement_interview_test.dart`. |
 | `lib/path/path_planner.dart` | Prompt and parser with which the model puts all units of a course in order for the learner's goal. | Pure Dart, tested in `test/path_order_test.dart`. |
 | `lib/path/path_order.dart` | Applies the model's order, nudged by known words of the goal, and works without a model. Basics and started units stay first. | Pure Dart. |
+| `lib/study/spoken_match.dart` | Compares what the phone understood with the target text by sound: right, almost right with the slips marked, or different. | Pure Dart, tested in `test/spoken_match_test.dart`. |
 
 ---
 

@@ -49,6 +49,15 @@ void main() {
     expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
   });
 
+  testWidgets('a small slip is marked instead of wrong', (tester) async {
+    await show(tester);
+    await tester.tap(find.byIcon(Icons.mic_rounded));
+    heard.complete(['처']);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.text('Almost right! I heard: 처'), findsOneWidget);
+  });
+
   testWidgets('leaving closes the microphone', (tester) async {
     await show(tester);
     await tester.tap(find.byIcon(Icons.mic_rounded));

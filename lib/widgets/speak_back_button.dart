@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../util/haptics.dart';
 import '../study/learning_language.dart';
 import '../theme/app_theme.dart';
+import '../study/spoken_match.dart';
 import '../util/speech_input.dart';
 
 /// Says [text] back: listens once and tells the learner what was understood.
@@ -81,7 +82,7 @@ class _SpeakBackPanelState extends State<SpeakBackPanel> {
 
   /// Tapped a second time: the answer is on its way.
   bool _checking = false;
-  bool _right = false;
+  SpokenMatch? _match;
   bool _missingPack = false;
   String? _message;
 
@@ -114,21 +115,27 @@ class _SpeakBackPanelState extends State<SpeakBackPanel> {
     final l10n = context.l10n;
     setState(() {
       _listening = true;
-      _right = false;
+      _match = null;
       _missingPack = false;
       _message = null;
     });
-    var right = false;
+    SpokenMatch? match;
     var missingPack = false;
     String message;
     try {
       final heard = await SpeechInput.listen(widget.language);
-      right = heard.isNotEmpty && SpeechInput.matches(widget.text, heard);
-      message = heard.isEmpty
-          ? l10n.t('I did not hear anything. Try again.')
-          : right
-          ? l10n.t('Sounds right!')
-          : l10n.t('I heard: {text}', {'text': heard.first});
+      match = SpokenMatch.of(widget.text, heard);
+      message = switch (match?.verdict) {
+        null => l10n.t('I did not hear anything. Try again.'),
+        SpokenVerdict.right => l10n.t('Sounds right!'),
+        SpokenVerdict.almost => l10n.t('Almost right! I heard: {text}', {
+          'text': match!.heard,
+        }),
+        // The phone's first guess is the most likely one.
+        SpokenVerdict.different => l10n.t('I heard: {text}', {
+          'text': heard.first,
+        }),
+      };
     } on PlatformException catch (error) {
       missingPack = error.code == 'language';
       message = l10n.t(switch (error.code) {
@@ -142,11 +149,11 @@ class _SpeakBackPanelState extends State<SpeakBackPanel> {
       message = l10n.t('Speech recognition does not work on this phone.');
     }
     if (!mounted) return;
-    if (right) Haptics.select();
+    if (match?.verdict == SpokenVerdict.right) Haptics.select();
     setState(() {
       _listening = false;
       _checking = false;
-      _right = right;
+      _match = match;
       _missingPack = missingPack;
       _message = message;
     });
@@ -174,21 +181,46 @@ class _SpeakBackPanelState extends State<SpeakBackPanel> {
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 500);
+    final verdict = _match?.verdict;
+    final right = verdict == SpokenVerdict.right;
+    final almost = verdict == SpokenVerdict.almost;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // The card turns green and round when the word was understood.
+        // The card turns green and round when the word was understood. When it
+        // was close, the part that sounded different is marked.
         AnimatedContainer(
           duration: duration,
           curve: Curves.easeOutBack,
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
           decoration: BoxDecoration(
-            color: _right ? context.x.knowContainer : scheme.primaryContainer,
-            borderRadius: BorderRadius.circular(_right ? 90 : 36),
+            color: right ? context.x.knowContainer : scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(
+              right
+                  ? 90
+                  : almost
+                  ? 60
+                  : 36,
+            ),
           ),
-          child: Text(
-            widget.text,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                // Underlined too, so colour is not the only sign.
+                for (final (index, char) in widget.text.split('').indexed)
+                  TextSpan(
+                    text: char,
+                    style: almost && _match!.off.contains(index)
+                        ? TextStyle(
+                            color: context.x.practice,
+                            decoration: TextDecoration.underline,
+                            decorationColor: context.x.practice,
+                          )
+                        : null,
+                  ),
+              ],
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               // Sentences need less size than a single word.
