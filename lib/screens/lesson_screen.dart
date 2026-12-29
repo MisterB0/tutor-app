@@ -1426,6 +1426,10 @@ class _LessonScreenState extends State<LessonScreen> {
                         unawaited(JapaneseTts.instance.speak(text)),
                     tooltip: context.l10n.t('Pronounce'),
                     icon: const Icon(Icons.volume_up_rounded),
+                    style: IconButton.styleFrom(
+                      backgroundColor: context.scheme.onPrimary,
+                      foregroundColor: context.scheme.primary,
+                    ),
                   ),
                   SlowSpeakButton(text, small: true),
                 ],

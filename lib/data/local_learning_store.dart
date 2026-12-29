@@ -185,6 +185,11 @@ class LocalLearningStore {
     'learner_grammar_focus',
     'learner_recurring_mistakes',
     'system_prompt',
+    // Where the learner started on this language's path.
+    'path_placement_done',
+    'path_start_unit',
+    'path_interests',
+    'path_notes',
   };
   Database _settingsFor(String key) =>
       _perLanguageSettings.contains(key) ? _db : _main;

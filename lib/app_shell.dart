@@ -399,10 +399,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       final streakCount = await store.currentStreak();
       StartupTrace.mark('streak');
       var pathPreferences = PathPreferences.fromSettings(settings);
-      // These courses got their start later: whoever is already on the path
-      // is not asked where to begin.
-      if (!LearningLanguage.current.isJapanese &&
-          !pathPreferences.placementDone &&
+      // Whoever is already on the path is not asked where to begin.
+      if (!pathPreferences.placementDone &&
           (await store.getPathLessons()).isNotEmpty) {
         pathPreferences = pathPreferences.copyWith(placementDone: true);
       }
@@ -505,6 +503,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _streakCount = streakCount;
       });
       StartupTrace.mark('storage ready');
+      _offerStart();
       unawaited(_openFromNotification());
       unawaited(_syncWidgets());
       if (mounted) unawaited(ReminderChannel.refresh(context));
@@ -649,6 +648,19 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
   }
 
   bool get _needsPlacement => !_pathPreferences.placementDone;
+
+  /// The app can open on the path, so a course without a start is offered one
+  /// then too, not only when switching over from the chat.
+  void _offerStart() {
+    if (!mounted || _showOnboarding || _activeTool != null) return;
+    if (_homeMode != HomeMode.path || !_needsPlacement) return;
+    if (_pathCurriculum == null) return;
+    setState(() {
+      _returnToPathAfterTool = true;
+      _activeTool = 'Placement';
+      _useQuickPlacement = false;
+    });
+  }
 
   PathNode? _activeLessonNode;
 
@@ -879,6 +891,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         _awaitedModel = null;
         _backToModelChoice = false;
       });
+      _offerStart();
       _maybeShowModelSetupPrompt();
     }
   }
