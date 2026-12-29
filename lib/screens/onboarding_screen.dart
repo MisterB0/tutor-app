@@ -617,7 +617,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: _page == 0,
+    onPopInvokedWithResult: (didPop, _) {
+      if (didPop) return;
+      unawaited(
+        _controller.previousPage(
+          duration: const Duration(milliseconds: 360),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    },
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
     final recommendationPage = _page == _modelPage;
     final scheme = context.scheme;
     return ColoredBox(

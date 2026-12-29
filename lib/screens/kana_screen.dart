@@ -217,6 +217,20 @@ class _KanaScreenState extends State<KanaScreen> {
     }
   }
 
+  /// The arrow at the top and the back button of the phone.
+  void _back() {
+    Haptics.tap();
+    if (_mode == _KanaScreenMode.overview) {
+      widget.onBack();
+      return;
+    }
+    final wasSession =
+        _mode == _KanaScreenMode.quiz || _mode == _KanaScreenMode.write;
+    _leave();
+    // Reviews were saved per answer, so refresh the row progress.
+    if (wasSession && !_fromPath) unawaited(_loadProgress());
+  }
+
   void _goTo(_KanaScreenMode mode, {bool forward = true}) {
     setState(() {
       _navDirection = forward ? 1 : -1;
@@ -559,7 +573,15 @@ class _KanaScreenState extends State<KanaScreen> {
   // ------------------------------------------------------------- build
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _back();
+    },
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
     final scheme = context.scheme;
     KanaData.germanMeanings = context.l10n.language == AppLanguage.german;
     return ColoredBox(
@@ -628,19 +650,7 @@ class _KanaScreenState extends State<KanaScreen> {
             tooltip: _mode == _KanaScreenMode.overview
                 ? l10n.t('Close')
                 : l10n.t('Back'),
-            onPressed: () {
-              Haptics.tap();
-              if (_mode == _KanaScreenMode.overview) {
-                widget.onBack();
-              } else {
-                final wasSession =
-                    _mode == _KanaScreenMode.quiz ||
-                    _mode == _KanaScreenMode.write;
-                _leave();
-                // Reviews were saved per answer, so refresh the row progress.
-                if (wasSession && !_fromPath) unawaited(_loadProgress());
-              }
-            },
+            onPressed: _back,
           ),
           const SizedBox(width: 12),
           Expanded(

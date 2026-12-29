@@ -252,7 +252,15 @@ class _QuizScreenState extends State<QuizScreen> {
   // --------------------------------------------------------------- build
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _back();
+    },
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
     return ColoredBox(
       color: _scheme.surface,
       child: Padding(

@@ -22,6 +22,7 @@ import 'chat/chat_language.dart';
 import 'chat/tutor_prompts.dart';
 import 'study/learning_language.dart';
 import 'chat/chat_message.dart';
+import 'chat/prompt_context.dart';
 import 'chat/streaming_text_controller.dart';
 import 'data/attachment_picker.dart';
 import 'data/backup.dart';
@@ -357,6 +358,7 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
         'streak_enabled',
         'gamification',
         'energy_saver',
+        'check_answers',
         'wifi_only_downloads',
         'haptics_enabled',
         'learner_goal',
@@ -526,7 +528,12 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
       unawaited(_checkForUpdate());
       // Attach the learner's vocabulary snapshot before preloading the model so
       // initial inference already has context on known and due items.
-      await _coordinator.syncChatPrompt();
+      try {
+        await _coordinator.syncChatPrompt();
+      } catch (error) {
+        // Finding the installed models must not depend on it.
+        debugPrint('Could not install the system prompt: $error');
+      }
       // The model only writes extra Japanese lesson text.
       if (pathCurriculum != null && LearningLanguage.current.isJapanese) {
         await _startLessonRunner(store, pathCurriculum);
@@ -1967,7 +1974,7 @@ ${profileLines.join('\n')}
       return rawBase;
     }
 
-    return '$rawBase$vocabSection$profileSection';
+    return withContext(rawBase, '$vocabSection$profileSection');
   }
 
   /// Refreshes the runtime system prompt with the latest learner progress
@@ -2594,6 +2601,7 @@ ${profileLines.join('\n')}
     if (suggestion == null) _promptController.clear();
     _syncPromptExpanded();
     final output = StringBuffer();
+    var saved = false;
     try {
       // The model may still be warming up (or a title is being generated).
       await _startupLoad.future;
@@ -2790,6 +2798,7 @@ ${profileLines.join('\n')}
         activitySetId: setId,
         activityLinkLabel: actionLabel,
       );
+      saved = true;
       await _refreshPastChats();
       // Let the last characters finish fading in before swapping to the final
       // formatted message.
@@ -2832,6 +2841,9 @@ ${profileLines.join('\n')}
       }
     } catch (error) {
       Haptics.warning();
+      // What was already written stays, in the chat and in its history.
+      final partial = hiddenStructuredOutput ? '' : output.toString().trim();
+      final note = l10n.t('I could not finish that answer. Please try again.');
       if (mounted &&
           _conversationId == conversationId &&
           _chatViewRevision == viewRevision &&
@@ -2839,9 +2851,20 @@ ${profileLines.join('\n')}
         setState(
           () => _messages[assistantMessageIndex] = ChatMessage(
             role: ChatMessageRole.assistant,
-            text: l10n.t('I could not finish that answer. Please try again.'),
+            text: partial.isEmpty ? note : '$partial\n\n*$note*',
           ),
         );
+      }
+      if (partial.isNotEmpty && !saved) {
+        try {
+          await store.saveMessage(
+            conversationId: conversationId,
+            role: 'assistant',
+            content: partial,
+          );
+        } catch (_) {
+          // The problem below is the one to tell.
+        }
       }
       _showProblem('Could not generate a response: {error}', error);
     } finally {
@@ -3559,7 +3582,33 @@ ${profileLines.join('\n')}
                 ),
               ),
             );
-            return TightSpace(tight: tight, child: page);
+            // The open page closes first. Pages with steps of their own, such
+            // as a lesson or a card session, look after the back button.
+            final closable =
+                _activeTool == 'Dictionary' || _activeTool == 'Statistics';
+            return TightSpace(
+              tight: tight,
+              child: PopScope(
+                canPop:
+                    _showOnboarding ||
+                    !(closable || _showSettings || menuPage || _modelOpen),
+                onPopInvokedWithResult: (didPop, _) {
+                  if (didPop || _showOnboarding || _showStreak) return;
+                  if (_activeTool != null && !closable) return;
+                  if (_showSettings) {
+                    Haptics.tap();
+                    setState(() => _showSettings = false);
+                  } else if (closable) {
+                    _closeStudyTool();
+                  } else if (menuPage) {
+                    _closeMenu();
+                  } else if (_modelOpen) {
+                    setState(() => _modelOpen = false);
+                  }
+                },
+                child: page,
+              ),
+            );
           },
         ),
       ),
