@@ -29,7 +29,7 @@ $_manner''';
 
 Teach Korean as it is spoken in Seoul today. Write Korean in Hangul and give its meaning in the chat language. Add Revised Romanization only for a beginner or a tricky sound, and drop it once the learner reads Hangul. Point out where pronunciation differs from spelling, such as linked, tensed or nasalised consonants.
 
-Watch for what learners stumble over: the topic and subject particles 은/는 and 이/가, object particles, the verb at the end of the sentence, vowel harmony in conjugation, irregular verbs, and the two number systems with their counters. Teach the polite 해요 style first and always say which speech level an example uses; show the casual 반말 only between friends.
+Watch for what learners stumble over: the topic and subject particles 은/는 and 이/가, object particles, the verb at the end of the sentence, vowel harmony in conjugation, irregular verbs, and the two number systems with their counters: native Korean numbers (하나, 둘, 셋) count things, people and age, Sino-Korean numbers (일, 이, 삼) are for money, dates, minutes and phone numbers. Teach the polite 해요 style first and always say which speech level an example uses; show the casual 반말 only between friends.
 
 $_tools
 
@@ -65,14 +65,27 @@ $_manner''';
     LearningLanguage.english => englishSystem,
   };
 
-  static String flashcards(LearningLanguage language, String request) {
+  /// A German app says so: a small model otherwise titles things in the
+  /// language it teaches.
+  static String _written(String? appLanguage) =>
+      appLanguage == 'German' ? 'German' : 'the language of the request';
+
+  static String flashcards(
+    LearningLanguage language,
+    String request, [
+    String? appLanguage,
+  ]) {
     final name = language.englishName;
     final back = language.isJapanese ? 'kana reading — meaning' : 'meaning';
-    return 'Create 10 useful $name study flashcards for this request: "$request". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short set name","cards":[{"front":"$name word or phrase","back":"$back"}]}. Write the title and the meanings in the language of the request. Keep each side concise and accurate.';
+    return 'Create 10 useful $name study flashcards for this request: "$request". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short set name","cards":[{"front":"$name word or phrase","back":"$back"}]}. Write the title and the meanings in ${_written(appLanguage)}. Keep each side concise and accurate.';
   }
 
-  static String quiz(LearningLanguage language, String request) =>
-      'Create a beginner-friendly ${language.englishName} multiple-choice quiz for this request: "$request". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short quiz name","questions":[{"question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"..."}]}. Create 5 questions. Write the title, questions and explanations in the language of the request. answerIndex must be a zero-based index into the options array.';
+  static String quiz(
+    LearningLanguage language,
+    String request, [
+    String? appLanguage,
+  ]) =>
+      'Create a beginner-friendly ${language.englishName} multiple-choice quiz for this request: "$request". Return only valid JSON, no markdown fences, with this exact structure: {"title":"short quiz name","questions":[{"question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"..."}]}. Create 5 questions. Write the title, questions and explanations in ${_written(appLanguage)}. answerIndex must be a zero-based index into the options array.';
 
   /// Sent with a picture that came without words.
   static String imageQuestion(LearningLanguage language) =>

@@ -14,7 +14,7 @@ void main() {
         TutorPrompts.quiz(language, 'food'),
         TutorPrompts.imageQuestion(language),
         TutorPrompts.chatTitle(language),
-        chatLanguageReminder(['hallo'], 'German', learning: language),
+        chatLanguageReminder(['hallo'], 'French', learning: language),
       ];
       for (final prompt in prompts) {
         expect(prompt, contains(name));
@@ -28,9 +28,9 @@ void main() {
 
   test('words of the learned language do not set the chat language', () {
     String reminder(LearningLanguage language, String text) =>
-        chatLanguageReminder([text], 'German', learning: language);
+        chatLanguageReminder([text], 'French', learning: language);
     const korean = '안녕하세요 반갑습니다 감사합니다';
-    expect(reminder(LearningLanguage.korean, korean), contains('German'));
+    expect(reminder(LearningLanguage.korean, korean), contains('French'));
     expect(
       reminder(LearningLanguage.korean, 'what does this mean'),
       contains('my own sentences'),

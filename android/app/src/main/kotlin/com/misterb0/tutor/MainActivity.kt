@@ -36,6 +36,7 @@ import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.SamplerConfig
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -1240,6 +1241,9 @@ class MainActivity : FlutterActivity() {
         ConversationConfig(
             systemInstruction = Contents.of(customSystemPrompt ?: DEFAULT_SYSTEM_PROMPT),
             tools = if (toolsEnabled) learningTools() else emptyList(),
+            // Calmer than the model's own default: a small model otherwise drifts into the
+            // language it teaches and makes up words.
+            samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.6),
         ),
     )
 

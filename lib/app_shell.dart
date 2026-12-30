@@ -1960,7 +1960,8 @@ class _TutorShellState extends State<TutorShell> with WidgetsBindingObserver {
     String? basePrompt,
   }) async {
     final rawBase =
-        '${chatLanguageRule()}\n\n${(basePrompt ?? _systemPrompt).trim()}';
+        '${chatLanguageRule(null, _appLanguageName)}\n\n'
+        '${(basePrompt ?? _systemPrompt).trim()}';
     if (store == null) return rawBase;
 
     final snapshot = await store.getVocabularySnapshot();
@@ -2915,10 +2916,18 @@ ${profileLines.join('\n')}
 
   String _promptForTool(String prompt, String? toolName) {
     if (toolName == 'Flashcards') {
-      return TutorPrompts.flashcards(LearningLanguage.current, prompt);
+      return TutorPrompts.flashcards(
+        LearningLanguage.current,
+        prompt,
+        _appLanguageName,
+      );
     }
     if (toolName == 'Quizzes') {
-      return TutorPrompts.quiz(LearningLanguage.current, prompt);
+      return TutorPrompts.quiz(
+        LearningLanguage.current,
+        prompt,
+        _appLanguageName,
+      );
     }
     return prompt +
         chatLanguageReminder([
