@@ -158,9 +158,13 @@ class _QuizScreenState extends State<QuizScreen> {
   static bool get _korean =>
       LearningLanguage.current == LearningLanguage.korean;
 
-  /// Longer words would need too many blocks for one screen.
+  /// Longer words need a second row, which pushes the letters off the screen.
   static bool _buildable(String word) =>
-      _korean && isHangulWord(word) && word.length <= 5;
+      _korean &&
+      isHangulWord(word) &&
+      word.length <= 3 &&
+      // Two letters fit in one way only.
+      word.split('').expand(hangulLetters).length > 2;
 
   static const _roundLength = 8;
 

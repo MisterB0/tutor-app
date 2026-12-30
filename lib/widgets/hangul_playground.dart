@@ -174,19 +174,20 @@ class _HangulPlaygroundState extends State<HangulPlayground> {
           ),
         ),
         const SizedBox(height: 14),
-        if (complete) ...[
-          Text(
-            Romaji.toRomaji(word),
-            style: TextStyle(
-              color: context.scheme.onSurfaceVariant,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
+        // These lines keep their room, so the word does not jump about.
+        Text(
+          complete ? Romaji.toRomaji(word) : '',
+          style: TextStyle(
+            color: context.scheme.onSurfaceVariant,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
           ),
-          const SizedBox(height: 4),
-        ],
-        _meaningText(complete),
-        // Keeps its room, so the word does not jump between two letters.
+        ),
+        const SizedBox(height: 4),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: _meaningText(complete),
+        ),
         Visibility.maintain(
           visible: complete,
           child: Padding(
