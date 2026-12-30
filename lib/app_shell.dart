@@ -3384,7 +3384,14 @@ ${profileLines.join('\n')}
                                           designHeight: designHeight,
                                           cramped: cramped,
                                           onOpenStudySet: _openStudySet,
-                                          onLookUp: _lookUpWords,
+                                          // The dictionary is Japanese; other
+                                          // courses would link Chinese text.
+                                          onLookUp:
+                                              LearningLanguage
+                                                  .current
+                                                  .isJapanese
+                                              ? _lookUpWords
+                                              : null,
                                           onSuggestion: (text) =>
                                               unawaited(_sendPrompt(text)),
                                           composerHeight: composerHeight,

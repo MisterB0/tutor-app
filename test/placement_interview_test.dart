@@ -130,6 +130,26 @@ void main() {
           interview.dispose();
         },
       );
+
+      test('the ${learning.englishName} chat ends with the topics', () async {
+        final tutor = _FakeTutor();
+        final interview = PlacementInterview(
+          curriculum: course,
+          language: 'English',
+          learning: learning,
+          ask: tutor.ask,
+        );
+        await interview.start();
+        await interview.answer('travel');
+        // The second button: knows a little.
+        await interview.answer(interview.choices[1]);
+        for (var check = 0; check < 3; check++) {
+          await interview.answer('I don’t know');
+        }
+        expect(interview.choices, isEmpty);
+        expect(tutor.prompts.last, contains('topics'));
+        interview.dispose();
+      });
     }
   });
 

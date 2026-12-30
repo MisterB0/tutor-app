@@ -192,16 +192,19 @@ class PlacementInterview extends ChangeNotifier {
     if (text == check.word.meaning) _rightWords.add(check.word.writing);
   }
 
+  /// Short courses have more check words than the chat has room for; the
+  /// question about topics has to stay.
+  Iterable<({PathUnit unit, PathWord word})> get _asked =>
+      checksFor(curriculum).take(3);
+
   /// The word to ask about now. Whoever knows nothing yet is not tested.
   ({PathUnit unit, PathWord word})? get _currentCheck =>
-      _known == 0 || answers < 2
-      ? null
-      : checksFor(curriculum).elementAtOrNull(answers - 2);
+      _known == 0 || answers < 2 ? null : _asked.elementAtOrNull(answers - 2);
 
   /// The answer to the check word asked last, as the app tells it.
   String? get _verdict {
     if (_known == 0 || answers < 3) return null;
-    final word = checksFor(curriculum).elementAtOrNull(answers - 3)?.word;
+    final word = _asked.elementAtOrNull(answers - 3)?.word;
     if (word == null) return null;
     return _rightWords.contains(word.writing)
         ? translate('Right!')

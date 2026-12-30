@@ -65,10 +65,12 @@ $_manner''';
     LearningLanguage.english => englishSystem,
   };
 
-  /// A German app says so: a small model otherwise titles things in the
-  /// language it teaches.
+  /// Any app language but English says so: a small model otherwise titles
+  /// things in the language it teaches.
   static String _written(String? appLanguage) =>
-      appLanguage == 'German' ? 'German' : 'the language of the request';
+      appLanguage == null || appLanguage == 'English'
+      ? 'the language of the request'
+      : appLanguage;
 
   static String flashcards(
     LearningLanguage language,
