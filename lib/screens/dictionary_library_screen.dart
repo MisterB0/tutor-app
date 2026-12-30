@@ -131,48 +131,12 @@ class _DictionaryLibraryScreenState extends State<DictionaryLibraryScreen> {
     final rowId = '${row['id']}';
     setState(() => _busyEntryId = rowId);
     try {
-      final result = await pickDeckAndAdd(context, widget.store, card);
-      if (result == null || !mounted) return;
-      final (:setId, title: deckTitle, :added) = result;
-      final openDeck = widget.onOpenDeck;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              added
-                  ? context.l10n.t('Added {front} to {deck}', {
-                      'front': card.front,
-                      'deck': deckTitle,
-                    })
-                  : context.l10n.t('{front} is already in {deck}', {
-                      'front': card.front,
-                      'deck': deckTitle,
-                    }),
-            ),
-            action: openDeck == null
-                ? null
-                : SnackBarAction(
-                    label: context.l10n.t('Open deck'),
-                    onPressed: () => openDeck(setId),
-                  ),
-          ),
-        );
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              context.l10n.t('Could not add that word: {error}', {
-                'error': error,
-              }),
-            ),
-          ),
-        );
+      await addToDeck(
+        context,
+        widget.store,
+        card,
+        onOpenDeck: widget.onOpenDeck,
+      );
     } finally {
       if (mounted) setState(() => _busyEntryId = null);
     }

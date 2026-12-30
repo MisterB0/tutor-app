@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/local_learning_store.dart';
+import '../dictionary/dictionary_card.dart';
 import '../kana/hangul_composer.dart';
 import '../kana/kana_data.dart';
 import '../kana/romaji.dart';
@@ -12,6 +13,7 @@ import '../study/korean_words.dart';
 import '../theme/app_theme.dart';
 import '../util/haptics.dart';
 import '../util/japanese_tts.dart';
+import 'deck_picker_sheet.dart';
 import 'expressive_components.dart';
 import 'hangul_letter.dart';
 import 'quiz_widgets.dart';
@@ -23,6 +25,7 @@ class HangulPlayground extends StatefulWidget {
   const HangulPlayground({
     required this.store,
     required this.onOpenDictionary,
+    this.onOpenDeck,
     super.key,
   });
 
@@ -30,6 +33,9 @@ class HangulPlayground extends StatefulWidget {
 
   /// Where the dictionary can be downloaded.
   final VoidCallback onOpenDictionary;
+
+  /// Opens the deck a word was just added to.
+  final ValueChanged<String>? onOpenDeck;
 
   @override
   State<HangulPlayground> createState() => _HangulPlaygroundState();
@@ -79,6 +85,7 @@ class _HangulPlaygroundState extends State<HangulPlayground> {
 
   void _change(VoidCallback change) {
     Haptics.tap();
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     _wait?.cancel();
     setState(() {
       change();
@@ -110,6 +117,32 @@ class _HangulPlaygroundState extends State<HangulPlayground> {
         if ((row['kanji'] as List).contains(word))
           for (final sense in row['senses'] as List) (sense as List).join('; '),
     ].take(3).join('\n');
+  }
+
+  /// Same card as from the dictionary: the reading above the meaning.
+  void _addToDeck(String word, String meaning) {
+    Haptics.tap();
+    unawaited(
+      addToDeck(
+        context,
+        widget.store,
+        DictionaryCardDraft(
+          front: word,
+          back: '${Romaji.toRomaji(word)}\n$meaning',
+        ),
+        onOpenDeck: widget.onOpenDeck,
+        // Above the keyboard, so it covers no letters.
+        margin: EdgeInsets.fromLTRB(
+          16,
+          0,
+          16,
+          _HangulKeyboard.keyHeight(context) * 3 +
+              16 +
+              View.of(context).viewPadding.bottom /
+                  View.of(context).devicePixelRatio,
+        ),
+      ),
+    );
   }
 
   static final _sounds = {
@@ -231,7 +264,21 @@ class _HangulPlaygroundState extends State<HangulPlayground> {
                   icon: const Icon(Icons.volume_up_rounded),
                 ),
                 SlowSpeakButton(spoken),
-                if (complete) SpeakBackButton(word, size: 56),
+                if (complete) ...[
+                  SpeakBackButton(word, size: 56),
+                  IconButton.filledTonal(
+                    // A card needs a meaning on its back.
+                    onPressed: (_meaning ?? '').isEmpty
+                        ? null
+                        : () => _addToDeck(word, _meaning!),
+                    tooltip: context.l10n.t('Add to deck'),
+                    iconSize: 26,
+                    style: IconButton.styleFrom(
+                      fixedSize: const Size.square(56),
+                    ),
+                    icon: const Icon(Icons.add_card_rounded),
+                  ),
+                ],
               ],
             ),
           ),
@@ -353,6 +400,9 @@ class _HangulKeyboard extends StatefulWidget {
   final VoidCallback? onDelete;
   final VoidCallback onClear;
 
+  static double keyHeight(BuildContext context) =>
+      MediaQuery.sizeOf(context).height < 500 ? 44 : 72;
+
   @override
   State<_HangulKeyboard> createState() => _HangulKeyboardState();
 }
@@ -369,7 +419,7 @@ class _HangulKeyboardState extends State<_HangulKeyboard> {
 
   @override
   Widget build(BuildContext context) {
-    final height = MediaQuery.sizeOf(context).height < 500 ? 44.0 : 72.0;
+    final height = _HangulKeyboard.keyHeight(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
       child: LayoutBuilder(

@@ -174,6 +174,11 @@ flutter run --profile --dart-define=TUTOR_FRAME_LOG=true
 | `lib/study/spaced_repetition.dart` | SM-2-style scheduler: `ReviewRating` (Again/Hard/Good/Easy) and scheduling logic. `safeEase` clamped to `[minimumEase, maximumEase]` on all branches (Good/Easy/Again/Hard) so corrupt legacy eases cannot exceed bounds. | Pure Dart, unit-tested. |
 | `lib/kana/kana_data.dart` | All 46 hiragana and 46 katakana in 10 rows with romaji lookup. | Pure Dart. |
 | `lib/kana/hangul_data.dart` | All 40 Hangul letters as a fourth script of the trainer (Korean course only); strokes in `assets/kana/hangul_strokes.json`, in the same 109×109 box as the kana. | `test/hangul_test.dart` |
+| `lib/kana/hangul_composer.dart` | Joins Korean letters to syllables like a keyboard and takes them apart again. | Pure Dart, `test/hangul_composer_test.dart` |
+| `lib/widgets/hangul_playground.dart` | "Build words" on the Hangul page: keyboard, reading, meaning, listening, speaking and adding to a deck. | `korean_words.dart`, dictionary, `test/hangul_build_test.dart` |
+| `lib/widgets/hangul_builder.dart` | Quiz exercise: letters are dragged or tapped into the places of a syllable. | Used by `quiz_screen.dart`, `test/hangul_build_test.dart` |
+| `lib/widgets/hangul_letter.dart` | A letter as a building block (consonants square, vowels round) and the card that opens building words. | Used by the two above |
+| `lib/study/korean_words.dart` | The words of the Korean course with German or English meanings. | `lib/path/curriculum.dart` |
 | `lib/kana/romaji.dart` | Hepburn Romaji converter for Hiragana and Katakana with digraphs, sokuon (っ/ッ), prolonged sound mark (ー), syllabic 'n' (ん/ン), and sentence override support. Standalone `ヴ` → `vu` fixed; sokuon consonant class includes `j` for `じゃ/ジャ` → `jja/jja`. | Pure Dart, unit-tested against `curriculum.json`. |
 | `lib/kana/kana_session.dart` | Kana unlocking, 4-option quiz generation, and tracing SM-2 rating mapping. | Pure Dart, unit-tested. |
 | `lib/kana/kana_strokes.dart` | Converts SVG path strings into Flutter `Path` objects via `path_parsing`. | `rootBundle`, `path_parsing`. |

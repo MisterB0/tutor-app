@@ -3010,6 +3010,7 @@ ${profileLines.join('\n')}
         onBack: _closeStudyTool,
         onRecordActivity: () => unawaited(_recordLearningActivity(Xp.kana)),
         onOpenDictionary: () => _openTool('Dictionary'),
+        onOpenDeck: _openFlashcardsSet,
         initialRowId: _pathKanaRowId,
         initialScript: _pathKanaScript,
         onNextLesson:

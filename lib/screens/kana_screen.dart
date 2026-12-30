@@ -44,6 +44,7 @@ class KanaScreen extends StatefulWidget {
     required this.onBack,
     required this.onRecordActivity,
     this.onOpenDictionary,
+    this.onOpenDeck,
     this.initialRowId,
     this.initialScript,
     this.onNextLesson,
@@ -56,6 +57,9 @@ class KanaScreen extends StatefulWidget {
 
   /// Where the Hangul playground sends for the dictionary download.
   final VoidCallback? onOpenDictionary;
+
+  /// Opens the deck a built word was added to.
+  final ValueChanged<String>? onOpenDeck;
 
   /// Opens the trainer at this row, used by kana nodes on the story path.
   final String? initialRowId;
@@ -635,6 +639,7 @@ class _KanaScreenState extends State<KanaScreen> {
                             store: widget.store,
                             onOpenDictionary:
                                 widget.onOpenDictionary ?? () {},
+                            onOpenDeck: widget.onOpenDeck,
                           ),
                           _KanaScreenMode.lessonIntro => _buildLessonIntro(),
                           _KanaScreenMode.lesson => _buildLesson(),

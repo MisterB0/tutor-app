@@ -32,6 +32,16 @@ No account and no cloud needed. Once the model is downloaded, you can learn offl
 | Gemma 4 E2B | about 2.5 GB | more devices |
 | Gemma 4 E4B | about 3.6 GB | best answers, needs a stronger phone |
 
+## What's new in 2.4
+
+- **Build Korean words from letters:** a new playground under **Menu > Hangul > Build words**. Type on a Korean keyboard and watch the letters join into syllables. Below the word you see how it is read and what it means, and you can listen to it, say it back or add it to a flashcard deck. A single letter already shows its sound.
+- **Building words in quizzes:** drag the letters to their place in the syllable, or tap them. The quiz page has its own rounds, starting with words from your path. In Korean quizzes made by the tutor, some questions are built instead of chosen.
+- **Question, filler and linking words** on the path in all four courses, such as "why", "well" and "because".
+- **A better start chat:** it asks how well you read and checks a few words itself, with buttons to answer. It asks one thing at a time and also answers your questions.
+- **The tutor stays in your language:** every app language now gets its explanations in that language.
+- **Phones held sideways** keep room for what you type, and pages run on under the system bars.
+- Many fixes for progress, undo, backups, stopping answers, large text and the back button.
+
 ## What's new in 2.3
 
 - **Speaking exercises understand you better:** they now catch short words such as 저, compare by sound and count small slips as "almost right", with the part that was off marked in the word.
@@ -133,8 +143,9 @@ Tutor is now two apps in one. Next to the free chat there is a guided **learning
 - **Placement & Onboarding:** with a model installed, the tutor gets to know you in a short chat and reacts to every answer. Without one, a quick test finds your starting point. Your goal decides the order of the topics.
 - **External AI (optional):** connect OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral, Groq, DeepSeek or any OpenAI-compatible address with your own key. Their models appear next to the local ones; hold a model to pin it as a favorite.
 - **Flashcards:** spaced repetition (SM-2 style), so cards come back when you need them.
+- **Hangul trainer and playground:** all 40 Korean letters with stroke order, plus a Korean keyboard to build words and see how they are read and what they mean. Words of the course are explained in German or English, all others in English from the dictionary.
 - **Kana trainer:** hiragana and katakana including the voiced and combined characters, in the app's Material 3 Expressive style with animated stroke order, lessons that end with writing, 4-option recognition and listening drills, and a writing session that rates each traced character through SM-2.
-- **Quizzes:** practice and review your mistakes with Material 3 Expressive animations, a prompt pinned to the top, Japanese pronunciation when picking Japanese answers, and a "New best score" badge.
+- **Quizzes:** practice and review your mistakes with Material 3 Expressive animations, a prompt pinned to the top, Japanese pronunciation when picking Japanese answers, and a "New best score" badge. In Korean, some answers are put together from their letters.
 - **Dictionary:** offline, downloaded once per language. Japanese uses JMdict (search with kanji, kana, romaji or English). Spanish and English are explained in German, Korean in English, from [Wiktionary](https://www.wiktionary.org) (CC BY-SA 4.0). Listen to words with the phone's voice and add them to a deck.
 - **Learner profile:** save your goal, level, grammar focus and common mistakes. The tutor uses these notes to tailor its answers.
 - **Kanji:** the trainer also teaches about 100 kanji of the first level, with stroke order and writing practice. Lessons and flashcards can show words in kanji with the reading above (漢字 switch). Stroke data from [KanjiVG](https://kanjivg.tagaini.net) (CC BY-SA 3.0).

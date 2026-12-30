@@ -71,6 +71,51 @@ Future<({String setId, String title, bool added})?> pickDeckAndAdd(
   return (setId: setId, title: title, added: added);
 }
 
+/// [pickDeckAndAdd] that also says what happened and offers to open the deck.
+Future<void> addToDeck(
+  BuildContext context,
+  LocalLearningStore store,
+  DictionaryCardDraft card, {
+  ValueChanged<String>? onOpenDeck,
+  EdgeInsets? margin,
+}) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  String message;
+  String? setId;
+  try {
+    final result = await pickDeckAndAdd(context, store, card);
+    if (result == null) return;
+    setId = result.setId;
+    message = l10n.t(
+      result.added
+          ? 'Added {front} to {deck}'
+          : '{front} is already in {deck}',
+      {'front': card.front, 'deck': result.title},
+    );
+  } catch (error) {
+    message = l10n.t('Could not add that word: {error}', {'error': error});
+  }
+  if (!context.mounted) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: margin,
+        content: Text(message),
+        action: onOpenDeck == null || setId == null
+            ? null
+            : SnackBarAction(
+                label: l10n.t('Open deck'),
+                // The default is too dark to read on the snack bar.
+                textColor: context.scheme.onInverseSurface,
+                onPressed: () => onOpenDeck(setId!),
+              ),
+      ),
+    );
+}
+
 class DeckPickerSheet extends StatefulWidget {
   const DeckPickerSheet({required this.decks, super.key});
 

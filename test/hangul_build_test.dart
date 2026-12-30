@@ -88,6 +88,34 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('puts a word with a meaning on a flashcard', (tester) async {
+      final store = _FakeStore();
+      String? opened;
+      await show(
+        tester,
+        HangulPlayground(
+          store: store,
+          onOpenDictionary: () {},
+          onOpenDeck: (id) => opened = id,
+        ),
+      );
+      final add = find.byIcon(Icons.add_card_rounded);
+      await type(tester, 'ㅋㅡ');
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text('Korean'), findsNothing);
+      await tester.longPress(find.byIcon(Icons.backspace_outlined));
+      await type(tester, 'ㅁㅜㄹ');
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Korean'));
+      await tester.pumpAndSettle();
+      expect(store.cards, [('deck', '물', 'mul\nwater')]);
+      expect(find.text('Added 물 to Korean'), findsOneWidget);
+      await tester.tap(find.text('Open deck'));
+      expect(opened, 'deck');
+    });
+
     testWidgets('fits a phone on its side', (tester) async {
       await show(
         tester,
@@ -208,6 +236,23 @@ class _FakeStore implements LocalLearningStore {
       ],
     },
   ];
+
+  final cards = <(String, String, String)>[];
+
+  @override
+  Future<List<Map<String, Object?>>> getFlashcardSets() async => [
+    {'id': 'deck', 'title': 'Korean', 'card_count': 0},
+  ];
+
+  @override
+  Future<bool> addFlashcardToSet({
+    required String setId,
+    required String front,
+    required String back,
+  }) async {
+    cards.add((setId, front, back));
+    return true;
+  }
 
   @override
   Future<List<Map<String, Object?>>> getQuizSets() async => [];
