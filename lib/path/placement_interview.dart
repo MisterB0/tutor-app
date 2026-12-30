@@ -107,7 +107,7 @@ class PlacementInterview extends ChangeNotifier {
       final reply = _clean(
         await ask(
           systemPrompt: _systemPrompt,
-          prompt: '$_transcript\nYour next message: $_instruction',
+          prompt: '$_transcript\nYour next message: $_answerFirst$_instruction',
           onText: (text) {
             _liveText = _clean(text);
             _notify();
@@ -333,6 +333,15 @@ Facts: $_facts''';
     _ => 'Ask what they already know and how they learned it.',
   };
 
+  /// The step's instruction alone would let a small model pass over a question.
+  String get _answerFirst {
+    final last = _messages.lastOrNull;
+    return last != null && last.fromLearner && last.text.contains('?')
+        ? 'First answer the question the learner just asked in one short '
+              'sentence. Then: '
+        : '';
+  }
+
   /// What to do after 0, 1, 2 … answers. The app picks the check words, so it
   /// knows the right answers and the questions get harder in a fixed way.
   String get _instruction {
@@ -342,8 +351,8 @@ Facts: $_facts''';
       if (check == null) return otherwise;
       return 'Ask what the ${learning.englishName} word ${check.word.writing} '
           'means in $language, without giving away the meaning. Only if the '
-          'learner said they know no ${learning.englishName} at all, do not '
-          'test them. Then: $otherwise';
+          'learner said they know no ${learning.englishName} at all, skip the '
+          'word and instead: $otherwise Ask one question, never both.';
     }
 
     String judge(int index) {
@@ -422,7 +431,7 @@ ${_checkAnswers.isEmpty ? 'none' : _checkAnswers.join('\n')}
 Summarise the learner as JSON with this structure:
 {${learning.isJapanese ? '"hiragana":"none|some|all","katakana":"none|some|all",' : ''}"level":"none|some|advanced","known_words":[],"goal":"","interests":[""],"difficulties":"","learning_style":""}
 
-${learning.isJapanese ? '- "hiragana" and "katakana": "all" only if the learner said they can read it completely.\n' : ''}- "level": what the learner says about themselves. "none" if they are new, "some" if they learned for a while, "advanced" if they say they are already far along.
+${learning.isJapanese ? '- "hiragana" and "katakana": "all" if the learner said they can read or know that script, "some" if only partly, otherwise "none".\n' : ''}- "level": what the learner says about themselves. "none" if they are new, "some" if they learned for a while, "advanced" if they say they are already far along.
 - "known_words": the words from the check questions whose answer gives the right meaning, copied exactly as written there. An answer like "no idea" or only the pronunciation is wrong. Empty if there are none.
 - "goal", "difficulties", "learning_style": a few English words from what the learner said, or "". The goal is why they learn, such as a trip.
 - "interests": up to 5 topics in English, one or two words each. Only what the learner said, not the examples of the tutor.''';

@@ -1182,7 +1182,7 @@ class MainActivity : FlutterActivity() {
                     val own = activeEngine.createConversation(
                         ConversationConfig(
                             systemInstruction = Contents.of(
-                                "Create a clear, concise title for a language learning chat. Return only 3 to 6 words, with no quotation marks or punctuation.",
+                                "Create a clear, concise title for a language learning chat. Write it in the language of the learner's question. Return only 3 to 6 words, with no quotation marks or punctuation.",
                             ),
                         ),
                     )

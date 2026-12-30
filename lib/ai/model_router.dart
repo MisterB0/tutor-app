@@ -155,6 +155,7 @@ class ModelRouter implements LocalModelRuntime {
             ExternalChatMessage(
               'system',
               'Create a clear, concise title for a ${LearningLanguage.current.englishName} learning chat. '
+                  'Write it in the language of the learner\'s question. '
                   'Return only 3 to 6 words, with no quotation marks or '
                   'punctuation.',
             ),
