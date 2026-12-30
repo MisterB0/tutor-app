@@ -14,12 +14,18 @@ import '../util/speech_input.dart';
 /// Says [text] back: listens once and tells the learner what was understood.
 /// Practice only, so nothing is scored.
 class SpeakBackButton extends StatelessWidget {
-  const SpeakBackButton(this.text, {this.language, super.key});
+  const SpeakBackButton(
+    this.text, {
+    this.language,
+    this.size = 40,
+    super.key,
+  });
 
   final String text;
 
   /// Defaults to the language being learned.
   final String? language;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -46,10 +52,10 @@ class SpeakBackButton extends StatelessWidget {
       },
       tooltip: context.l10n.t('Repeat it'),
       style: IconButton.styleFrom(
-        fixedSize: const Size(40, 40),
+        fixedSize: Size.square(size),
         backgroundColor: scheme.secondaryContainer,
       ),
-      icon: const Icon(Icons.mic_rounded, size: 20),
+      icon: Icon(Icons.mic_rounded, size: size / 2),
     );
   }
 }

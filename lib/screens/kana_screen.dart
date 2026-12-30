@@ -20,6 +20,8 @@ import '../widgets/bouncy_row.dart';
 import '../widgets/edge_bleed.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
+import '../widgets/hangul_letter.dart';
+import '../widgets/hangul_playground.dart';
 import '../widgets/page_morph.dart';
 import '../widgets/quiz_widgets.dart';
 import '../widgets/stroke_canvas.dart';
@@ -27,6 +29,7 @@ import '../widgets/xp_earned_card.dart';
 
 enum _KanaScreenMode {
   overview,
+  playground,
   lessonIntro,
   lesson,
   lessonSummary,
@@ -40,6 +43,7 @@ class KanaScreen extends StatefulWidget {
     required this.store,
     required this.onBack,
     required this.onRecordActivity,
+    this.onOpenDictionary,
     this.initialRowId,
     this.initialScript,
     this.onNextLesson,
@@ -49,6 +53,9 @@ class KanaScreen extends StatefulWidget {
   final LocalLearningStore store;
   final VoidCallback onBack;
   final VoidCallback onRecordActivity;
+
+  /// Where the Hangul playground sends for the dictionary download.
+  final VoidCallback? onOpenDictionary;
 
   /// Opens the trainer at this row, used by kana nodes on the story path.
   final String? initialRowId;
@@ -624,6 +631,11 @@ class _KanaScreenState extends State<KanaScreen> {
                         )
                       : switch (_mode) {
                           _KanaScreenMode.overview => _buildOverview(),
+                          _KanaScreenMode.playground => HangulPlayground(
+                            store: widget.store,
+                            onOpenDictionary:
+                                widget.onOpenDictionary ?? () {},
+                          ),
                           _KanaScreenMode.lessonIntro => _buildLessonIntro(),
                           _KanaScreenMode.lesson => _buildLesson(),
                           _KanaScreenMode.lessonSummary =>
@@ -648,6 +660,7 @@ class _KanaScreenState extends State<KanaScreen> {
       _KanaScreenMode.overview => l10n.t(
         _selectedScript == KanaScript.hangul ? 'Hangul' : 'Kana & Kanji',
       ),
+      _KanaScreenMode.playground => l10n.t('Build words'),
       _KanaScreenMode.lessonIntro || _KanaScreenMode.lesson =>
         _activeRow != null ? _rowName(_activeRow!.name) : l10n.t('Lesson'),
       _KanaScreenMode.lessonSummary => l10n.t('Lesson Complete'),
@@ -744,6 +757,22 @@ class _KanaScreenState extends State<KanaScreen> {
           ),
           const SizedBox(height: 14),
           StaggeredEntrance(index: 1, child: _sessionButtons()),
+          if (_selectedScript == KanaScript.hangul) ...[
+            const SizedBox(height: 14),
+            StaggeredEntrance(
+              index: 2,
+              child: HangulBuildCard(
+                title: context.l10n.t('Build words'),
+                subtitle: context.l10n.t(
+                  'Put letters together and see what the word means.',
+                ),
+                onTap: () {
+                  Haptics.tap();
+                  _goTo(_KanaScreenMode.playground);
+                },
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
           AnimatedSwitcher(
             duration: _motion(context, 300),

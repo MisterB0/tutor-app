@@ -4,8 +4,11 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../study/korean_words.dart';
+import '../study/learning_language.dart';
 import '../study/progress.dart';
 import '../data/local_learning_store.dart';
+import '../kana/hangul_composer.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../util/answer_sound.dart';
@@ -14,6 +17,8 @@ import '../util/japanese_tts.dart';
 import '../widgets/edge_bleed.dart';
 import '../widgets/expressive_components.dart';
 import '../widgets/expressive_progress.dart';
+import '../widgets/hangul_builder.dart';
+import '../widgets/hangul_letter.dart';
 import '../widgets/page_morph.dart';
 import '../widgets/quiz_widgets.dart';
 
@@ -46,18 +51,24 @@ class _QuizItem {
     required this.options,
     required this.answerIndex,
     this.explanation = '',
+    this.build = false,
   });
 
   final String question;
   final List<String> options;
   final int answerIndex;
   final String explanation;
+
+  /// The answer is put together from its Korean letters instead of chosen.
+  final bool build;
+
+  String get answer => options[answerIndex];
 }
 
 class _Mistake {
   const _Mistake({required this.item, required this.answer});
   final _QuizItem item;
-  final int answer;
+  final String answer;
 }
 
 enum _Phase { list, detail, session, summary }
@@ -77,10 +88,15 @@ class _QuizScreenState extends State<QuizScreen> {
   int _index = 0;
   int _correct = 0;
   int? _selected;
+
+  /// The word put together so far in a building question, once it is full.
+  String? _built;
   bool _checked = false;
   final List<_Mistake> _mistakes = [];
   double? _previousBest;
   bool _newBest = false;
+
+  /// False for a round of building words, which is no stored quiz.
   bool _fullRun = true;
 
   ColorScheme get _scheme => Theme.of(context).colorScheme;
@@ -123,7 +139,7 @@ class _QuizScreenState extends State<QuizScreen> {
     }
   }
 
-  _QuizItem? _parseItem(Map<String, Object?> row) {
+  _QuizItem? _parseItem(Map<String, Object?> row, {required bool build}) {
     final raw = row['options'];
     final options = raw is List ? raw.map((e) => '$e').toList() : <String>[];
     final answer = _count(row['answer_index']);
@@ -135,7 +151,48 @@ class _QuizScreenState extends State<QuizScreen> {
       options: options,
       answerIndex: answer,
       explanation: '${row['explanation'] ?? ''}'.trim(),
+      build: build && _buildable(options[answer]),
     );
+  }
+
+  static bool get _korean =>
+      LearningLanguage.current == LearningLanguage.korean;
+
+  /// Longer words would need too many blocks for one screen.
+  static bool _buildable(String word) =>
+      _korean && isHangulWord(word) && word.length <= 5;
+
+  static const _roundLength = 8;
+
+  /// A round of building words: first the ones already met on the path, then
+  /// the next ones of the course.
+  Future<void> _startBuilding() async {
+    final words = await loadKoreanWords(context.l10n.language);
+    final met = await widget.store.getPathWordStats();
+    if (!mounted) return;
+    final seen = <String>{};
+    final fitting = [
+      for (final word in words)
+        if (_buildable(word.writing) && seen.add(word.writing)) word,
+    ];
+    final round = [
+      ...fitting.where((word) => met.containsKey(word.id)).toList()
+        ..shuffle(_random),
+      ...fitting.where((word) => !met.containsKey(word.id)),
+    ].take(_roundLength);
+    _set = null;
+    _fullRun = false;
+    _questions = [
+      for (final word in round)
+        _QuizItem(
+          question: word.meaning,
+          options: [word.writing],
+          answerIndex: 0,
+          explanation: word.reading,
+          build: true,
+        ),
+    ]..shuffle(_random);
+    await _startSession();
   }
 
   Future<void> _openSet(Map<String, Object?> item) async {
@@ -143,7 +200,11 @@ class _QuizScreenState extends State<QuizScreen> {
     if (id == null) return;
     final rows = await widget.store.getQuizQuestions(id);
     if (!mounted) return;
-    final parsed = rows.map(_parseItem).whereType<_QuizItem>().toList();
+    final parsed = [
+      // Every second question, so choosing and building take turns.
+      for (final (index, row) in rows.indexed)
+        ?_parseItem(row, build: index.isOdd),
+    ];
     if (parsed.length < 2) return;
     setState(() {
       _questions = parsed;
@@ -167,6 +228,7 @@ class _QuizScreenState extends State<QuizScreen> {
       _index = 0;
       _correct = 0;
       _selected = null;
+      _built = null;
       _checked = false;
       _mistakes.clear();
       _phase = _Phase.session;
@@ -179,18 +241,34 @@ class _QuizScreenState extends State<QuizScreen> {
     setState(() => _selected = option);
   }
 
+  /// What was answered so far, chosen or built.
+  String? get _answer {
+    final item = _queue[_index];
+    if (item.build) return _built;
+    return _selected == null ? null : item.options[_selected!];
+  }
+
+  bool get _isRight {
+    final item = _queue[_index];
+    return item.build
+        ? _built == item.answer
+        : _selected == item.answerIndex;
+  }
+
   void _check() {
-    if (_selected == null) return;
+    final answer = _answer;
+    if (answer == null) return;
     Haptics.tap();
     final item = _queue[_index];
-    final isCorrect = _selected == item.answerIndex;
+    final isCorrect = _isRight;
+    if (item.build) unawaited(JapaneseTts.instance.speak(item.answer));
     AnswerSound.play(isCorrect);
     setState(() {
       _checked = true;
       if (isCorrect) {
         _correct++;
       } else {
-        _mistakes.add(_Mistake(item: item, answer: _selected!));
+        _mistakes.add(_Mistake(item: item, answer: answer));
       }
     });
   }
@@ -204,6 +282,7 @@ class _QuizScreenState extends State<QuizScreen> {
     setState(() {
       _index++;
       _selected = null;
+      _built = null;
       _checked = false;
     });
   }
@@ -245,7 +324,7 @@ class _QuizScreenState extends State<QuizScreen> {
         _loadSets();
       case _Phase.session:
       case _Phase.summary:
-        setState(() => _phase = _Phase.detail);
+        setState(() => _phase = _fullRun ? _Phase.detail : _Phase.list);
         _loadSets();
     }
   }
@@ -318,7 +397,14 @@ class _QuizScreenState extends State<QuizScreen> {
     if (_loading) {
       return Center(child: CircularProgressIndicator(color: scheme.primary));
     }
-    if (_sets.isEmpty) return _emptyState();
+    if (_sets.isEmpty) {
+      return Column(
+        children: [
+          if (_korean) _buildCard(),
+          Expanded(child: _emptyState()),
+        ],
+      );
+    }
 
     var questions = 0;
     var attempted = 0;
@@ -346,6 +432,7 @@ class _QuizScreenState extends State<QuizScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          if (_korean) ...[_buildCard(), const SizedBox(height: 12)],
           Row(
             children: [
               Expanded(
@@ -665,6 +752,21 @@ class _QuizScreenState extends State<QuizScreen> {
                   'number': _index + 1,
                 }),
                 text: item.question,
+                child: item.build && !_fullRun
+                    ? Row(
+                        spacing: 8,
+                        children: [
+                          IconButton.filledTonal(
+                            onPressed: () => unawaited(
+                              JapaneseTts.instance.speak(item.answer),
+                            ),
+                            tooltip: context.l10n.t('Read aloud'),
+                            icon: const Icon(Icons.volume_up_rounded),
+                          ),
+                          SlowSpeakButton(item.answer, small: true),
+                        ],
+                      )
+                    : null,
               ),
             ),
             // Scrollable options area
@@ -685,14 +787,24 @@ class _QuizScreenState extends State<QuizScreen> {
                 ),
                 child: KeyedSubtree(
                   key: ValueKey(_index),
-                  child: _OptionsList(
-                    item: item,
-                    checked: _checked,
-                    selected: _selected,
-                    answerIndex: item.answerIndex,
-                    onTap: _checked ? null : _select,
-                    onSpeak: _speakOption,
-                  ),
+                  child: item.build
+                      ? SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                          child: HangulBuilder(
+                            word: item.answer,
+                            checked: _checked,
+                            onChanged: (word) =>
+                                setState(() => _built = word),
+                          ),
+                        )
+                      : _OptionsList(
+                          item: item,
+                          checked: _checked,
+                          selected: _selected,
+                          answerIndex: item.answerIndex,
+                          onTap: _checked ? null : _select,
+                          onSpeak: _speakOption,
+                        ),
                 ),
               ),
             ),
@@ -709,7 +821,7 @@ class _QuizScreenState extends State<QuizScreen> {
               child: FilledButton(
                 onPressed: _checked
                     ? _next
-                    : (_selected == null ? null : _check),
+                    : (_answer == null ? null : _check),
                 style: expressivePrimaryButton(context),
                 child: Text(
                   _checked
@@ -838,7 +950,7 @@ class _QuizScreenState extends State<QuizScreen> {
                       leading: Icon(Icons.cancel_rounded, color: _scheme.error),
                       title: Text(m.item.question),
                       subtitle: Text(
-                        '${context.l10n.t('Your answer')}: ${m.item.options[m.answer]}\n'
+                        '${context.l10n.t('Your answer')}: ${m.answer}\n'
                         '${context.l10n.t('Correct')}: ${m.item.options[m.item.answerIndex]}',
                       ),
                       isThreeLine: true,
@@ -854,14 +966,14 @@ class _QuizScreenState extends State<QuizScreen> {
                   _loadSets();
                   setState(() => _phase = _Phase.detail);
                 } else {
-                  _startSession();
+                  _startBuilding();
                 }
               },
               style: expressivePrimaryButton(context),
               child: Text(
                 _fullRun
                     ? context.l10n.t('Back to quiz')
-                    : context.l10n.t('Try again'),
+                    : context.l10n.t('Next round'),
               ),
             ),
             const SizedBox(height: 10),
@@ -924,6 +1036,15 @@ class _QuizScreenState extends State<QuizScreen> {
       ),
     );
   }
+
+  Widget _buildCard() => HangulBuildCard(
+    title: context.l10n.t('Build words'),
+    subtitle: context.l10n.t('Drag the letters to their place.'),
+    onTap: () {
+      Haptics.tap();
+      unawaited(_startBuilding());
+    },
+  );
 
   // ---------------------------------------------------------------- tiles
 
@@ -1034,7 +1155,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
   Widget _feedback(_QuizItem item) {
     final x = _x;
-    final right = _selected == item.answerIndex;
+    final right = _isRight;
     final foreground = right ? x.know : x.practice;
     return Container(
       width: double.infinity,

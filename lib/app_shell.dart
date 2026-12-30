@@ -3009,6 +3009,7 @@ ${profileLines.join('\n')}
         store: _store!,
         onBack: _closeStudyTool,
         onRecordActivity: () => unawaited(_recordLearningActivity(Xp.kana)),
+        onOpenDictionary: () => _openTool('Dictionary'),
         initialRowId: _pathKanaRowId,
         initialScript: _pathKanaScript,
         onNextLesson:
