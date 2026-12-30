@@ -649,7 +649,7 @@ class _KanaScreenState extends State<KanaScreen> {
         _selectedScript == KanaScript.hangul ? 'Hangul' : 'Kana & Kanji',
       ),
       _KanaScreenMode.lessonIntro || _KanaScreenMode.lesson =>
-        _activeRow != null ? _activeRow!.name : l10n.t('Lesson'),
+        _activeRow != null ? _rowName(_activeRow!.name) : l10n.t('Lesson'),
       _KanaScreenMode.lessonSummary => l10n.t('Lesson Complete'),
       _KanaScreenMode.quiz => l10n.t(_practiceTitle),
       _KanaScreenMode.write => l10n.t('Write'),
@@ -1028,6 +1028,16 @@ class _KanaScreenState extends State<KanaScreen> {
     );
   }
 
+  /// Row names are stored in English, such as "A-Row (あ/ア)" or "Vowels 2".
+  String _rowName(String name) {
+    final l10n = context.l10n;
+    final row = RegExp(r'^(\w+)-Row (.*)$').firstMatch(name);
+    if (row != null) return '${l10n.t('{row}-Row', {'row': row[1]})} ${row[2]}';
+    final group = RegExp(r'^(.*) (\d+)$').firstMatch(name);
+    if (group != null) return '${l10n.t(group[1]!)} ${group[2]}';
+    return l10n.t(name);
+  }
+
   Widget _sessionButtons() {
     final scheme = context.scheme;
     final x = context.x;
@@ -1121,7 +1131,7 @@ class _KanaScreenState extends State<KanaScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  row.name,
+                  _rowName(row.name),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1481,7 +1491,7 @@ class _KanaScreenState extends State<KanaScreen> {
               StaggeredEntrance(
                 index: 2,
                 child: Text(
-                  row?.name ?? '',
+                  row == null ? '' : _rowName(row.name),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: scheme.onSurfaceVariant,
