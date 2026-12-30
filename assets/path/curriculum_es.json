@@ -329,13 +329,93 @@
       }
      ]
     },
+        {
+          "id": "es2_l2",
+          "kind": "lesson",
+          "title": "Fragewörter",
+          "words": [
+            {"id": "w_es2_l2_1", "writing": "qué", "reading": "qué", "meaning": "was"},
+            {"id": "w_es2_l2_2", "writing": "por qué", "reading": "por qué", "meaning": "warum"},
+            {"id": "w_es2_l2_3", "writing": "cómo", "reading": "cómo", "meaning": "wie"},
+            {"id": "w_es2_l2_4", "writing": "cuál", "reading": "cuál", "meaning": "welche, welcher"}
+          ],
+          "grammar": [
+            {"title": "Kurze Fragen", "explanation": "Das Fragewort allein reicht oft schon als Frage, man hebt dabei die Stimme am Ende."}
+          ],
+          "sentences": [
+            {"ja": "¿Qué es esto?", "reading": "¿Qué es esto?", "en": "Was ist das?", "word_ids": ["w_es2_l2_1"]},
+            {"ja": "¿Por qué no?", "reading": "¿Por qué no?", "en": "Warum nicht?", "word_ids": ["w_es2_l2_2"]},
+            {"ja": "¿Cómo se hace esto?", "reading": "¿Cómo se hace esto?", "en": "Wie macht man das?", "word_ids": ["w_es2_l2_3"]},
+            {"ja": "¿Cuál es bueno?", "reading": "¿Cuál es bueno?", "en": "Welches ist gut?", "word_ids": ["w_es2_l2_4"]}
+          ],
+          "drills": [
+            {"prompt": "¿＿ es esto?", "options": ["Qué", "Cómo", "Cuál"], "en": "Was ist das?"}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "¿Qué es esto?", "reading": "¿Qué es esto?", "en": "Was ist das?"},
+            {"speaker": "B", "ja": "Es café.", "reading": "Es café.", "en": "Das ist Kaffee."}
+          ]
+        },
+        {
+          "id": "es2_l3",
+          "kind": "lesson",
+          "title": "Füllwörter",
+          "words": [
+            {"id": "w_es2_l3_1", "writing": "pues", "reading": "pues", "meaning": "also"},
+            {"id": "w_es2_l3_2", "writing": "bueno", "reading": "bueno", "meaning": "na gut"},
+            {"id": "w_es2_l3_3", "writing": "claro", "reading": "claro", "meaning": "klar"},
+            {"id": "w_es2_l3_4", "writing": "a ver", "reading": "a ver", "meaning": "mal sehen"}
+          ],
+          "grammar": [
+            {"title": "Kleine Wörter beim Sprechen", "explanation": "Füllwörter geben dir Zeit zum Nachdenken und lassen dich natürlich klingen."}
+          ],
+          "sentences": [
+            {"ja": "Pues no sé.", "reading": "Pues no sé.", "en": "Also, ich weiß nicht.", "word_ids": ["w_es2_l3_1"]},
+            {"ja": "Bueno, hasta mañana.", "reading": "Bueno, hasta mañana.", "en": "Na gut, bis morgen.", "word_ids": ["w_es2_l3_2"]},
+            {"ja": "Claro, con gusto.", "reading": "Claro, con gusto.", "en": "Klar, gern.", "word_ids": ["w_es2_l3_3"]},
+            {"ja": "A ver.", "reading": "A ver.", "en": "Mal sehen.", "word_ids": ["w_es2_l3_4"]}
+          ],
+          "drills": [
+            {"prompt": "A ＿.", "options": ["ver", "ser", "ir"], "en": "Mal sehen."}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "¿Vienes?", "reading": "¿Vienes?", "en": "Kommst du mit?"},
+            {"speaker": "B", "ja": "Claro, con gusto.", "reading": "Claro, con gusto.", "en": "Klar, gern."}
+          ]
+        },
+        {
+          "id": "es2_l4",
+          "kind": "lesson",
+          "title": "Verbindungswörter",
+          "words": [
+            {"id": "w_es2_l4_1", "writing": "y", "reading": "y", "meaning": "und"},
+            {"id": "w_es2_l4_2", "writing": "pero", "reading": "pero", "meaning": "aber"},
+            {"id": "w_es2_l4_3", "writing": "porque", "reading": "porque", "meaning": "weil"},
+            {"id": "w_es2_l4_4", "writing": "también", "reading": "también", "meaning": "auch"}
+          ],
+          "grammar": [
+            {"title": "Sätze verbinden", "explanation": "Mit diesen Wörtern werden aus kurzen Sätzen längere."}
+          ],
+          "sentences": [
+            {"ja": "Pan y agua.", "reading": "Pan y agua.", "en": "Brot und Wasser.", "word_ids": ["w_es2_l4_1"]},
+            {"ja": "Es caro, pero es bueno.", "reading": "Es caro, pero es bueno.", "en": "Es ist teuer. Aber es ist gut.", "word_ids": ["w_es2_l4_2"]},
+            {"ja": "Me quedo en casa porque llueve.", "reading": "Me quedo en casa porque llueve.", "en": "Ich bleibe zu Hause, weil es regnet.", "word_ids": ["w_es2_l4_3"]},
+            {"ja": "A mí también me gusta.", "reading": "A mí también me gusta.", "en": "Ich mag das auch.", "word_ids": ["w_es2_l4_4"]}
+          ],
+          "drills": [
+            {"prompt": "Pan ＿ agua.", "options": ["y", "o", "de"], "en": "Brot und Wasser."}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "Me gusta el café.", "reading": "Me gusta el café.", "en": "Ich mag Kaffee."},
+            {"speaker": "B", "ja": "A mí también.", "reading": "A mí también.", "en": "Ich auch."}
+          ]
+        },
     {
      "id": "es2_r1",
      "kind": "review",
      "title": "Wiederholung: Sich vorstellen",
      "review_of": [
-      "es2_l1"
-     ]
+      "es2_l1", "es2_l2", "es2_l3", "es2_l4"]
     }
    ]
   },

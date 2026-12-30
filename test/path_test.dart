@@ -55,7 +55,12 @@ void main() {
           }
         } else {
           // The later topic units are half as long.
-          final lessons = unit.order <= 8 ? 4 : 2;
+          // Question, filler and linking words joined the introductions.
+          final lessons = unit.id == 'u3'
+              ? 7
+              : unit.order <= 8
+              ? 4
+              : 2;
           expect(unit.nodes.length, lessons + 1, reason: unit.id);
           expect(
             unit.nodes.where((node) => node.isLesson).length,
@@ -332,7 +337,7 @@ void main() {
       expect(skipped, contains('u1_kana_a'));
       expect(skipped, contains('u4_kana_wa'));
       expect(skipped, isNot(contains('u5_l1')));
-      expect(skipped.length, 62);
+      expect(skipped.length, 65);
       // Learners who were past a unit are not sent back to rows added to it.
       final kept = PathProgress.nodesUpToLastDone(curriculum, {
         'u2_l1': PathLessonProgress(

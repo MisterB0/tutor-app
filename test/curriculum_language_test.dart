@@ -33,7 +33,7 @@ void main() {
       for (final node in paced.nodes.where((node) => node.isLesson))
         ...paced.drillsFor(node),
     ];
-    expect(drills.length, 84);
+    expect(drills.length, 90);
     for (final drill in drills) {
       expect(drill.options.toSet().length, 3, reason: drill.en);
       if (drill.prompt.isNotEmpty) {

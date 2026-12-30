@@ -332,13 +332,93 @@
       }
      ]
     },
+        {
+          "id": "ko2_l2",
+          "kind": "lesson",
+          "title": "Fragewörter",
+          "words": [
+            {"id": "w_ko2_l2_1", "writing": "뭐", "reading": "mwo", "meaning": "was"},
+            {"id": "w_ko2_l2_2", "writing": "왜", "reading": "wae", "meaning": "warum"},
+            {"id": "w_ko2_l2_3", "writing": "어떻게", "reading": "eotteoke", "meaning": "wie"},
+            {"id": "w_ko2_l2_4", "writing": "어느", "reading": "eoneu", "meaning": "welche, welcher"}
+          ],
+          "grammar": [
+            {"title": "Kurze Fragen", "explanation": "Das Fragewort allein reicht oft schon als Frage, man hebt dabei die Stimme am Ende."}
+          ],
+          "sentences": [
+            {"ja": "이게 뭐예요?", "reading": "ige mwoyeyo", "en": "Was ist das?", "word_ids": ["w_ko2_l2_1"]},
+            {"ja": "왜 안 돼요?", "reading": "wae an dwaeyo", "en": "Warum nicht?", "word_ids": ["w_ko2_l2_2"]},
+            {"ja": "이거 어떻게 해요?", "reading": "igeo eotteoke haeyo", "en": "Wie macht man das?", "word_ids": ["w_ko2_l2_3"]},
+            {"ja": "어느 것이 좋아요?", "reading": "eoneu geosi joayo", "en": "Welches ist gut?", "word_ids": ["w_ko2_l2_4"]}
+          ],
+          "drills": [
+            {"prompt": "이게 ＿예요?", "options": ["뭐", "왜", "어느"], "en": "Was ist das?"}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "이게 뭐예요?", "reading": "ige mwoyeyo", "en": "Was ist das?"},
+            {"speaker": "B", "ja": "커피예요.", "reading": "keopiyeyo", "en": "Das ist Kaffee."}
+          ]
+        },
+        {
+          "id": "ko2_l3",
+          "kind": "lesson",
+          "title": "Füllwörter",
+          "words": [
+            {"id": "w_ko2_l3_1", "writing": "음", "reading": "eum", "meaning": "ähm"},
+            {"id": "w_ko2_l3_2", "writing": "그럼", "reading": "geureom", "meaning": "also dann"},
+            {"id": "w_ko2_l3_3", "writing": "진짜", "reading": "jinjja", "meaning": "echt"},
+            {"id": "w_ko2_l3_4", "writing": "글쎄요", "reading": "geulsseyo", "meaning": "na ja"}
+          ],
+          "grammar": [
+            {"title": "Kleine Wörter beim Sprechen", "explanation": "Füllwörter geben dir Zeit zum Nachdenken und lassen dich natürlich klingen."}
+          ],
+          "sentences": [
+            {"ja": "음, 잠깐만요.", "reading": "eum, jamkkanmanyo", "en": "Ähm, einen Moment.", "word_ids": ["w_ko2_l3_1"]},
+            {"ja": "그럼 내일 봐요.", "reading": "geureom naeil bwayo", "en": "Also dann, bis morgen.", "word_ids": ["w_ko2_l3_2"]},
+            {"ja": "진짜요? 좋아요.", "reading": "jinjjayo? joayo", "en": "Echt? Das ist schön.", "word_ids": ["w_ko2_l3_3"]},
+            {"ja": "글쎄요, 조금요.", "reading": "geulsseyo, jogeumyo", "en": "Na ja, ein bisschen.", "word_ids": ["w_ko2_l3_4"]}
+          ],
+          "drills": [
+            {"prompt": "＿ 내일 봐요.", "options": ["그럼", "왜", "뭐"], "en": "Also dann, bis morgen."}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "같이 가요?", "reading": "gachi gayo", "en": "Kommst du mit?"},
+            {"speaker": "B", "ja": "그럼요, 좋아요.", "reading": "geureomyo, joayo", "en": "Klar, gern."}
+          ]
+        },
+        {
+          "id": "ko2_l4",
+          "kind": "lesson",
+          "title": "Verbindungswörter",
+          "words": [
+            {"id": "w_ko2_l4_1", "writing": "그리고", "reading": "geurigo", "meaning": "und"},
+            {"id": "w_ko2_l4_2", "writing": "하지만", "reading": "hajiman", "meaning": "aber"},
+            {"id": "w_ko2_l4_3", "writing": "그래서", "reading": "geuraeseo", "meaning": "deshalb"},
+            {"id": "w_ko2_l4_4", "writing": "도", "reading": "do", "meaning": "auch"}
+          ],
+          "grammar": [
+            {"title": "Sätze verbinden", "explanation": "Mit diesen Wörtern werden aus kurzen Sätzen längere."}
+          ],
+          "sentences": [
+            {"ja": "빵 그리고 물.", "reading": "ppang geurigo mul", "en": "Brot und Wasser.", "word_ids": ["w_ko2_l4_1"]},
+            {"ja": "비싸요. 하지만 좋아요.", "reading": "bissayo. hajiman joayo", "en": "Es ist teuer. Aber es ist gut.", "word_ids": ["w_ko2_l4_2"]},
+            {"ja": "비가 와요. 그래서 집에 있어요.", "reading": "biga wayo. geuraeseo jibe isseoyo", "en": "Es regnet. Deshalb bleibe ich zu Hause.", "word_ids": ["w_ko2_l4_3"]},
+            {"ja": "저도 좋아해요.", "reading": "jeodo joahaeyo", "en": "Ich mag das auch.", "word_ids": ["w_ko2_l4_4"]}
+          ],
+          "drills": [
+            {"prompt": "저＿ 좋아해요.", "options": ["도", "를", "에"], "en": "Ich mag das auch."}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "저는 커피를 좋아해요.", "reading": "jeoneun keopireul joahaeyo", "en": "Ich mag Kaffee."},
+            {"speaker": "B", "ja": "저도요.", "reading": "jeodoyo", "en": "Ich auch."}
+          ]
+        },
     {
      "id": "ko2_r1",
      "kind": "review",
      "title": "Wiederholung: Sich vorstellen",
      "review_of": [
-      "ko2_l1"
-     ]
+      "ko2_l1", "ko2_l2", "ko2_l3", "ko2_l4"]
     }
    ]
   },

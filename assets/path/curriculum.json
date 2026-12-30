@@ -332,10 +332,112 @@
           ]
         },
         {
+          "id": "u3_l5",
+          "kind": "lesson",
+          "title": "Fragewörter",
+          "words": [
+            {"id": "w_u3_l5_1", "writing": "なに", "reading": "なに", "meaning": "what"},
+            {"id": "w_u3_l5_2", "writing": "だれ", "reading": "だれ", "meaning": "who"},
+            {"id": "w_u3_l5_3", "writing": "いつ", "reading": "いつ", "meaning": "when"},
+            {"id": "w_u3_l5_4", "writing": "どう", "reading": "どう", "meaning": "how"},
+            {"id": "w_u3_l5_5", "writing": "どうして", "reading": "どうして", "meaning": "why"},
+            {"id": "w_u3_l5_6", "writing": "どれ", "reading": "どれ", "meaning": "which one"}
+          ],
+          "grammar": [
+            {"title": "Fragen mit か", "explanation": "Ein か am Satzende macht aus einem Satz eine Frage: これは なんですか。"}
+          ],
+          "sentences": [
+            {"ja": "なにを しますか。", "reading": "なにを しますか", "en": "What do you do?", "word_ids": ["w_u3_l5_1"]},
+            {"ja": "あの ひとは だれですか。", "reading": "あの ひとは だれですか", "en": "Who is that person?", "word_ids": ["w_u3_l5_2"]},
+            {"ja": "いつ きますか。", "reading": "いつ きますか", "en": "When are you coming?", "word_ids": ["w_u3_l5_3"]},
+            {"ja": "これは どうですか。", "reading": "これは どうですか", "en": "How is this?", "word_ids": ["w_u3_l5_4"]},
+            {"ja": "それは どうしてですか。", "reading": "それは どうしてですか", "en": "Why is that?", "word_ids": ["w_u3_l5_5"]},
+            {"ja": "あなたの ほんは どれですか。", "reading": "あなたの ほんは どれですか", "en": "Which one is it?", "word_ids": ["w_u3_l5_6"]}
+          ],
+          "drills": [
+            {"prompt": "あの ひとは ＿ですか。", "options": ["だれ", "いつ", "どう"], "en": "Who is that person?"},
+            {"prompt": "＿を しますか。", "options": ["なに", "どれ", "いつ"], "en": "What do you do?"}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "これは なんですか。", "reading": "これは なんですか", "en": "What is this?"},
+            {"speaker": "B", "ja": "おちゃです。", "reading": "おちゃです", "en": "It is tea."},
+            {"speaker": "A", "ja": "どうですか。", "reading": "どうですか", "en": "How is it?"},
+            {"speaker": "B", "ja": "おいしいです。", "reading": "おいしいです", "en": "It is tasty."}
+          ]
+        },
+        {
+          "id": "u3_l6",
+          "kind": "lesson",
+          "title": "Füllwörter",
+          "words": [
+            {"id": "w_u3_l6_1", "writing": "えっと", "reading": "えっと", "meaning": "um"},
+            {"id": "w_u3_l6_2", "writing": "あの", "reading": "あの", "meaning": "excuse me, um"},
+            {"id": "w_u3_l6_3", "writing": "そうですね", "reading": "そうですね", "meaning": "let me see, that is right"},
+            {"id": "w_u3_l6_4", "writing": "じゃあ", "reading": "じゃあ", "meaning": "well then"},
+            {"id": "w_u3_l6_5", "writing": "ちょっと", "reading": "ちょっと", "meaning": "a little, a moment"},
+            {"id": "w_u3_l6_6", "writing": "なるほど", "reading": "なるほど", "meaning": "I see"}
+          ],
+          "grammar": [
+            {"title": "Zeit gewinnen", "explanation": "えっと und あの füllen Pausen. あの benutzt man auch, um jemanden höflich anzusprechen."}
+          ],
+          "sentences": [
+            {"ja": "えっと、 わかりません。", "reading": "えっと、 わかりません", "en": "Um, I do not know.", "word_ids": ["w_u3_l6_1"]},
+            {"ja": "あの、 すみません。", "reading": "あの、 すみません", "en": "Um, excuse me.", "word_ids": ["w_u3_l6_2"]},
+            {"ja": "そうですね、 いいですね。", "reading": "そうですね、 いいですね", "en": "Yes, that sounds good.", "word_ids": ["w_u3_l6_3"]},
+            {"ja": "じゃあ、また あした。", "reading": "じゃあ、また あした", "en": "Well then, see you tomorrow.", "word_ids": ["w_u3_l6_4"]},
+            {"ja": "ちょっと まってください。", "reading": "ちょっと まってください", "en": "Please wait a moment.", "word_ids": ["w_u3_l6_5"]},
+            {"ja": "なるほど、 わかりました。", "reading": "なるほど、 わかりました", "en": "I see, I understand.", "word_ids": ["w_u3_l6_6"]}
+          ],
+          "drills": [
+            {"prompt": "ちょっと まって＿。", "options": ["ください", "です", "ます"], "en": "Please wait a moment."},
+            {"prompt": "じゃあ、また ＿。", "options": ["あした", "きのう", "いつ"], "en": "Well then, see you tomorrow."}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "あの、すみません。", "reading": "あの、すみません", "en": "Um, excuse me."},
+            {"speaker": "B", "ja": "はい、なんですか。", "reading": "はい、なんですか", "en": "Yes, what is it?"},
+            {"speaker": "A", "ja": "えっと、えきは どこですか。", "reading": "えっと、えきは どこですか", "en": "Um, where is the station?"},
+            {"speaker": "B", "ja": "そうですね、あちらです。", "reading": "そうですね、あちらです", "en": "Let me see, it is over there."}
+          ]
+        },
+        {
+          "id": "u3_l7",
+          "kind": "lesson",
+          "title": "Partikeln und Bindewörter",
+          "words": [
+            {"id": "w_u3_l7_1", "writing": "と", "reading": "と", "meaning": "and"},
+            {"id": "w_u3_l7_2", "writing": "も", "reading": "も", "meaning": "also"},
+            {"id": "w_u3_l7_3", "writing": "から", "reading": "から", "meaning": "from"},
+            {"id": "w_u3_l7_4", "writing": "まで", "reading": "まで", "meaning": "until"},
+            {"id": "w_u3_l7_5", "writing": "でも", "reading": "でも", "meaning": "but"},
+            {"id": "w_u3_l7_6", "writing": "だから", "reading": "だから", "meaning": "so"}
+          ],
+          "grammar": [
+            {"title": "と, も, から und まで", "explanation": "と heißt und, も heißt auch, から heißt von oder ab, まで heißt bis. Sie stehen hinter dem Wort."}
+          ],
+          "sentences": [
+            {"ja": "ごはんと みず。", "reading": "ごはんと みず", "en": "Rice and water.", "word_ids": ["w_u3_l7_1"]},
+            {"ja": "わたしも がくせいです。", "reading": "わたしも がくせいです", "en": "I am a student too.", "word_ids": ["w_u3_l7_2"]},
+            {"ja": "にほんから きました。", "reading": "にほんから きました", "en": "I came from Japan.", "word_ids": ["w_u3_l7_3"]},
+            {"ja": "あしたまで まちます。", "reading": "あしたまで まちます", "en": "I wait until tomorrow.", "word_ids": ["w_u3_l7_4"]},
+            {"ja": "でも、 すきです。", "reading": "でも、 すきです", "en": "But I like it.", "word_ids": ["w_u3_l7_5"]},
+            {"ja": "だから、 べんきょうします。", "reading": "だから、 べんきょうします", "en": "So I study.", "word_ids": ["w_u3_l7_6"]}
+          ],
+          "drills": [
+            {"prompt": "わたし＿ がくせいです。", "options": ["も", "を", "まで"], "en": "I am a student too."},
+            {"prompt": "にほん＿ きました。", "options": ["から", "まで", "も"], "en": "I came from Japan."}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "にほんごは むずかしいです。", "reading": "にほんごは むずかしいです", "en": "Japanese is difficult."},
+            {"speaker": "B", "ja": "でも、たのしいです。", "reading": "でも、たのしいです", "en": "But it is fun."},
+            {"speaker": "A", "ja": "わたしも そう おもいます。", "reading": "わたしも そう おもいます", "en": "I think so too."},
+            {"speaker": "B", "ja": "じゃあ、いっしょに べんきょうしましょう。", "reading": "じゃあ、いっしょに べんきょうしましょう", "en": "Then let us study together."}
+          ]
+        },
+        {
           "id": "u3_r1",
           "kind": "review",
           "title": "Wiederholung: Vorstellen",
-          "review_of": ["u3_l1", "u3_l2", "u3_l3", "u3_l4"]
+          "review_of": ["u3_l1", "u3_l2", "u3_l3", "u3_l4", "u3_l5", "u3_l6", "u3_l7"]
         }
       ]
     },

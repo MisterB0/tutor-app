@@ -325,13 +325,93 @@
       }
      ]
     },
+        {
+          "id": "en2_l2",
+          "kind": "lesson",
+          "title": "Fragewörter",
+          "words": [
+            {"id": "w_en2_l2_1", "writing": "what", "reading": "what", "meaning": "was"},
+            {"id": "w_en2_l2_2", "writing": "why", "reading": "why", "meaning": "warum"},
+            {"id": "w_en2_l2_3", "writing": "how", "reading": "how", "meaning": "wie"},
+            {"id": "w_en2_l2_4", "writing": "which", "reading": "which", "meaning": "welche, welcher"}
+          ],
+          "grammar": [
+            {"title": "Kurze Fragen", "explanation": "Das Fragewort allein reicht oft schon als Frage, man hebt dabei die Stimme am Ende."}
+          ],
+          "sentences": [
+            {"ja": "What is this?", "reading": "What is this?", "en": "Was ist das?", "word_ids": ["w_en2_l2_1"]},
+            {"ja": "Why not?", "reading": "Why not?", "en": "Warum nicht?", "word_ids": ["w_en2_l2_2"]},
+            {"ja": "How do you do this?", "reading": "How do you do this?", "en": "Wie macht man das?", "word_ids": ["w_en2_l2_3"]},
+            {"ja": "Which one is good?", "reading": "Which one is good?", "en": "Welches ist gut?", "word_ids": ["w_en2_l2_4"]}
+          ],
+          "drills": [
+            {"prompt": "＿ is this?", "options": ["What", "Who", "Which"], "en": "Was ist das?"}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "What is this?", "reading": "What is this?", "en": "Was ist das?"},
+            {"speaker": "B", "ja": "It is coffee.", "reading": "It is coffee.", "en": "Das ist Kaffee."}
+          ]
+        },
+        {
+          "id": "en2_l3",
+          "kind": "lesson",
+          "title": "Füllwörter",
+          "words": [
+            {"id": "w_en2_l3_1", "writing": "well", "reading": "well", "meaning": "na ja"},
+            {"id": "w_en2_l3_2", "writing": "actually", "reading": "actually", "meaning": "eigentlich"},
+            {"id": "w_en2_l3_3", "writing": "of course", "reading": "of course", "meaning": "klar"},
+            {"id": "w_en2_l3_4", "writing": "you know", "reading": "you know", "meaning": "weißt du"}
+          ],
+          "grammar": [
+            {"title": "Kleine Wörter beim Sprechen", "explanation": "Füllwörter geben dir Zeit zum Nachdenken und lassen dich natürlich klingen."}
+          ],
+          "sentences": [
+            {"ja": "Well, a little.", "reading": "Well, a little.", "en": "Na ja, ein bisschen.", "word_ids": ["w_en2_l3_1"]},
+            {"ja": "Actually, I like tea.", "reading": "Actually, I like tea.", "en": "Eigentlich mag ich Tee.", "word_ids": ["w_en2_l3_2"]},
+            {"ja": "Of course, I would love to.", "reading": "Of course, I would love to.", "en": "Klar, gern.", "word_ids": ["w_en2_l3_3"]},
+            {"ja": "You know, it is nice.", "reading": "You know, it is nice.", "en": "Weißt du, es ist schön.", "word_ids": ["w_en2_l3_4"]}
+          ],
+          "drills": [
+            {"prompt": "Of ＿.", "options": ["course", "class", "case"], "en": "Klar, gern."}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "Are you coming?", "reading": "Are you coming?", "en": "Kommst du mit?"},
+            {"speaker": "B", "ja": "Of course, I would love to.", "reading": "Of course, I would love to.", "en": "Klar, gern."}
+          ]
+        },
+        {
+          "id": "en2_l4",
+          "kind": "lesson",
+          "title": "Verbindungswörter",
+          "words": [
+            {"id": "w_en2_l4_1", "writing": "and", "reading": "and", "meaning": "und"},
+            {"id": "w_en2_l4_2", "writing": "but", "reading": "but", "meaning": "aber"},
+            {"id": "w_en2_l4_3", "writing": "because", "reading": "because", "meaning": "weil"},
+            {"id": "w_en2_l4_4", "writing": "also", "reading": "also", "meaning": "auch"}
+          ],
+          "grammar": [
+            {"title": "Sätze verbinden", "explanation": "Mit diesen Wörtern werden aus kurzen Sätzen längere."}
+          ],
+          "sentences": [
+            {"ja": "Bread and water.", "reading": "Bread and water.", "en": "Brot und Wasser.", "word_ids": ["w_en2_l4_1"]},
+            {"ja": "It is expensive, but it is good.", "reading": "It is expensive, but it is good.", "en": "Es ist teuer. Aber es ist gut.", "word_ids": ["w_en2_l4_2"]},
+            {"ja": "I stay at home because it is raining.", "reading": "I stay at home because it is raining.", "en": "Ich bleibe zu Hause, weil es regnet.", "word_ids": ["w_en2_l4_3"]},
+            {"ja": "I also like that.", "reading": "I also like that.", "en": "Ich mag das auch.", "word_ids": ["w_en2_l4_4"]}
+          ],
+          "drills": [
+            {"prompt": "Bread ＿ water.", "options": ["and", "or", "of"], "en": "Brot und Wasser."}
+          ],
+          "dialogue": [
+            {"speaker": "A", "ja": "I like coffee.", "reading": "I like coffee.", "en": "Ich mag Kaffee."},
+            {"speaker": "B", "ja": "Me too.", "reading": "Me too.", "en": "Ich auch."}
+          ]
+        },
     {
      "id": "en2_r1",
      "kind": "review",
      "title": "Wiederholung: Sich vorstellen",
      "review_of": [
-      "en2_l1"
-     ]
+      "en2_l1", "en2_l2", "en2_l3", "en2_l4"]
     }
    ]
   },
