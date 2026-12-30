@@ -58,6 +58,11 @@ void main() {
         tester,
         HangulPlayground(store: _FakeStore(), onOpenDictionary: () {}),
       );
+      // A single letter already shows how it sounds.
+      await type(tester, 'ㄱ');
+      expect(find.text('g / k'), findsOneWidget);
+      expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.backspace_outlined));
       await type(tester, 'ㅁㅜㄹ');
       expect(find.text('물'), findsOneWidget);
       expect(find.text('water'), findsOneWidget);
@@ -67,6 +72,13 @@ void main() {
       await type(tester, 'ㄴㅏㅁㅜ');
       expect(find.text('나'), findsOneWidget);
       expect(find.text('tree; wood'), findsOneWidget);
+      await type(tester, 'ㄱㄱ');
+      expect(find.text('namukg'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.backspace_outlined));
+      await type(tester, 'ㅇ');
+      expect(find.text('namuk'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.backspace_outlined));
+      await tester.tap(find.byIcon(Icons.backspace_outlined));
       await type(tester, 'ㅋ');
       expect(find.text('tree; wood'), findsNothing);
       expect(

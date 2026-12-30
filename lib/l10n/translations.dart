@@ -3,6 +3,7 @@
 const Map<String, Map<String, String>> appTranslations = {
   'en': {},
   'de': {
+    "Silent at the start of a syllable, ng at the end.": "Am Anfang einer Silbe stumm, am Ende ng.",
     "Build words": "Wörter bauen",
     "Put letters together and see what the word means.": "Setz Buchstaben zusammen und sieh, was das Wort bedeutet.",
     "Drag the letters to their place.": "Zieh die Buchstaben an ihren Platz.",
@@ -750,6 +751,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{title}, skipped": "{title}, übersprungen",
   },
   'es': {
+    "Silent at the start of a syllable, ng at the end.": "Muda al principio de la sílaba, ng al final.",
     "Build words": "Construir palabras",
     "Put letters together and see what the word means.": "Junta letras y mira qué significa la palabra.",
     "Drag the letters to their place.": "Arrastra las letras a su lugar.",
@@ -1495,6 +1497,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{title}, skipped": "{title}, omitida",
   },
   'fr': {
+    "Silent at the start of a syllable, ng at the end.": "Muet au début d’une syllabe, ng à la fin.",
     "Build words": "Construire des mots",
     "Put letters together and see what the word means.": "Assemble des lettres et découvre le sens du mot.",
     "Drag the letters to their place.": "Fais glisser les lettres à leur place.",
@@ -2243,6 +2246,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{title}, skipped": "{title}, ignorée",
   },
   'it': {
+    "Silent at the start of a syllable, ng at the end.": "Muta all’inizio della sillaba, ng alla fine.",
     "Build words": "Costruisci parole",
     "Put letters together and see what the word means.": "Unisci le lettere e scopri cosa significa la parola.",
     "Drag the letters to their place.": "Trascina le lettere al loro posto.",
@@ -2988,6 +2992,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{title}, skipped": "{title}, saltata",
   },
   'pt': {
+    "Silent at the start of a syllable, ng at the end.": "Mudo no início da sílaba, ng no fim.",
     "Build words": "Construir palavras",
     "Put letters together and see what the word means.": "Junta letras e vê o que a palavra significa.",
     "Drag the letters to their place.": "Arrasta as letras para o seu lugar.",
@@ -3735,6 +3740,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{title}, skipped": "{title}, ignorada",
   },
   'ru': {
+    "Silent at the start of a syllable, ng at the end.": "В начале слога не читается, в конце — ng.",
     "Build words": "Собирать слова",
     "Put letters together and see what the word means.": "Соединяй буквы и смотри, что значит слово.",
     "Drag the letters to their place.": "Перетащи буквы на свои места.",
@@ -4478,6 +4484,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{title}, skipped": "{title}, пропущено",
   },
   'ja': {
+    "Silent at the start of a syllable, ng at the end.": "音節の始めでは無音、終わりでは ng。",
     "Build words": "単語を組み立てる",
     "Put letters together and see what the word means.": "文字を組み合わせて、単語の意味を見てみよう。",
     "Drag the letters to their place.": "文字を正しい場所にドラッグしよう。",
@@ -5200,6 +5207,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{title}, skipped": "{title}、スキップ済み",
   },
   'ko': {
+    "Silent at the start of a syllable, ng at the end.": "음절 첫머리에서는 소리가 없고, 끝에서는 ng 소리가 나요.",
     "Build words": "단어 만들기",
     "Put letters together and see what the word means.": "글자를 합쳐서 단어의 뜻을 알아보세요.",
     "Drag the letters to their place.": "글자를 알맞은 자리로 끌어다 놓으세요.",
@@ -5924,6 +5932,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{title}, skipped": "{title}, 건너뜀",
   },
   'zh': {
+    "Silent at the start of a syllable, ng at the end.": "在音节开头不发音，在结尾读 ng。",
     "Build words": "拼单词",
     "Put letters together and see what the word means.": "把字母拼在一起，看看单词的意思。",
     "Drag the letters to their place.": "把字母拖到正确的位置。",
@@ -6642,6 +6651,7 @@ const Map<String, Map<String, String>> appTranslations = {
     "{title}, skipped": "{title}，已跳过",
   },
   'zh-Hant': {
+    "Silent at the start of a syllable, ng at the end.": "在音節開頭不發音，在結尾讀 ng。",
     "Build words": "拼單字",
     "Put letters together and see what the word means.": "把字母拼在一起，看看單字的意思。",
     "Drag the letters to their place.": "把字母拖到正確的位置。",

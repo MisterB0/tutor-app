@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../data/local_learning_store.dart';
 import '../kana/hangul_composer.dart';
+import '../kana/kana_data.dart';
 import '../kana/romaji.dart';
 import '../l10n/app_localizations.dart';
 import '../study/korean_words.dart';
@@ -111,6 +112,23 @@ class _HangulPlaygroundState extends State<HangulPlayground> {
     ].take(3).join('\n');
   }
 
+  static final _sounds = {
+    for (final letter in KanaData.forScript(KanaScript.hangul))
+      letter.char: letter,
+  };
+
+  /// How [text] sounds. A lone letter shows all its sounds, one still waiting
+  /// at the end of a word only the first.
+  static String _reading(String text) =>
+      _sounds[text]?.romaji ??
+      Romaji.toRomaji(text).replaceAllMapped(
+        RegExp('[ㄱ-ㅣ]'),
+        // A waiting ㅇ starts the next syllable, where it is silent.
+        (match) => match[0] == 'ㅇ'
+            ? ''
+            : _sounds[match[0]]?.romaji.split(' ').first ?? '',
+      );
+
   @override
   Widget build(BuildContext context) => Center(
     child: ConstrainedBox(
@@ -157,6 +175,8 @@ class _HangulPlaygroundState extends State<HangulPlayground> {
   Widget _stage() {
     final word = _word;
     final complete = isHangulWord(word);
+    // The voice would read a lone letter by its name.
+    final spoken = _sounds[word]?.spoken ?? word;
     return Column(
       children: [
         Semantics(
@@ -176,10 +196,10 @@ class _HangulPlaygroundState extends State<HangulPlayground> {
         const SizedBox(height: 14),
         // These lines keep their room, so the word does not jump about.
         Text(
-          complete ? Romaji.toRomaji(word) : '',
+          _reading(word),
           style: TextStyle(
             color: context.scheme.onSurfaceVariant,
-            fontSize: 17,
+            fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -188,8 +208,11 @@ class _HangulPlaygroundState extends State<HangulPlayground> {
           constraints: const BoxConstraints(minHeight: 56),
           child: _meaningText(complete),
         ),
-        Visibility.maintain(
-          visible: complete,
+        Visibility(
+          visible: complete || _sounds.containsKey(word),
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
           child: Padding(
             padding: const EdgeInsets.only(top: 14),
             child: Row(
@@ -198,14 +221,17 @@ class _HangulPlaygroundState extends State<HangulPlayground> {
               children: [
                 IconButton.filled(
                   onPressed: () =>
-                      unawaited(JapaneseTts.instance.speak(word)),
+                      unawaited(JapaneseTts.instance.speak(spoken)),
                   tooltip: context.l10n.t('Read aloud'),
                   iconSize: 28,
-                  style: IconButton.styleFrom(fixedSize: const Size(72, 56)),
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size(72, 56),
+                    foregroundColor: context.scheme.onPrimary,
+                  ),
                   icon: const Icon(Icons.volume_up_rounded),
                 ),
-                SlowSpeakButton(word),
-                SpeakBackButton(word, size: 56),
+                SlowSpeakButton(spoken),
+                if (complete) SpeakBackButton(word, size: 56),
               ],
             ),
           ),
@@ -224,6 +250,8 @@ class _HangulPlaygroundState extends State<HangulPlayground> {
               ? l10n.t(
                   'A syllable starts with a consonant. Put the silent ㅇ in front of a vowel.',
                 )
+              : _word == 'ㅇ'
+              ? l10n.t('Silent at the start of a syllable, ng at the end.')
               : ''
         : found
         ? meaning
@@ -341,9 +369,9 @@ class _HangulKeyboardState extends State<_HangulKeyboard> {
 
   @override
   Widget build(BuildContext context) {
-    final height = MediaQuery.sizeOf(context).height < 500 ? 44.0 : 54.0;
+    final height = MediaQuery.sizeOf(context).height < 500 ? 44.0 : 72.0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+      padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth / 10;
@@ -409,7 +437,7 @@ class _HangulKeyboardState extends State<_HangulKeyboard> {
         textScaler: TextScaler.noScaling,
         style: TextStyle(
           color: vowel ? context.scheme.onPrimary : context.x.ink,
-          fontSize: 21,
+          fontSize: 27,
           height: 1.1,
           fontWeight: FontWeight.w800,
         ),
@@ -434,7 +462,7 @@ class _HangulKeyboardState extends State<_HangulKeyboard> {
     onTap: onTap,
     child: Icon(
       icon,
-      size: 22,
+      size: 26,
       color: selected
           ? context.scheme.surface
           : context.scheme.primary.withValues(alpha: onTap == null ? 0.4 : 1),
