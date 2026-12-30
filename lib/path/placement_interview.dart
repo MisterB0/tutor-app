@@ -25,20 +25,33 @@ class InterviewMessage {
   final String text;
 }
 
-/// The placement as a conversation: the model asks, reacts to every answer and
-/// adapts the next question.
+/// Translates a text of the app, with `{name}` placeholders.
+typedef Translate = String Function(String key, [Map<String, Object?> args]);
+
+String _untranslated(String key, [Map<String, Object?> args = const {}]) =>
+    args.entries.fold(
+      key,
+      (text, entry) => text.replaceAll('{${entry.key}}', '${entry.value}'),
+    );
+
+/// The placement as a conversation: the model greets, reacts and asks about the
+/// learner.
 ///
-/// The model never picks the starting unit. It only reports facts, such as
-/// which check words the learner knew, and [resultFrom] turns those into a unit
-/// with fixed rules. The check words come from the curriculum, so the right
-/// answers are known.
+/// What decides the starting unit the app asks itself, with fixed sentences and
+/// buttons: what the learner can read and what the check words mean. A small
+/// model garbles such questions and misreads the answers. The model never picks
+/// the unit; [resultFrom] does that with fixed rules.
 class PlacementInterview extends ChangeNotifier {
   PlacementInterview({
     required this.curriculum,
     required this.language,
     required this.ask,
     this.learning = LearningLanguage.japanese,
+    this.translate = _untranslated,
   });
+
+  /// For the fixed questions, in the language of the app.
+  final Translate translate;
 
   final PathCurriculum curriculum;
 
@@ -64,6 +77,19 @@ class PlacementInterview extends ChangeNotifier {
 
   bool _arranging = false;
 
+  /// Which button answered the question about what the learner knows.
+  int _known = 0;
+
+  /// The chosen meaning by check word, and the words chosen rightly.
+  final Map<String, String> _checkAnswers = {};
+  final Set<String> _rightWords = {};
+
+  List<String> _choices = const [];
+
+  /// The buttons that answer the current question, empty for a free answer.
+  List<String> get choices =>
+      _phase == InterviewPhase.waiting ? _choices : const [];
+
   /// The answers are read and the path is being put in order.
   bool get arranging => _arranging;
 
@@ -86,7 +112,9 @@ class PlacementInterview extends ChangeNotifier {
   Future<void> answer(String text) async {
     final cleaned = _oneLine(text, 400);
     if (_phase != InterviewPhase.waiting || cleaned.isEmpty) return;
+    _record(cleaned);
     _messages.add(InterviewMessage(fromLearner: true, text: cleaned));
+    _choices = const [];
     await (answers >= maxAnswers ? _summarize() : _askNext());
   }
 
@@ -104,24 +132,130 @@ class PlacementInterview extends ChangeNotifier {
   Future<void> _askNext() async {
     _set(InterviewPhase.asking);
     try {
+      final verdict = _verdict;
+      final check = _currentCheck;
+      if (check != null) {
+        // No model needed: the app knows the word and its meaning.
+        _say(
+          [
+            ?verdict,
+            translate('Do you know what “{word}” means?', {
+              'word': check.word.writing,
+            }),
+          ].join('\n\n'),
+          _meanings(check.word),
+        );
+        return;
+      }
+      final before = verdict == null ? '' : '$verdict\n\n';
       final reply = _clean(
         await ask(
           systemPrompt: _systemPrompt,
           prompt: '$_transcript\nYour next message: $_answerFirst$_instruction',
           onText: (text) {
-            _liveText = _clean(text);
+            _liveText = '$before${_clean(text)}';
             _notify();
           },
         ),
       );
       if (reply.isEmpty) throw const FormatException('Empty question');
-      _messages.add(InterviewMessage(fromLearner: false, text: reply));
-      _set(InterviewPhase.waiting);
+      if (answers == 1) {
+        _say('$reply\n\n${translate(_readingQuestion)}', [
+          for (final choice in _readingChoices) translate(choice),
+        ]);
+      } else {
+        _say('$before$reply');
+      }
     } catch (error) {
       debugPrint('[placement] question failed: $error');
       _set(InterviewPhase.failed);
     }
   }
+
+  void _say(String text, [List<String> choices = const []]) {
+    _messages.add(InterviewMessage(fromLearner: false, text: text));
+    _choices = choices;
+    _set(InterviewPhase.waiting);
+  }
+
+  /// Notes what a tapped button means, before the answer is added.
+  void _record(String text) {
+    final index = _choices.indexOf(text);
+    if (index < 0) return;
+    if (answers == 1) {
+      _known = index;
+      return;
+    }
+    final check = _currentCheck;
+    if (check == null) return;
+    _checkAnswers[check.word.writing] = text;
+    if (text == check.word.meaning) _rightWords.add(check.word.writing);
+  }
+
+  /// The word to ask about now. Whoever knows nothing yet is not tested.
+  ({PathUnit unit, PathWord word})? get _currentCheck =>
+      _known == 0 || answers < 2
+      ? null
+      : checksFor(curriculum).elementAtOrNull(answers - 2);
+
+  /// The answer to the check word asked last, as the app tells it.
+  String? get _verdict {
+    if (_known == 0 || answers < 3) return null;
+    final word = checksFor(curriculum).elementAtOrNull(answers - 3)?.word;
+    if (word == null) return null;
+    return _rightWords.contains(word.writing)
+        ? translate('Right!')
+        : translate('“{word}” means “{meaning}”.', {
+            'word': word.writing,
+            'meaning': word.meaning,
+          });
+  }
+
+  /// The meaning of [word] among two others, and a way to pass.
+  List<String> _meanings(PathWord word) {
+    final others = {
+      for (final other in curriculum.allWords) other.meaning,
+    }.toList()..remove(word.meaning);
+    final seed = word.writing.runes.fold(0, (sum, rune) => sum + rune);
+    return [
+      for (final step in [1, 2]) others[(seed + step * 37) % others.length],
+    ]..insert(seed % 3, word.meaning)..add(translate('I don’t know'));
+  }
+
+  String get _readingQuestion => switch (learning) {
+    LearningLanguage.japanese => 'Can you already read Hiragana and Katakana?',
+    LearningLanguage.korean => 'Can you already read Hangul?',
+    _ => 'How much do you know already?',
+  };
+
+  /// From knowing nothing to knowing most.
+  List<String> get _readingChoices => switch (learning) {
+    LearningLanguage.japanese => const [
+      'Nothing yet',
+      'A few words, but no script',
+      'I can read Hiragana',
+      'I can read Hiragana and Katakana',
+    ],
+    LearningLanguage.korean => const [
+      'Nothing yet',
+      'A few words, but no Hangul',
+      'I can read Hangul',
+    ],
+    _ => const ['Nothing yet', 'A little', 'Quite a lot'],
+  };
+
+  /// What the tapped button says about the learner.
+  /// Being able to read a script says nothing about words; there the check
+  /// words decide.
+  Map<String, String> get _knownFacts => {
+    'level': learning.isJapanese || learning == LearningLanguage.korean
+        ? 'none'
+        : const ['none', 'some', 'advanced'][_known],
+    if (learning.isJapanese) ...{
+      'hiragana': _known >= 2 ? 'all' : 'none',
+      'katakana': _known >= 3 ? 'all' : 'none',
+    },
+  };
 
   Future<void> _summarize() async {
     _finishing = true;
@@ -137,11 +271,8 @@ class PlacementInterview extends ChangeNotifier {
       if (json == null) throw const FormatException('No summary');
       final result = resultFrom(
         curriculum,
-        json,
-        answers: {
-          for (final check in checksFor(curriculum))
-            check.word.writing: ?_answerTo(check.word),
-        },
+        {...json, ..._knownFacts, 'known_words': _rightWords.toList()},
+        answers: _checkAnswers,
         said: _said,
       );
       _result = result.withOrder(await _arrange(result));
@@ -324,85 +455,52 @@ Facts: $_facts''';
     _ => 'The app teaches short lessons step by step with example sentences.',
   };
 
-  String get _scriptQuestion => switch (learning) {
-    LearningLanguage.japanese =>
-      'Ask what they already know, and whether they can read hiragana and '
-          'katakana completely.',
-    LearningLanguage.korean =>
-      'Ask what they already know, and whether they can read Hangul.',
-    _ => 'Ask what they already know and how they learned it.',
-  };
-
   /// The step's instruction alone would let a small model pass over a question.
   String get _answerFirst {
     final last = _messages.lastOrNull;
-    return last != null && last.fromLearner && last.text.contains('?')
+    return answers > 1 &&
+            last != null &&
+            last.fromLearner &&
+            last.text.contains('?')
         ? 'First answer the question the learner just asked in one short '
               'sentence. Then: '
         : '';
   }
 
-  /// What to do after 0, 1, 2 … answers. The app picks the check words, so it
-  /// knows the right answers and the questions get harder in a fixed way.
-  String get _instruction {
-    final checks = checksFor(curriculum);
-    String ask(int index, String otherwise) {
-      final check = checks.elementAtOrNull(index);
-      if (check == null) return otherwise;
-      return 'Ask what the ${learning.englishName} word ${check.word.writing} '
-          'means in $language, without giving away the meaning. Only if the '
-          'learner said they know no ${learning.englishName} at all, skip the '
-          'word and instead: $otherwise Ask one question, never both.';
-    }
+  /// What the model says after 0, 1, 2 … answers. The last question is the one
+  /// about topics.
+  String get _instruction => switch (answers) {
+    0 =>
+      'Greet the learner and ask why they want to learn '
+          '${learning.englishName}.',
+    1 =>
+      'React warmly to what they said in one short sentence. Do not ask '
+          'anything.',
+    2 => 'Ask what they look forward to most.',
+    3 => 'Ask what they expect to be hard.',
+    4 => 'Ask how they like to learn.',
+    _ =>
+      'Ask which topics they would enjoy in lessons, such as food, travel, '
+          'games or work.',
+  };
 
-    String judge(int index) {
-      final check = checks.elementAtOrNull(index);
-      if (check == null || _answerTo(check.word) == null) return '';
-      return 'You just asked about ${check.word.writing}. It means '
-          '"${check.word.meaning}". Say kindly whether the answer was right and '
-          'give the meaning. Repeating how it sounds is not the meaning. ';
-    }
-
-    return switch (answers) {
-      0 =>
-        'Greet the learner and ask why they want to learn '
-            '${learning.englishName}.',
-      1 => _scriptQuestion,
-      2 => ask(0, 'Ask what they look forward to most.'),
-      3 => judge(0) + ask(1, 'Ask what they expect to be hard.'),
-      4 => judge(1) + ask(2, 'Ask how they like to learn.'),
-      _ =>
-        '${judge(2)}Ask which topics they would enjoy in lessons, such as '
-            'food, travel, games or work.',
+  /// What the learner wrote in their own words, without the tapped buttons.
+  String get _said {
+    final buttons = {
+      for (final choice in _readingChoices) translate(choice),
     };
+    return [
+      for (final (index, message) in _messages.indexed)
+        if (message.fromLearner &&
+            !buttons.contains(message.text) &&
+            !checksFor(curriculum).any(
+              (check) =>
+                  index > 0 &&
+                  _messages[index - 1].text.contains(check.word.writing),
+            ))
+          message.text,
+    ].join('; ');
   }
-
-  /// What the learner said when the tutor asked about [word], or null when it
-  /// was never asked.
-  String? _answerTo(PathWord word) {
-    for (var index = 1; index < _messages.length; index++) {
-      final question = _messages[index - 1];
-      if (_messages[index].fromLearner &&
-          !question.fromLearner &&
-          question.text.contains(word.writing) &&
-          question.text.contains('?')) {
-        return _messages[index].text;
-      }
-    }
-    return null;
-  }
-
-  /// The learner's messages without the answers to check words.
-  String get _said => [
-    for (final (index, message) in _messages.indexed)
-      if (message.fromLearner &&
-          !checksFor(curriculum).any(
-            (check) =>
-                index > 0 &&
-                _messages[index - 1].text.contains(check.word.writing),
-          ))
-        message.text,
-  ].join('; ');
 
   String get _transcript => _messages.isEmpty
       ? 'The conversation starts now.'
@@ -417,22 +515,10 @@ Facts: $_facts''';
       'You extract facts from a conversation. You answer with exactly one JSON '
       'object and nothing else. You never guess: what was not said is unknown.';
 
-  List<String> get _checkAnswers => [
-    for (final check in checksFor(curriculum))
-      if (_answerTo(check.word) case final answer?)
-        '- ${check.word.writing} means "${check.word.meaning}". '
-            'The learner answered: "$answer"',
-  ];
-
   String get _summaryRequest =>
-      '''Check questions:
-${_checkAnswers.isEmpty ? 'none' : _checkAnswers.join('\n')}
+      '''Summarise the learner as JSON with this structure:
+{"goal":"","interests":[""],"difficulties":"","learning_style":""}
 
-Summarise the learner as JSON with this structure:
-{${learning.isJapanese ? '"hiragana":"none|some|all","katakana":"none|some|all",' : ''}"level":"none|some|advanced","known_words":[],"goal":"","interests":[""],"difficulties":"","learning_style":""}
-
-${learning.isJapanese ? '- "hiragana" and "katakana": "all" if the learner said they can read or know that script, "some" if only partly, otherwise "none".\n' : ''}- "level": what the learner says about themselves. "none" if they are new, "some" if they learned for a while, "advanced" if they say they are already far along.
-- "known_words": the words from the check questions whose answer gives the right meaning, copied exactly as written there. An answer like "no idea" or only the pronunciation is wrong. Empty if there are none.
 - "goal", "difficulties", "learning_style": a few English words from what the learner said, or "". The goal is why they learn, such as a trip.
 - "interests": up to 5 topics in English, one or two words each. Only what the learner said, not the examples of the tutor.''';
 

@@ -54,6 +54,7 @@ class _PlacementChatScreenState extends State<PlacementChatScreen> {
       language: context.l10n.language.englishName,
       ask: widget.ask,
       learning: LearningLanguage.current,
+      translate: context.l10n.t,
     )..addListener(() => setState(() {}));
     // The first notification must not arrive during this build.
     scheduleMicrotask(() {
@@ -211,16 +212,62 @@ class _PlacementChatScreenState extends State<PlacementChatScreen> {
             label: l10n.t('Finish now'),
             onPressed: () => unawaited(interview.finish()),
           ),
-        // Keeps the keyboard while the line above comes and goes.
-        _Composer(
-          key: const ValueKey('composer'),
-          controller: _input,
-          enabled: interview.phase == InterviewPhase.waiting,
-          onSend: _send,
-        ),
+        if (interview.choices.isNotEmpty)
+          _Choices(
+            choices: interview.choices,
+            onChosen: (choice) {
+              Haptics.tap();
+              _input.clear();
+              unawaited(interview.answer(choice));
+            },
+          )
+        else
+          // Keeps the keyboard while the line above comes and goes.
+          _Composer(
+            key: const ValueKey('composer'),
+            controller: _input,
+            enabled: interview.phase == InterviewPhase.waiting,
+            onSend: _send,
+          ),
       ],
     );
   }
+}
+
+/// The answers of a fixed question, one button each.
+class _Choices extends StatelessWidget {
+  const _Choices({required this.choices, required this.onChosen});
+
+  final List<String> choices;
+  final ValueChanged<String> onChosen;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+    ),
+    child: SingleChildScrollView(
+      padding: ExpressiveMetrics.pagePadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final choice in choices)
+            Padding(
+              padding: const EdgeInsets.only(
+                top: ExpressiveMetrics.spacingS,
+              ),
+              child: FilledButton.tonal(
+                onPressed: () => onChosen(choice),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, ExpressiveMetrics.minTouchTarget),
+                ),
+                child: Text(choice, textAlign: TextAlign.center),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _TextAction extends StatelessWidget {

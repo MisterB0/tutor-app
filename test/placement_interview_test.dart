@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 // ignore: deprecated_member_use
@@ -64,7 +63,7 @@ void main() {
     );
     await interview.start();
     await interview.answer('a trip');
-    await interview.answer('nothing');
+    await interview.answer('Nothing yet');
     await interview.finish();
     expect(interview.result!.order, ['u15', 'u16']);
     expect(tutor.prompts.last, contains('travel to Japan'));
@@ -308,35 +307,43 @@ void main() {
       await interview.start();
       expect(interview.phase, InterviewPhase.waiting);
       expect(tutor.systemPrompts.first, contains('German'));
-      for (var i = 1; i < PlacementInterview.maxAnswers; i++) {
-        await interview.answer('answer $i');
-        expect(tutor.prompts.last, contains('Learner: answer $i'));
-      }
-      // The third question asks for the first check word.
-      expect(tutor.prompts[2], contains('word わたし means'));
-      tutor.replies.add(jsonEncode({'hiragana': 'all'}));
-      await interview.answer('last answer');
+      await interview.answer('a trip');
+      expect(tutor.prompts.last, contains('Learner: a trip'));
+      expect(interview.messages.last.text, endsWith('Katakana?'));
+      await interview.answer('I can read Hiragana');
+      // The check words are asked without the model, the first one rightly
+      // answered, the others not.
+      final asked = tutor.prompts.length;
+      expect(interview.messages.last.text, contains('わたし'));
+      expect(interview.choices, hasLength(4));
+      await interview.answer('I');
+      expect(interview.messages.last.text, startsWith('Right!'));
+      await interview.answer('I don’t know');
+      expect(interview.messages.last.text, contains('means “'));
+      expect(tutor.prompts, hasLength(asked));
+      await interview.answer('I don’t know');
+      expect(interview.choices, isEmpty);
+      expect(tutor.prompts.last, contains('which topics'.substring(6)));
+      tutor.replies.add('{"hiragana":"none"}');
+      await interview.answer('food');
       expect(interview.phase, InterviewPhase.finished);
-      expect(interview.result!.startUnit.id, 'u2');
+      // The buttons count, not the summary: Hiragana is known.
+      expect(interview.result!.startUnit.id, 'u4');
       expect(interview.progress, 1);
     });
 
-    test('only judges words the tutor really asked about', () async {
+    test('does not test someone who knows nothing yet', () async {
       await interview.start();
-      await interview.answer('one');
-      tutor.replies.add('Was bedeutet わたし?');
-      await interview.answer('two');
-      await interview.answer('Ich');
-      expect(tutor.prompts.last, contains('You just asked about わたし'));
-      await interview.answer('Beispiele');
-      expect(tutor.prompts.last, isNot(contains('You just asked about')));
-      tutor.replies.add('{}');
-      await interview.finish();
-      expect(
-        // The last one asks for the order of the path.
-        tutor.prompts[tutor.prompts.length - 2],
-        contains('わたし means "I". The learner answered: "Ich"'),
-      );
+      await interview.answer('a trip');
+      await interview.answer('Nothing yet');
+      for (final text in ['food', 'kanji', 'examples']) {
+        expect(interview.choices, isEmpty);
+        await interview.answer(text);
+      }
+      expect(tutor.prompts.last, contains('topics'));
+      tutor.replies.add('{"hiragana":"all"}');
+      await interview.answer('travel');
+      expect(interview.result!.startUnit.id, 'u1');
     });
 
     test('cleans up the role name and markdown', () async {
@@ -374,9 +381,9 @@ void main() {
       tutor.replies.addAll(['no JSON', 'still none']);
       await interview.finish();
       expect(interview.phase, InterviewPhase.failed);
-      tutor.replies.addAll(['no JSON', '{"hiragana":"all"}']);
+      tutor.replies.addAll(['no JSON', '{}']);
       await interview.retry();
-      expect(interview.result!.startUnit.id, 'u2');
+      expect(interview.result!.startUnit.id, 'u1');
     });
   });
 
@@ -412,13 +419,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Question 1?'), findsOneWidget);
 
-      for (final text in ['Hallo', 'Etwas']) {
-        await tester.enterText(find.byType(TextField), text);
-        await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
-        await tester.pumpAndSettle();
-        expect(find.text(text), findsOneWidget);
-      }
-      tutor.replies.add('{"hiragana":"all"}');
+      await tester.enterText(find.byType(TextField), 'Hallo');
+      await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      await tester.tap(find.text('I can read Hiragana'));
+      await tester.pumpAndSettle();
+      tutor.replies.add('{}');
       await tester.tap(find.text('Finish now'));
       await tester.pumpAndSettle();
       expect(find.text('Unit 2: Begrüßungen'), findsOneWidget);
